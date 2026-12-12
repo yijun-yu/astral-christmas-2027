@@ -21,7 +21,6 @@ class AstralChristmasApp {
     this.roster = loadRoster();
     this.session = loadSessionState();
     this.litIdSet = new Set(this.session.litIds || []);
-    this.demoMode = 'natural'; // 'natural' | 'force-gold' | 'force-prank' | 'force-purple'
     this.stage = 'idle'; // 'idle' | 'cutscene' | 'person-reveal' | 'tri-select' | 'fortune-reveal'
     this.showStarLabels = false;
     this.toastTimer = null;
@@ -67,17 +66,6 @@ class AstralChristmasApp {
         this._persist();
         this.showToast(`班级标题已更新为「${title}」`);
       },
-      onDemoModeChange: (mode) => {
-        this.demoMode = mode;
-        const labels = {
-          natural: '已切换为正常随机模式（推荐现场）',
-          'force-wisdom': '预览模式：下次必出「学业星谕」',
-          'force-wealth': '预览模式：下次必出「财运星谕」',
-          'force-romance': '预览模式：下次必出「奇遇星谕」',
-          'force-elation': '预览模式：下次必出「欢愉反转」',
-        };
-        this.showToast(labels[mode] || '演示模式已更新');
-      },
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
         if (parsed.length === 0) {
@@ -108,13 +96,12 @@ class AstralChristmasApp {
       onDownloadHistoryItem: (item) => this.handleExportCard(item.member, item.card),
     });
 
-    this.classTitleDisplay.textContent = this.session.classTitle || '星穹圣树 · 班会祈愿台';
+    this.classTitleDisplay.textContent = this.session.classTitle || '星海圣诞树 · 2027';
     this._updateCounts();
     this.hostUI.syncState({
       classTitle: this.classTitleDisplay.textContent,
       roster: this.roster,
       history: this.session.history || [],
-      demoMode: this.demoMode,
     });
 
     this._bindControls();
@@ -160,7 +147,6 @@ class AstralChristmasApp {
         classTitle: this.classTitleDisplay.textContent,
         roster: this.roster,
         history: this.session.history || [],
-        demoMode: this.demoMode,
       });
       this.hostUI.toggle();
     });
@@ -180,7 +166,6 @@ class AstralChristmasApp {
           classTitle: this.classTitleDisplay.textContent,
           roster: this.roster,
           history: this.session.history || [],
-          demoMode: this.demoMode,
         });
         this.hostUI.toggle();
         return;
@@ -285,7 +270,7 @@ class AstralChristmasApp {
    */
   enterTriSelectStage(member) {
     this.stage = 'tri-select';
-    const trio = rollThreeFateCards(member, this.demoMode);
+    const trio = rollThreeFateCards();
     this.drawUI.showTriSummonStage(member, trio);
   }
 

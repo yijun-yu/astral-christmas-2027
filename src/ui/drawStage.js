@@ -169,12 +169,12 @@ export class DrawStageUI {
     this.currentMember = member;
 
     this.personOverlay.classList.remove('is-special-role');
-    this.personRoleText.textContent = '2027 幸运星降临';
-    this.personStarsRow.textContent = '★ ★ ★ ★ ★';
+    this.personRoleText.textContent = '2027 幸运儿';
+    this.personStarsRow.textContent = '✦ ✦ ✦ ✦ ✦';
     this.personNameHero.textContent = member.name;
-    this.personLitNotice.textContent = '专属水晶星饰已点亮，永久铭刻于班级星穹圣树之上';
+    this.personLitNotice.textContent = 'TA 的星光已在圣诞树上点亮';
     this.btnSummonThree.querySelector('span:nth-child(2)').textContent =
-      '邀请 TA 上台 · 召唤三张命运星牌';
+      '请 TA 上台 · 抽 2027 运势牌';
 
     this.personOverlay.classList.remove('hidden');
 
@@ -207,8 +207,7 @@ export class DrawStageUI {
     this.triInteractive = false;
 
     this.triStudentName.textContent = member.name;
-    this.triSubtitle.textContent =
-      '请由台上同学轻触召星 — 三枚命运星牌升空后，听全班参谋或凭直觉选出一张！';
+    this.triSubtitle.textContent = '点击星盘，召唤三张神秘星牌';
 
     this.triRitualPrompt.classList.remove('hidden');
     this.triCardsArena.classList.add('hidden');
@@ -234,8 +233,7 @@ export class DrawStageUI {
     if (!this.triCardsArena.classList.contains('hidden')) return;
     this.audio.playDealThree();
 
-    this.triSubtitle.textContent =
-      '台下的声音可以当参谋，最终决定权在你手里 — 点击 Ⅰ、Ⅱ 或 Ⅲ 启封命运！';
+    this.triSubtitle.textContent = '台下可以当军师，选 Ⅰ、Ⅱ 还是 Ⅲ？';
 
     gsap.to(this.triRitualPrompt, {
       opacity: 0,
@@ -287,7 +285,7 @@ export class DrawStageUI {
     this.currentChosenIndex = slotIdx;
 
     const chosenCard = this.currentTrio[slotIdx];
-    const meta = DOMAIN_META[chosenCard.domain] || DOMAIN_META.wealth;
+    const meta = DOMAIN_META[chosenCard.domain] || DOMAIN_META.money;
 
     this.audio.playClick();
     this.audio.playRarityTell(meta.warpTier);
@@ -336,7 +334,7 @@ export class DrawStageUI {
     this.triOverlay.classList.add('hidden');
     this.personOverlay.classList.add('hidden');
 
-    const meta = DOMAIN_META[card.domain] || DOMAIN_META.wealth;
+    const meta = DOMAIN_META[card.domain] || DOMAIN_META.money;
 
     // Apply rarity theme class cleanly
     this.fortuneLayout.className = `fortune-layout ${meta.cssClass}`;

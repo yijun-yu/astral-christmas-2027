@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星穹圣树 · 2027 祈愿台 | ASTRAL EVE</title>
+  <title>星海圣诞树 · 2027 | STARLIGHT EVE</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" />
@@ -30,8 +30,8 @@
         </svg>
       </div>
       <div class="brand-text">
-        <div class="brand-en">ASTRAL EVE · 2027</div>
-        <div class="brand-cn" id="class-title-display">星穹圣树 · 班会祈愿台</div>
+        <div class="brand-en">STARLIGHT EVE · 2027</div>
+        <div class="brand-cn" id="class-title-display">星海圣诞树 · 2027</div>
       </div>
       <div class="lit-counter-pill" id="lit-counter-pill" title="已点亮的班级星饰">
         <span class="lit-dot"></span>
@@ -72,8 +72,8 @@
         <span class="ticket-sheen"></span>
         <span class="ticket-emblem">✦</span>
         <span class="ticket-content">
-          <span class="ticket-title">单抽祈愿 · 召唤幸运星</span>
-          <span class="ticket-sub">ASTRAL WISH · WINTER 2027</span>
+          <span class="ticket-title">抽一位幸运同学</span>
+          <span class="ticket-sub">MERRY CHRISTMAS · 2027</span>
         </span>
         <span class="ticket-arrow">›</span>
       </button>
@@ -97,25 +97,25 @@
     <div class="person-reveal-card">
       <div class="reveal-badge-row" id="person-role-badge">
         <span class="star-glyph">✦</span>
-        <span id="person-role-text">2027 幸运星降临</span>
+        <span id="person-role-text">2027 幸运儿</span>
         <span class="star-glyph">✦</span>
       </div>
 
-      <div class="person-stars-row" id="person-stars-row">★ ★ ★ ★ ★</div>
+      <div class="person-stars-row" id="person-stars-row">✦ ✦ ✦ ✦ ✦</div>
 
       <h1 class="person-name-hero" id="person-name-hero">林知夏</h1>
 
       <p class="person-lit-notice" id="person-lit-notice">
-        专属水晶星饰已点亮，永久铭刻于班级星穹圣树之上
+        TA 的星光已在圣诞树上点亮
       </p>
 
       <div class="reveal-actions">
         <button id="btn-summon-three" class="primary-celestial-btn">
           <span class="btn-glint"></span>
-          <span>邀请 TA 上台 · 召唤三张命运星牌</span>
+          <span>请 TA 上台 · 抽 2027 运势牌</span>
           <span class="btn-star">✦</span>
         </button>
-        <button id="btn-back-to-tree-1" class="ghost-celestial-btn">暂不抽牌 · 返回圣树</button>
+        <button id="btn-back-to-tree-1" class="ghost-celestial-btn">返回圣诞树</button>
       </div>
     </div>
   </section>
@@ -123,76 +123,76 @@
   <!-- STAGE 2-A: Three-Card Summoning & Crowd Selection -->
   <section id="tri-select-overlay" class="stage-overlay hidden">
     <div class="tri-header">
-      <div class="tri-kicker">DESTINY TAROT · 2027 ORACLE</div>
+      <div class="tri-kicker">2027 LUCKY DRAW</div>
       <h2 class="tri-title">
-        请 <span id="tri-student-name" class="gold-highlight">林知夏</span> 启封你的 2027 命定星牌
+        请 <span id="tri-student-name" class="gold-highlight">林知夏</span> 抽取你的 2027 运势牌
       </h2>
       <p class="tri-subtitle" id="tri-subtitle">
-        星轨已凝结三枚命运之匣 — 听台下参谋，还是相信自己的直觉？
+        点击星盘，召唤三张神秘星牌
       </p>
     </div>
 
-    <!-- Pre-summon sigil prompt (so the 3 cards themselves are "drawn out" with a ritual animation!) -->
+    <!-- Pre-summon sigil prompt -->
     <div id="tri-ritual-prompt" class="tri-ritual-prompt">
       <button id="btn-deal-three" class="deal-sigil-btn">
         <span class="sigil-ring sigil-ring-outer"></span>
         <span class="sigil-ring sigil-ring-inner"></span>
         <span class="sigil-core">
           <span class="sigil-star">✦</span>
-          <span class="sigil-label">轻触召星</span>
-          <span class="sigil-en">DRAW THREE FATES</span>
+          <span class="sigil-label">点击抽牌</span>
+          <span class="sigil-en">DRAW THREE CARDS</span>
         </span>
       </button>
     </div>
 
     <!-- The 3 Floating Cards Arena -->
     <div id="tri-cards-arena" class="tri-cards-arena hidden">
-      <div class="tri-card-slot" data-slot="0" tabindex="0" role="button" aria-label="选择一号星辰之匣">
+      <div class="tri-card-slot" data-slot="0" tabindex="0" role="button" aria-label="选择一号星牌">
         <div class="slot-numeral">Ⅰ</div>
         <div class="tarot-shell">
           <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="星辰之匣卡背" />
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="一号星牌卡背" />
           <div class="tarot-foil-overlay"></div>
           <div class="tarot-corner tc-tl"></div>
           <div class="tarot-corner tc-tr"></div>
           <div class="tarot-corner tc-bl"></div>
           <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">点击启封 ✦</div>
+          <div class="tarot-hover-cta">翻开这张 ✦</div>
         </div>
-        <div class="slot-label">星辰之匣</div>
-        <div class="slot-en">COFFER OF STARS</div>
+        <div class="slot-label">一号星牌</div>
+        <div class="slot-en">CARD I</div>
       </div>
 
-      <div class="tri-card-slot" data-slot="1" tabindex="0" role="button" aria-label="选择二号极光之匣">
+      <div class="tri-card-slot" data-slot="1" tabindex="0" role="button" aria-label="选择二号星牌">
         <div class="slot-numeral">Ⅱ</div>
         <div class="tarot-shell">
           <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="极光之匣卡背" />
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="二号星牌卡背" />
           <div class="tarot-foil-overlay"></div>
           <div class="tarot-corner tc-tl"></div>
           <div class="tarot-corner tc-tr"></div>
           <div class="tarot-corner tc-bl"></div>
           <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">点击启封 ✦</div>
+          <div class="tarot-hover-cta">翻开这张 ✦</div>
         </div>
-        <div class="slot-label">极光之匣</div>
-        <div class="slot-en">COFFER OF AURORA</div>
+        <div class="slot-label">二号星牌</div>
+        <div class="slot-en">CARD II</div>
       </div>
 
-      <div class="tri-card-slot" data-slot="2" tabindex="0" role="button" aria-label="选择三号穹顶之匣">
+      <div class="tri-card-slot" data-slot="2" tabindex="0" role="button" aria-label="选择三号星牌">
         <div class="slot-numeral">Ⅲ</div>
         <div class="tarot-shell">
           <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="穹顶之匣卡背" />
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="三号星牌卡背" />
           <div class="tarot-foil-overlay"></div>
           <div class="tarot-corner tc-tl"></div>
           <div class="tarot-corner tc-tr"></div>
           <div class="tarot-corner tc-bl"></div>
           <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">点击启封 ✦</div>
+          <div class="tarot-hover-cta">翻开这张 ✦</div>
         </div>
-        <div class="slot-label">穹顶之匣</div>
-        <div class="slot-en">COFFER OF ZENITH</div>
+        <div class="slot-label">三号星牌</div>
+        <div class="slot-en">CARD III</div>
       </div>
     </div>
   </section>
@@ -243,9 +243,9 @@
           <!-- Dynamically populated -->
         </div>
 
-        <!-- Oracle Prophecy Box -->
+        <!-- 2027 Preview Box -->
         <div class="oracle-box">
-          <div class="oracle-label">✦ 2027 星谕启示</div>
+          <div class="oracle-label">✦ 2027 年度剧透</div>
           <p class="oracle-text" id="detail-oracle-text"></p>
         </div>
 
@@ -274,7 +274,7 @@
             <span>保存 TA 的 2027 星卡</span>
           </button>
           <button id="btn-finish-round" class="secondary-celestial-btn">
-            挂星归树 · 下一轮 ›
+            回到圣诞树 · 下一轮 ›
           </button>
         </div>
       </div>
@@ -294,40 +294,28 @@
       </div>
 
       <div class="host-tabs">
-        <button class="host-tab active" data-tab="director">演播控场 & 演示模式</button>
+        <button class="host-tab active" data-tab="director">现场控制</button>
         <button class="host-tab" data-tab="roster">班级名单管理</button>
-        <button class="host-tab" data-tab="gallery">已抽星卡图鉴 (<span id="gallery-count">0</span>)</button>
+        <button class="host-tab" data-tab="gallery">已抽星卡 (<span id="gallery-count">0</span>)</button>
       </div>
 
-      <!-- Tab 1: Director Controls -->
+      <!-- Tab 1: Director Controls (Pure Natural Random Only) -->
       <div class="host-tab-pane active" data-pane="director">
         <div class="host-group">
           <label class="host-label">班级展示标题</label>
           <div class="host-inline">
-            <input type="text" id="input-class-title" class="host-input" value="星穹圣树 · 班会祈愿台" />
+            <input type="text" id="input-class-title" class="host-input" value="星海圣诞树 · 2027" />
             <button id="btn-save-title" class="host-btn-sm">应用</button>
           </div>
         </div>
 
         <div class="host-group">
-          <label class="host-label">星谕领域预览模式（用于提前测试四种不同色彩的过场与卡面）</label>
-          <div class="demo-mode-grid" id="demo-mode-grid">
-            <button class="demo-chip active" data-mode="natural">正常随机（推荐班会现场）</button>
-            <button class="demo-chip" data-mode="force-wisdom">预览 · 学业星谕（星蓝流金）</button>
-            <button class="demo-chip" data-mode="force-wealth">预览 · 财运星谕（炽烈熔金）</button>
-            <button class="demo-chip" data-mode="force-romance">预览 · 奇遇星谕（玫瑰极光）</button>
-            <button class="demo-chip" data-mode="force-elation">预览 · 欢愉反转（琥珀绯金）</button>
-          </div>
-          <p class="host-help">现场推荐保持「正常随机」，每次召出的三张牌会自动涵盖三个不同领域，每个人都是满格高定星卡。</p>
-        </div>
-
-        <div class="host-group">
-          <label class="host-label">压轴收尾与重置（抽完 3～5 位同学后，可一键点亮全班 42 颗星饰收官！）</label>
+          <label class="host-label">现场控场与收尾</label>
           <div class="host-action-row">
-            <button id="btn-finale-light-all" class="host-btn-gold">✦ 星海齐鸣 · 一键点亮全班</button>
+            <button id="btn-finale-light-all" class="host-btn-gold">✦ 点亮全班（压轴体验版）</button>
             <button id="btn-reset-session" class="host-btn-danger">重置本场抽卡记录</button>
           </div>
-          <p class="host-help">后台快捷键：<code>Space</code> 单抽祈愿 · <code>N</code> 显示树上星名 · <code>M</code> 静音 · <code>F</code> 全屏 · <code>Shift + H</code> 打开/关闭导演台</p>
+          <p class="host-help">当前默认采用纯正常随机抽选。快捷键：<code>Space</code> 抽人 · <code>N</code> 显示树上星名 · <code>M</code> 静音 · <code>F</code> 全屏 · <code>Shift + H</code> 打开/关闭控制面板</p>
         </div>
       </div>
 

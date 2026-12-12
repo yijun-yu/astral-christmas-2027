@@ -1,5 +1,5 @@
 const STORAGE_KEY_ROSTER = 'astral_eve_2027_roster_v4';
-const STORAGE_KEY_STATE = 'astral_eve_2027_session_v4';
+const STORAGE_KEY_STATE = 'astral_eve_2027_session_v5';
 
 /**
  * Class roster (42 members). Easily editable anytime in the Director Console (Shift + H).
@@ -104,7 +104,7 @@ export function loadSessionState() {
   return {
     litIds: [],
     history: [],
-    classTitle: '星穹圣树 · 班会祈愿台',
+    classTitle: '星海圣诞树 · 2027',
     themeId: 'astral',
   };
 }

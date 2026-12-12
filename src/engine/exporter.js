@@ -39,20 +39,20 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const meta = DOMAIN_META[card.domain] || DOMAIN_META.wealth;
+  const meta = DOMAIN_META[card.domain] || DOMAIN_META.money;
   const accent = meta.accentHex;
 
   // 1) Deep luxury background gradient matched to domain
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  if (card.domain === 'wisdom') {
+  if (card.domain === 'study') {
     bg.addColorStop(0, '#071229');
     bg.addColorStop(0.55, '#102247');
     bg.addColorStop(1, '#070f21');
-  } else if (card.domain === 'romance') {
+  } else if (card.domain === 'life') {
     bg.addColorStop(0, '#160b21');
     bg.addColorStop(0.55, '#261436');
     bg.addColorStop(1, '#100818');
-  } else if (card.domain === 'elation') {
+  } else if (card.domain === 'twist') {
     bg.addColorStop(0, '#170d10');
     bg.addColorStop(0.55, '#261418');
     bg.addColorStop(1, '#10090c');
@@ -85,12 +85,12 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
   ctx.fillStyle = accent;
   ctx.font = '600 24px "Cinzel", Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText('ASTRAL EVE · 2027 ORACLE', 74, 96);
+  ctx.fillText('STARLIGHT EVE · 2027', 74, 96);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = 'rgba(255,255,255,0.68)';
   ctx.font = '500 22px "Noto Sans SC", sans-serif';
-  ctx.fillText(classTitle || '星穹圣树 · 班会祈愿台', W - 74, 96);
+  ctx.fillText(classTitle || '星海圣诞树 · 2027', W - 74, 96);
 
   // 5) Bespoke Light-Cone Artwork Card Window
   const artX = 110;
@@ -203,7 +203,7 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
   ctx.textAlign = 'left';
   ctx.fillStyle = accent;
   ctx.font = '600 22px "Noto Sans SC", sans-serif';
-  ctx.fillText('✦ 2027 星谕启示', 118, oracleY + 42);
+  ctx.fillText('✦ 2027 年度剧透', 118, oracleY + 42);
 
   ctx.fillStyle = 'rgba(244,247,255,0.92)';
   ctx.font = '400 25px "Noto Sans SC", sans-serif';

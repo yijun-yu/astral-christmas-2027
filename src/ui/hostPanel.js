@@ -10,7 +10,6 @@ import { DEFAULT_ROSTER_TEXT, formatRosterToText } from '../data/roster.js';
 export class HostPanelUI {
   constructor({
     onSaveTitle,
-    onDemoModeChange,
     onApplyRoster,
     onFinaleLightAll,
     onResetSession,
@@ -24,7 +23,6 @@ export class HostPanelUI {
 
     this.inputTitle = document.getElementById('input-class-title');
     this.btnSaveTitle = document.getElementById('btn-save-title');
-    this.demoChips = Array.from(document.querySelectorAll('.demo-chip'));
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
     this.btnResetSession = document.getElementById('btn-reset-session');
 
@@ -37,7 +35,6 @@ export class HostPanelUI {
 
     this.callbacks = {
       onSaveTitle,
-      onDemoModeChange,
       onApplyRoster,
       onFinaleLightAll,
       onResetSession,
@@ -60,15 +57,8 @@ export class HostPanelUI {
     });
 
     this.btnSaveTitle.addEventListener('click', () => {
-      const val = this.inputTitle.value.trim() || '星穹圣树 · 班会祈愿台';
+      const val = this.inputTitle.value.trim() || '星海圣诞树 · 2027';
       if (this.callbacks.onSaveTitle) this.callbacks.onSaveTitle(val);
-    });
-
-    this.demoChips.forEach((chip) => {
-      chip.addEventListener('click', () => {
-        this.setDemoModeUI(chip.dataset.mode);
-        if (this.callbacks.onDemoModeChange) this.callbacks.onDemoModeChange(chip.dataset.mode);
-      });
     });
 
     this.btnFinaleLightAll.addEventListener('click', () => {
@@ -90,14 +80,9 @@ export class HostPanelUI {
     });
   }
 
-  setDemoModeUI(mode) {
-    this.demoChips.forEach((c) => c.classList.toggle('active', c.dataset.mode === mode));
-  }
-
-  syncState({ classTitle, roster, history, demoMode }) {
+  syncState({ classTitle, roster, history }) {
     this.inputTitle.value = classTitle;
     this.textareaRoster.value = formatRosterToText(roster);
-    this.setDemoModeUI(demoMode);
     this.renderGallery(history);
   }
 
@@ -114,7 +99,7 @@ export class HostPanelUI {
       .reverse()
       .map((item, revIdx) => {
         const origIdx = history.length - 1 - revIdx;
-        const meta = DOMAIN_META[item.card.domain] || DOMAIN_META.wealth;
+        const meta = DOMAIN_META[item.card.domain] || DOMAIN_META.money;
         return `
           <div class="gallery-item ${meta.cssClass}">
             <img class="gallery-thumb" src="${item.card.art}" alt="${item.card.title}" />
