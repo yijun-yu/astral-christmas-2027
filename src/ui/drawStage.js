@@ -58,11 +58,8 @@ export class DrawStageUI {
     this.detailDontText = document.getElementById('detail-dont-text');
     this.detailSpecialBox = document.getElementById('detail-special-box');
     this.detailSpecialText = document.getElementById('detail-special-text');
-    this.missedPeekBox = document.getElementById('missed-peek-box');
-    this.missedPeekList = document.getElementById('missed-peek-list');
 
     this.btnExportCard = document.getElementById('btn-export-card');
-    this.btnPeekMissed = document.getElementById('btn-peek-missed');
     this.btnFinishRound = document.getElementById('btn-finish-round');
 
     this.currentMember = null;
@@ -102,11 +99,6 @@ export class DrawStageUI {
           this._handleSlotPick(idx);
         }
       });
-    });
-
-    this.btnPeekMissed.addEventListener('click', () => {
-      this.audio.playClick();
-      this._toggleMissedPeek();
     });
 
     this.btnExportCard.addEventListener('click', () => {
@@ -393,29 +385,6 @@ export class DrawStageUI {
       this.detailSpecialBox.classList.add('hidden');
     }
 
-    // Prepare "Missed Cards" Peek Strip
-    this.missedPeekBox.classList.add('hidden');
-    this.btnPeekMissed.disabled = false;
-    this.btnPeekMissed.textContent = '偷看另外两张 ✦';
-
-    const numerals = ['Ⅰ 星辰之匣', 'Ⅱ 极光之匣', 'Ⅲ 穹顶之匣'];
-    const missedItems = this.currentTrio
-      .map((c, idx) => ({ c, idx }))
-      .filter(({ idx }) => idx !== chosenSlotIdx);
-
-    this.missedPeekList.innerHTML = missedItems
-      .map(({ c, idx }) => {
-        const m = DOMAIN_META[c.domain] || DOMAIN_META.wealth;
-        return `
-        <div class="missed-chip ${m.cssClass}">
-          <span class="missed-slot">${numerals[idx]}</span>
-          <span class="missed-rarity">${m.shortLabel}</span>
-          <strong class="missed-title">《${c.title}》</strong>
-        </div>
-      `;
-      })
-      .join('');
-
     this.fortuneOverlay.classList.remove('hidden');
 
     // Dramatic 3D card flip-in + staggered detail cascade
@@ -441,16 +410,5 @@ export class DrawStageUI {
         { width: `${target}%`, duration: 0.9, delay: 0.25 + i * 0.08, ease: 'power3.out' }
       );
     });
-  }
-
-  _toggleMissedPeek() {
-    this.missedPeekBox.classList.remove('hidden');
-    this.btnPeekMissed.disabled = true;
-    this.btnPeekMissed.textContent = '已揭晓另外两张';
-    gsap.fromTo(
-      this.missedPeekBox,
-      { opacity: 0, y: 10 },
-      { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }
-    );
   }
 }

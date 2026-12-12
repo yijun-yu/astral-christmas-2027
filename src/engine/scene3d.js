@@ -8,15 +8,15 @@ import gsap from 'gsap';
 import { MASTER_THEME } from '../data/themes.js';
 
 /**
- * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Cinema Vignette + Impact Glow
+ * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Subtle Cinema Vignette
  */
 const ChromaticVignetteShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uAberration: { value: 0.0007 },
+    uAberration: { value: 0.0005 },
     uRadialGlow: { value: 0.0 },
     uGlowColor: { value: new THREE.Color(0xffd770) },
-    uVignette: { value: 0.24 },
+    uVignette: { value: 0.22 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -36,19 +36,25 @@ const ChromaticVignetteShader = {
     void main() {
       vec2 centered = vUv - 0.5;
       float dist = length(centered);
-      vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
 
-      float shift = uAberration * (0.35 + dist * 1.45);
-      float r = texture2D(tDiffuse, vUv + dir * shift).r;
-      float g = texture2D(tDiffuse, vUv).g;
-      float b = texture2D(tDiffuse, vUv - dir * shift).b;
+      vec3 col;
+      if (uAberration > 0.001) {
+        vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
+        float shift = uAberration * (0.35 + dist * 1.4);
+        col = vec3(
+          texture2D(tDiffuse, vUv + dir * shift).r,
+          texture2D(tDiffuse, vUv).g,
+          texture2D(tDiffuse, vUv - dir * shift).b
+        );
+      } else {
+        col = texture2D(tDiffuse, vUv).rgb;
+      }
 
-      vec3 col = vec3(r, g, b);
+      if (uRadialGlow > 0.001) {
+        col += uGlowColor * exp(-dist * 2.4) * uRadialGlow;
+      }
 
-      float centerBurst = exp(-dist * 2.3) * uRadialGlow;
-      col += uGlowColor * centerBurst;
-
-      float vig = smoothstep(0.95, 0.28, dist);
+      float vig = smoothstep(0.96, 0.28, dist);
       col *= mix(1.0 - uVignette, 1.0, vig);
 
       gl_FragColor = vec4(col, 1.0);
@@ -56,11 +62,8 @@ const ChromaticVignetteShader = {
   `,
 };
 
-/**
- * Sharp 4-point celestial diffraction flare texture (signature Genshin / HSR starlight sparkle)
- */
 function createStarFlareTexture() {
-  const size = 256;
+  const size = 192;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -69,9 +72,9 @@ function createStarFlareTexture() {
   const cy = size / 2;
 
   const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.42);
-  grad.addColorStop(0.0, 'rgba(255, 255, 255, 1)');
-  grad.addColorStop(0.15, 'rgba(255, 244, 208, 0.85)');
-  grad.addColorStop(0.4, 'rgba(255, 218, 145, 0.18)');
+  grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
+  grad.addColorStop(0.16, 'rgba(255, 236, 185, 0.65)');
+  grad.addColorStop(0.42, 'rgba(255, 210, 128, 0.12)');
   grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -80,21 +83,21 @@ function createStarFlareTexture() {
   ctx.translate(cx, cy);
   const drawSpike = (length, thickness, alpha) => {
     const g = ctx.createLinearGradient(-length, 0, length, 0);
-    g.addColorStop(0, 'rgba(255, 245, 215, 0)');
-    g.addColorStop(0.5, `rgba(255, 253, 242, ${alpha})`);
-    g.addColorStop(1, 'rgba(255, 245, 215, 0)');
+    g.addColorStop(0, 'rgba(255, 240, 200, 0)');
+    g.addColorStop(0.5, `rgba(255, 250, 232, ${alpha})`);
+    g.addColorStop(1, 'rgba(255, 240, 200, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.ellipse(0, 0, length, thickness, 0, 0, Math.PI * 2);
     ctx.fill();
   };
-  drawSpike(size * 0.48, 2.4, 0.96);
+  drawSpike(size * 0.47, 1.8, 0.88);
   ctx.rotate(Math.PI / 2);
-  drawSpike(size * 0.48, 2.4, 0.96);
+  drawSpike(size * 0.47, 1.8, 0.88);
   ctx.rotate(Math.PI / 4);
-  drawSpike(size * 0.25, 1.4, 0.5);
+  drawSpike(size * 0.22, 1.1, 0.4);
   ctx.rotate(Math.PI / 2);
-  drawSpike(size * 0.25, 1.4, 0.5);
+  drawSpike(size * 0.22, 1.1, 0.4);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
@@ -102,17 +105,17 @@ function createStarFlareTexture() {
   return tex;
 }
 
-function createGlowTexture(innerHex = '#ffffff', midHex = '#ffe299') {
-  const size = 256;
+function createGlowTexture() {
+  const size = 128;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0.0, innerHex);
-  grad.addColorStop(0.22, midHex);
-  grad.addColorStop(0.55, 'rgba(255, 224, 160, 0.14)');
-  grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  grad.addColorStop(0.0, 'rgba(255,255,255,0.95)');
+  grad.addColorStop(0.28, 'rgba(255,232,170,0.45)');
+  grad.addColorStop(0.6, 'rgba(255,215,140,0.08)');
+  grad.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const tex = new THREE.CanvasTexture(c);
@@ -120,67 +123,58 @@ function createGlowTexture(innerHex = '#ffffff', midHex = '#ffe299') {
   return tex;
 }
 
-/**
- * Procedural 1024x1024 HoYoverse Sacred Astrolabe Floor Magic Circle Texture
- * (inspired by Mona's Water-Astrology Dial & Penacony Theater Sanctuary Stage)
- */
 function createAstrolabeDiscTexture() {
-  const size = 1024;
+  const size = 768;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   const cx = size / 2;
   const cy = size / 2;
+  const sc = size / 1024;
 
   ctx.clearRect(0, 0, size, size);
 
-  // Soft center ambient radial wash
-  const wash = ctx.createRadialGradient(cx, cy, 10, cx, cy, 480);
-  wash.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-  wash.addColorStop(0.35, 'rgba(255, 255, 255, 0.1)');
-  wash.addColorStop(0.75, 'rgba(255, 255, 255, 0.04)');
+  const wash = ctx.createRadialGradient(cx, cy, 8, cx, cy, 460 * sc);
+  wash.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
+  wash.addColorStop(0.4, 'rgba(255, 255, 255, 0.06)');
   wash.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = wash;
   ctx.beginPath();
-  ctx.arc(cx, cy, 480, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 460 * sc, 0, Math.PI * 2);
   ctx.fill();
 
   const strokeCircle = (r, width, alpha, dash = []) => {
     ctx.save();
     ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-    ctx.lineWidth = width;
-    ctx.setLineDash(dash);
+    ctx.lineWidth = width * sc;
+    ctx.setLineDash(dash.map((d) => d * sc));
     ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r * sc, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   };
 
-  // Concentric astrolabe orbits
-  strokeCircle(468, 3.0, 0.78);
-  strokeCircle(454, 1.4, 0.42);
-  strokeCircle(412, 2.2, 0.65, [12, 10]);
-  strokeCircle(358, 2.6, 0.72);
-  strokeCircle(342, 1.2, 0.35);
-  strokeCircle(256, 2.0, 0.58);
-  strokeCircle(176, 1.8, 0.52, [6, 8]);
-  strokeCircle(104, 2.4, 0.75);
+  strokeCircle(468, 2.8, 0.72);
+  strokeCircle(454, 1.3, 0.36);
+  strokeCircle(412, 2.0, 0.58, [12, 10]);
+  strokeCircle(358, 2.4, 0.65);
+  strokeCircle(256, 1.8, 0.5);
+  strokeCircle(176, 1.6, 0.44, [6, 8]);
+  strokeCircle(104, 2.0, 0.65);
 
-  // Inscribed 8-point celestial star geometry
   ctx.save();
   ctx.translate(cx, cy);
   for (let rot = 0; rot < 2; rot++) {
     ctx.save();
     ctx.rotate((rot * Math.PI) / 4);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-    ctx.lineWidth = 1.6;
-    const s = 358 / Math.SQRT2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.lineWidth = 1.4 * sc;
+    const s = (358 / Math.SQRT2) * sc;
     ctx.strokeRect(-s, -s, s * 2, s * 2);
     ctx.restore();
   }
 
-  // 12 zodiac radial spokes + outer compass ticks + diamond star pips
   for (let i = 0; i < 48; i++) {
     const a = (i / 48) * Math.PI * 2;
     const isMajor = i % 4 === 0;
@@ -188,63 +182,50 @@ function createAstrolabeDiscTexture() {
     ctx.save();
     ctx.rotate(a);
 
-    // Outer ruler ticks between r=412 and r=454
-    ctx.strokeStyle = `rgba(255, 255, 255, ${isMajor ? 0.85 : isHalf ? 0.45 : 0.25})`;
-    ctx.lineWidth = isMajor ? 2.4 : 1.2;
+    ctx.strokeStyle = `rgba(255, 255, 255, ${isMajor ? 0.78 : isHalf ? 0.4 : 0.22})`;
+    ctx.lineWidth = (isMajor ? 2.2 : 1.1) * sc;
     ctx.beginPath();
-    ctx.moveTo(isMajor ? 412 : 430, 0);
-    ctx.lineTo(454, 0);
+    ctx.moveTo((isMajor ? 412 : 430) * sc, 0);
+    ctx.lineTo(454 * sc, 0);
     ctx.stroke();
 
     if (isMajor) {
-      // Fine radial ray from inner core to middle ring
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-      ctx.lineWidth = 1.2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 1.1 * sc;
       ctx.beginPath();
-      ctx.moveTo(104, 0);
-      ctx.lineTo(358, 0);
+      ctx.moveTo(104 * sc, 0);
+      ctx.lineTo(358 * sc, 0);
       ctx.stroke();
 
-      // Glowing 4-point diamond pip on outer ring
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
       ctx.beginPath();
-      ctx.moveTo(468 - 10, 0);
-      ctx.lineTo(468, -6);
-      ctx.lineTo(468 + 10, 0);
-      ctx.lineTo(468, 6);
+      ctx.moveTo((468 - 9) * sc, 0);
+      ctx.lineTo(468 * sc, -5.5 * sc);
+      ctx.lineTo((468 + 9) * sc, 0);
+      ctx.lineTo(468 * sc, 5.5 * sc);
       ctx.closePath();
       ctx.fill();
-
-      // Delicate arc petals inside r=256
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(176, 0, 52, -0.75, 0.75);
-      ctx.stroke();
     }
     ctx.restore();
   }
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = 8;
+  tex.anisotropy = 4;
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Builds a smooth 3D flowing silk ribbon strip geometry spiraling around a conical tree path.
- */
 function createSpiralRibbonGeometry({
-  turns = 4.6,
+  turns = 4.5,
   phaseOffset = 0,
-  bottomY = -3.45,
-  topY = 4.3,
+  bottomY = -3.4,
+  topY = 4.25,
   bottomRadius = 3.55,
   topRadius = 0.28,
-  bottomWidth = 0.32,
-  topWidth = 0.08,
-  segments = 240,
+  bottomWidth = 0.17,
+  topWidth = 0.045,
+  segments = 132,
 }) {
   const positions = [];
   const uvs = [];
@@ -260,23 +241,16 @@ function createSpiralRibbonGeometry({
     const cx = Math.cos(angle) * radius;
     const cz = Math.sin(angle) * radius;
 
-    // Tilt ribbon slightly outward like floating silk catching a breeze
-    const tiltOut = 0.32;
-    const nx = Math.cos(angle) * tiltOut;
-    const nz = Math.sin(angle) * tiltOut;
+    const nx = Math.cos(angle) * 0.28;
+    const nz = Math.sin(angle) * 0.28;
 
     positions.push(cx - nx * halfW, y - halfW, cz - nz * halfW);
     positions.push(cx + nx * halfW, y + halfW, cz + nz * halfW);
-
-    uvs.push(t, 0);
-    uvs.push(t, 1);
+    uvs.push(t, 0, t, 1);
 
     if (i < segments) {
       const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      indices.push(a, b, c, b, d, c);
+      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
   }
 
@@ -284,7 +258,6 @@ function createSpiralRibbonGeometry({
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
-  geo.computeVertexNormals();
   return geo;
 }
 
@@ -301,8 +274,6 @@ export class AstralTreeScene {
 
     this.starNodes = new Map();
     this.haloTiers = [];
-    this.burstParticles = null;
-    this.burstVelocities = null;
     this.burstLife = 0;
 
     this._initRenderer();
@@ -318,7 +289,6 @@ export class AstralTreeScene {
     this._initPostProcessing();
     this._bindResize();
 
-    this.applyTheme(false);
     this._animate();
   }
 
@@ -329,18 +299,21 @@ export class AstralTreeScene {
       powerPreference: 'high-performance',
       alpha: false,
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // Cap pixel ratio at 1.25 so classroom & Retina laptops run effortlessly at silky 60fps!
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+    this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.18;
+    this.renderer.toneMappingExposure = 1.02;
   }
 
   _initScene() {
+    const t = this.theme.three;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(this.theme.three.bgTop);
-    this.scene.fog = new THREE.FogExp2(this.theme.three.fogColor, this.theme.three.fogDensity);
+    this.scene.background = new THREE.Color(t.bgTop);
+    this.scene.fog = new THREE.FogExp2(t.fogColor, t.fogDensity);
 
-    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 220);
+    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
     this.defaultCamPos = new THREE.Vector3(0, 1.4, 15.6);
     this.defaultTarget = new THREE.Vector3(0, 0.05, 0);
     this.camera.position.copy(this.defaultCamPos);
@@ -348,14 +321,14 @@ export class AstralTreeScene {
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.target.copy(this.defaultTarget);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.055;
+    this.controls.dampingFactor = 0.06;
     this.controls.enablePan = false;
     this.controls.minDistance = 7.4;
     this.controls.maxDistance = 21.5;
     this.controls.minPolarAngle = Math.PI * 0.2;
     this.controls.maxPolarAngle = Math.PI * 0.58;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.4;
+    this.controls.autoRotateSpeed = 0.36;
 
     this.treeGroup = new THREE.Group();
     this.scene.add(this.treeGroup);
@@ -363,39 +336,37 @@ export class AstralTreeScene {
     this.ornamentsGroup = new THREE.Group();
     this.treeGroup.add(this.ornamentsGroup);
 
-    this.ambientLight = new THREE.AmbientLight(0xeef6ff, 0.85);
+    this.ambientLight = new THREE.AmbientLight(0xdcebff, 0.72);
     this.scene.add(this.ambientLight);
 
-    this.keyLight = new THREE.PointLight(0xffe6a3, 3.6, 30);
+    this.keyLight = new THREE.PointLight(0xffe099, 2.4, 28);
     this.keyLight.position.set(0, 5.2, 5.5);
     this.scene.add(this.keyLight);
 
-    this.rimLight = new THREE.PointLight(0x7dd3fc, 2.4, 30);
-    this.rimLight.position.set(-7, 2.5, -6);
-    this.scene.add(this.rimLight);
-
-    this.glowTex = createGlowTexture('#ffffff', '#ffe5a3');
+    this.glowTex = createGlowTexture();
     this.starFlareTex = createStarFlareTexture();
     this.astrolabeTex = createAstrolabeDiscTexture();
   }
 
   _initSkyAndAurora() {
-    // Rich 3-stop luminous HoYoverse sky dome (NEVER dead pitch black!)
-    const skyGeo = new THREE.SphereGeometry(95, 32, 24);
-    this.skyUniforms = {
-      uTopColor: { value: new THREE.Color(this.theme.three.bgTop) },
-      uMidColor: { value: new THREE.Color(this.theme.three.bgMid) },
-      uHorizonColor: { value: new THREE.Color(this.theme.three.bgHorizon) },
-    };
+    const t = this.theme.three;
+
+    // 3-stop luminous HoYoverse sky dome with atmospheric backlight baked right in (ZERO extra overdraw!)
+    const skyGeo = new THREE.SphereGeometry(90, 24, 18);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      uniforms: this.skyUniforms,
+      uniforms: {
+        uTopColor: { value: new THREE.Color(t.bgTop) },
+        uMidColor: { value: new THREE.Color(t.bgMid) },
+        uHorizonColor: { value: new THREE.Color(t.bgHorizon) },
+        uAuraColor: { value: new THREE.Color(t.bgCenterAura) },
+      },
       vertexShader: /* glsl */ `
-        varying vec3 vWorldPos;
+        varying vec3 vDir;
         void main() {
           vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
+          vDir = normalize(wp.xyz);
           gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
@@ -403,48 +374,36 @@ export class AstralTreeScene {
         uniform vec3 uTopColor;
         uniform vec3 uMidColor;
         uniform vec3 uHorizonColor;
-        varying vec3 vWorldPos;
+        uniform vec3 uAuraColor;
+        varying vec3 vDir;
         void main() {
-          float h = normalize(vWorldPos).y;
+          float h = vDir.y;
           vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.22, 0.16, h));
           col = mix(col, uTopColor, smoothstep(0.14, 0.65, h));
+
+          // Soft atmospheric backlight glow centered gently behind the sculpture
+          float centerBand = exp(-pow(h - 0.04, 2.0) * 9.0);
+          col += uAuraColor * centerBand * 0.22;
+
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
-    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
-    this.scene.add(this.skyDome);
+    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    // Cathedral atmospheric radial backlight directly behind the halo tree
-    this.backdropGlowMat = new THREE.SpriteMaterial({
-      map: this.glowTex,
-      color: this.theme.three.backdropGlow,
-      transparent: true,
-      opacity: 0.42,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.backdropGlow = new THREE.Sprite(this.backdropGlowMat);
-    this.backdropGlow.position.set(0, 0.6, -6.5);
-    this.backdropGlow.scale.set(22, 22, 1);
-    this.scene.add(this.backdropGlow);
-
-    // Sweeping Luminous Aurora / Cathedral Nebula Curtain
-    const auroraGeo = new THREE.PlaneGeometry(58, 22, 64, 16);
+    // Lightweight sweeping Aurora Veil (24x8 mesh instead of 64x16 — silky & fast!)
+    const auroraGeo = new THREE.PlaneGeometry(52, 18, 24, 6);
     const pos = auroraGeo.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
-      const z = Math.cos(x * 0.05) * -7.0 - 15.0;
-      pos.setZ(i, z);
+      pos.setZ(i, Math.cos(x * 0.05) * -6.5 - 15.0);
     }
-    auroraGeo.computeVertexNormals();
 
     this.auroraUniforms = {
       uTime: { value: 0 },
-      uColorA: { value: new THREE.Color(this.theme.three.auroraA) },
-      uColorB: { value: new THREE.Color(this.theme.three.auroraB) },
-      uColorC: { value: new THREE.Color(this.theme.three.auroraC) },
-      uOpacity: { value: 0.62 },
+      uColorA: { value: new THREE.Color(t.auroraA) },
+      uColorB: { value: new THREE.Color(t.auroraB) },
+      uColorC: { value: new THREE.Color(t.auroraC) },
     };
 
     const auroraMat = new THREE.ShaderMaterial({
@@ -459,8 +418,7 @@ export class AstralTreeScene {
         void main() {
           vUv = uv;
           vec3 p = position;
-          p.z += sin(p.x * 0.15 + uTime * 0.45) * 1.5;
-          p.y += cos(p.x * 0.11 - uTime * 0.34) * 0.75;
+          p.z += sin(p.x * 0.14 + uTime * 0.4) * 1.2;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }
       `,
@@ -469,88 +427,80 @@ export class AstralTreeScene {
         uniform vec3 uColorA;
         uniform vec3 uColorB;
         uniform vec3 uColorC;
-        uniform float uOpacity;
         varying vec2 vUv;
-
         void main() {
-          float w1 = sin(vUv.x * 8.5 + uTime * 0.5) * 0.5 + 0.5;
-          float w2 = sin(vUv.x * 15.0 - uTime * 0.38 + vUv.y * 2.2) * 0.5 + 0.5;
-          float curtains = pow(w1 * 0.6 + w2 * 0.4, 1.55);
-
-          float vFade = smoothstep(0.0, 0.3, vUv.y) * smoothstep(1.0, 0.14, vUv.y);
-          float hFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-
-          vec3 col = mix(uColorA, uColorB, smoothstep(0.12, 0.65, vUv.y + w1 * 0.25));
-          col = mix(col, uColorC, smoothstep(0.5, 0.92, w2) * 0.58);
-
-          float alpha = curtains * vFade * hFade * uOpacity;
-          gl_FragColor = vec4(col, alpha);
+          float w1 = sin(vUv.x * 8.0 + uTime * 0.45) * 0.5 + 0.5;
+          float w2 = sin(vUv.x * 13.0 - uTime * 0.35 + vUv.y * 2.0) * 0.5 + 0.5;
+          float curtains = pow(w1 * 0.6 + w2 * 0.4, 1.8);
+          float vFade = smoothstep(0.0, 0.3, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
+          float hFade = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
+          vec3 col = mix(uColorA, uColorB, smoothstep(0.15, 0.65, vUv.y + w1 * 0.2));
+          col = mix(col, uColorC, smoothstep(0.55, 0.92, w2) * 0.45);
+          gl_FragColor = vec4(col, curtains * vFade * hFade * 0.36);
         }
       `,
     });
 
-    this.auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
-    this.auroraMesh.position.set(0, 6.2, -5.0);
-    this.scene.add(this.auroraMesh);
+    const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
+    auroraMesh.position.set(0, 6.0, -5.0);
+    this.scene.add(auroraMesh);
   }
 
   /**
-   * CORE MASTERPIECE: 9-Tier Kinetic HoYoverse Celestial Halo Sculpture forming an iconic Christmas Tree!
-   * Inspired by Honkai: Star Rail Sunday/Robin Halovian Halos & Genshin Astrolabe Rings.
+   * 9-Tier Sculpted Metallic-Gold & Starlight-Cyan Halovian Halo Tree.
+   * Uses restrained NormalBlending Fresnel metallic glow (ZERO fluorescent white blowout!)
+   * and a single InstancedMesh for all diamond star-notches (minimal draw calls -> silky 60fps!).
    */
   _initHaloSculptureTree() {
+    const t = this.theme.three;
     this.haloSculptureGroup = new THREE.Group();
     this.treeGroup.add(this.haloSculptureGroup);
 
     this.haloSharedUniforms = {
       uTime: { value: 0 },
-      uPrimary: { value: new THREE.Color(this.theme.three.haloPrimary) },
-      uSecondary: { value: new THREE.Color(this.theme.three.haloSecondary) },
-      uAccent: { value: new THREE.Color(this.theme.three.haloAccent) },
+      uPrimary: { value: new THREE.Color(t.haloPrimary) },
+      uSecondary: { value: new THREE.Color(t.haloSecondary) },
+      uAccent: { value: new THREE.Color(t.haloAccent) },
       uEnergy: { value: 1.0 },
     };
 
     const tierCount = 9;
-    const diamondGeo = new THREE.OctahedronGeometry(0.068, 0);
-    diamondGeo.scale(0.62, 1.65, 0.62);
-
-    this.haloNotchMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: new THREE.Color(this.theme.three.haloAccent),
-      emissiveIntensity: 1.55,
-      roughness: 0.12,
-      metalness: 0.85,
+    const diamondGeo = new THREE.OctahedronGeometry(0.062, 0);
+    diamondGeo.scale(0.58, 1.55, 0.58);
+    const diamondMat = new THREE.MeshBasicMaterial({
+      color: t.haloAccent,
+      transparent: true,
+      opacity: 0.88,
     });
 
+    const dummy = new THREE.Object3D();
+
     for (let i = 0; i < tierCount; i++) {
-      const t = i / (tierCount - 1); // 0 = base, 1 = summit tier
-      const y = -3.15 + t * 6.85;
-      // Graceful sculptural Christmas tree curve (slightly bell-flared at base, crisp taper near apex)
-      const radius = THREE.MathUtils.lerp(3.45, 0.56, Math.pow(t, 0.86));
-      const tubeR = THREE.MathUtils.lerp(0.036, 0.022, t);
+      const frac = i / (tierCount - 1);
+      const y = -3.15 + frac * 6.85;
+      const radius = THREE.MathUtils.lerp(3.45, 0.56, Math.pow(frac, 0.86));
+      const tubeR = THREE.MathUtils.lerp(0.028, 0.017, frac);
 
       const tierGroup = new THREE.Group();
       tierGroup.position.y = y;
 
-      // Subtle artistic celestial tilt (kinetic Halovian astrolabe feel)
-      const tiltMag = 0.055 + (i % 2 === 0 ? 0.03 : -0.02);
+      const tiltMag = 0.055 + (i % 2 === 0 ? 0.025 : -0.02);
       tierGroup.rotation.x = Math.sin(i * 1.7) * tiltMag;
       tierGroup.rotation.z = Math.cos(i * 1.3) * tiltMag;
 
-      // 1) Primary Glowing Fresnel Halo Ring (Custom GLSL traveling shimmer + bright rim!)
-      const primaryGeo = new THREE.TorusGeometry(radius, tubeR, 16, 128);
+      // 1) Primary Sculpted Metallic-Fresnel Halo Ring (NormalBlending -> keeps rich gold & sapphire saturation!)
+      const primaryGeo = new THREE.TorusGeometry(radius, tubeR, 10, 72);
       const primaryMat = new THREE.ShaderMaterial({
         transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+        depthWrite: true,
         uniforms: {
           uTime: this.haloSharedUniforms.uTime,
           uPrimary: this.haloSharedUniforms.uPrimary,
           uSecondary: this.haloSharedUniforms.uSecondary,
           uAccent: this.haloSharedUniforms.uAccent,
           uEnergy: this.haloSharedUniforms.uEnergy,
-          uTier: { value: t },
-          uPhase: { value: i * 1.1 },
+          uIsGold: { value: i % 2 === 0 ? 1.0 : 0.0 },
+          uPhase: { value: i * 1.15 },
         },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -570,27 +520,27 @@ export class AstralTreeScene {
           uniform vec3 uSecondary;
           uniform vec3 uAccent;
           uniform float uEnergy;
-          uniform float uTier;
+          uniform float uIsGold;
           uniform float uPhase;
           varying vec2 vUv;
           varying vec3 vNormal;
           varying vec3 vViewDir;
 
           void main() {
-            // Fresnel metallic rim highlight (signature Penacony gold-leaf sheen)
-            float fresnel = pow(1.0 - abs(dot(vNormal, vViewDir)), 1.65);
+            float fresnel = pow(1.0 - abs(dot(vNormal, vViewDir)), 1.9);
 
-            // Traveling celestial light waves gliding around each ring
-            float wave1 = sin(vUv.x * 12.56637 - uTime * 1.9 + uPhase) * 0.5 + 0.5;
-            float wave2 = sin(vUv.x * 25.13274 + uTime * 1.15 - uPhase) * 0.5 + 0.5;
-            float pulse = pow(wave1, 2.2) * 0.72 + pow(wave2, 3.0) * 0.35;
+            // Subtle traveling shimmer glint around each metallic halo
+            float wave = sin(vUv.x * 12.56637 - uTime * 1.65 + uPhase) * 0.5 + 0.5;
+            float glint = pow(wave, 4.0);
 
-            // Alternate primary & secondary harmonies smoothly across tiers
-            vec3 baseCol = mix(uPrimary, uSecondary, smoothstep(0.15, 0.85, sin(uTier * 4.2 + vUv.x * 6.283) * 0.5 + 0.5));
-            vec3 col = mix(baseCol, uAccent, fresnel * 0.55 + pulse * 0.45);
+            // Alternate champagne gold rings & crystalline sapphire-cyan rings for crisp visual layering
+            vec3 ringCol = mix(uSecondary, uPrimary, uIsGold);
+            vec3 shaded = ringCol * (0.58 + fresnel * 0.36);
+            vec3 col = mix(shaded, uAccent, glint * 0.52 + fresnel * 0.18);
 
-            float intensity = (0.62 + fresnel * 0.55 + pulse * 0.65) * uEnergy;
-            gl_FragColor = vec4(col * intensity, 0.88);
+            // Keep luminance firmly below whiteout except tiny glint peaks & cutscene boost
+            col *= (0.78 + glint * 0.38) * uEnergy;
+            gl_FragColor = vec4(col, 0.88);
           }
         `,
       });
@@ -598,36 +548,37 @@ export class AstralTreeScene {
       primaryMesh.rotation.x = Math.PI / 2;
       tierGroup.add(primaryMesh);
 
-      // 2) Secondary Delicate Outer Filigree Halo (slightly wider & ultra-fine)
-      const filigreeGeo = new THREE.TorusGeometry(radius + 0.16, 0.0085, 8, 96);
+      // 2) Delicate Outer Hairline Filigree Halo
+      const filigreeGeo = new THREE.TorusGeometry(radius + 0.15, 0.007, 6, 64);
       const filigreeMat = new THREE.MeshBasicMaterial({
-        color: i % 2 === 0 ? this.theme.three.haloSecondary : this.theme.three.haloPrimary,
+        color: i % 2 === 0 ? t.haloSecondary : t.haloPrimary,
         transparent: true,
-        opacity: 0.46,
-        blending: THREE.AdditiveBlending,
+        opacity: 0.36,
         depthWrite: false,
       });
       const filigreeMesh = new THREE.Mesh(filigreeGeo, filigreeMat);
       filigreeMesh.rotation.x = Math.PI / 2;
-      filigreeMesh.position.y = -0.06;
+      filigreeMesh.position.y = -0.055;
       tierGroup.add(filigreeMesh);
 
-      // 3) Faceted Diamond Star-Notches mounted around the halo circumference (Halovian architectural spikes!)
-      const notchCount = Math.max(6, Math.round(14 - t * 8));
+      // 3) All Diamond Star-Notches for this ring batched into ONE single InstancedMesh!
+      const notchCount = Math.max(6, Math.round(12 - frac * 6));
+      const instancedNotches = new THREE.InstancedMesh(diamondGeo, diamondMat, notchCount);
+      const notchScale = THREE.MathUtils.lerp(0.95, 0.65, frac);
       for (let n = 0; n < notchCount; n++) {
         const a = (n / notchCount) * Math.PI * 2;
-        const notch = new THREE.Mesh(diamondGeo, this.haloNotchMat);
-        notch.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius);
-        notch.scale.setScalar(THREE.MathUtils.lerp(1.05, 0.68, t));
-        tierGroup.add(notch);
+        dummy.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+        dummy.scale.setScalar(notchScale);
+        dummy.updateMatrix();
+        instancedNotches.setMatrixAt(n, dummy.matrix);
       }
+      instancedNotches.instanceMatrix.needsUpdate = true;
+      tierGroup.add(instancedNotches);
 
       this.haloSculptureGroup.add(tierGroup);
       this.haloTiers.push({
         group: tierGroup,
-        filigreeMat,
-        isEven: i % 2 === 0,
-        speed: (i % 2 === 0 ? 1 : -1) * (0.14 + t * 0.22),
+        speed: (i % 2 === 0 ? 1 : -1) * (0.12 + frac * 0.18),
         baseY: y,
         phase: i * 0.7,
       });
@@ -635,14 +586,14 @@ export class AstralTreeScene {
   }
 
   /**
-   * Dual Continuous 3D Flowing Silk Light Ribbons wrapping the halo sculpture
-   * (inspired by Robin's Harmony Ribbons & Penacony liquid-light fabric shaders)
+   * Dual Gossamer Translucent 3D Silk Light Ribbons (delicate flowing sheer silk, zero glare!)
    */
   _initSilkRibbons() {
+    const t = this.theme.three;
     this.ribbonUniforms = {
       uTime: { value: 0 },
-      uColorA: { value: new THREE.Color(this.theme.three.ribbonA) },
-      uColorB: { value: new THREE.Color(this.theme.three.ribbonB) },
+      uColorA: { value: new THREE.Color(t.ribbonA) },
+      uColorB: { value: new THREE.Color(t.ribbonB) },
       uEnergy: { value: 1.0 },
     };
 
@@ -651,7 +602,7 @@ export class AstralTreeScene {
         transparent: true,
         depthWrite: false,
         side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
+        blending: THREE.NormalBlending,
         uniforms: {
           uTime: this.ribbonUniforms.uTime,
           uColorA: this.ribbonUniforms.uColorA,
@@ -666,9 +617,7 @@ export class AstralTreeScene {
           void main() {
             vUv = uv;
             vec3 p = position;
-            // Gentle floating silk wave along the ribbon
-            float flutter = sin(uv.x * 22.0 - uTime * 2.2 + uStrand * 3.14) * 0.055;
-            p.y += flutter;
+            p.y += sin(uv.x * 20.0 - uTime * 2.0 + uStrand * 3.14) * 0.04;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
           }
         `,
@@ -681,78 +630,59 @@ export class AstralTreeScene {
           varying vec2 vUv;
 
           void main() {
-            // Soft feathered silk edges + luminous core thread
             float across = sin(vUv.y * 3.14159265);
-            float silkBody = pow(across, 1.35);
-            float centerThread = exp(-pow((vUv.y - 0.5) * 6.5, 2.0));
+            float silk = pow(across, 1.6);
+            float thread = exp(-pow((vUv.y - 0.5) * 8.0, 2.0));
 
-            // Flowing liquid-light pulses racing steadily upward toward the summit star
-            float flow1 = sin(vUv.x * 26.0 - uTime * 2.8 + uStrand * 2.0) * 0.5 + 0.5;
-            float flow2 = sin(vUv.x * 54.0 - uTime * 4.2 - uStrand * 1.4) * 0.5 + 0.5;
-            float shimmer = 0.42 + pow(flow1, 2.0) * 0.55 + pow(flow2, 3.0) * 0.3;
-
-            // Smooth tip fades at very bottom and apex
+            float flow = sin(vUv.x * 22.0 - uTime * 2.5 + uStrand * 2.0) * 0.5 + 0.5;
+            float shimmer = 0.45 + pow(flow, 2.4) * 0.55;
             float endFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
 
-            vec3 primary = mix(uColorA, uColorB, uStrand);
-            vec3 secondary = mix(uColorB, uColorA, uStrand);
-            vec3 col = mix(primary, secondary, flow1 * 0.35);
-            col += vec3(0.42, 0.4, 0.35) * centerThread * shimmer;
-
-            float alpha = (silkBody * 0.46 + centerThread * 0.58) * shimmer * endFade * uEnergy;
+            vec3 baseCol = mix(uColorA, uColorB, uStrand);
+            vec3 col = baseCol * (0.72 + thread * 0.35) * uEnergy;
+            float alpha = (silk * 0.22 + thread * 0.36) * shimmer * endFade;
             gl_FragColor = vec4(col, alpha);
           }
         `,
       });
 
-    const geoA = createSpiralRibbonGeometry({
-      turns: 4.5,
-      phaseOffset: 0,
-      bottomWidth: 0.34,
-      topWidth: 0.08,
-    });
-    const geoB = createSpiralRibbonGeometry({
-      turns: 4.5,
-      phaseOffset: Math.PI,
-      bottomRadius: 3.35,
-      bottomWidth: 0.26,
-      topWidth: 0.07,
-    });
-
-    this.ribbonMeshA = new THREE.Mesh(geoA, makeRibbonMat(0.0));
-    this.ribbonMeshB = new THREE.Mesh(geoB, makeRibbonMat(1.0));
+    this.ribbonMeshA = new THREE.Mesh(
+      createSpiralRibbonGeometry({ turns: 4.5, phaseOffset: 0, bottomWidth: 0.18, topWidth: 0.045 }),
+      makeRibbonMat(0.0)
+    );
+    this.ribbonMeshB = new THREE.Mesh(
+      createSpiralRibbonGeometry({ turns: 4.5, phaseOffset: Math.PI, bottomRadius: 3.35, bottomWidth: 0.14, topWidth: 0.04 }),
+      makeRibbonMat(1.0)
+    );
     this.treeGroup.add(this.ribbonMeshA);
     this.treeGroup.add(this.ribbonMeshB);
   }
 
   /**
-   * Fine Sparkling Stardust Veil hovering softly inside & around the halo tree silhouette
+   * Fine Sparkling Stardust Veil (1,150 crisp pinpoints — clean, atmospheric, lightweight!)
    */
   _initStardustVeil() {
-    const count = 2400;
+    const t = this.theme.three;
+    const count = 1150;
     const pos = new Float32Array(count * 3);
     const mixAttr = new Float32Array(count);
     const sizeAttr = new Float32Array(count);
     const phaseAttr = new Float32Array(count);
 
-    const treeBottom = -3.3;
-    const treeHeight = 7.7;
-    const maxRadius = 3.55;
-
     for (let i = 0; i < count; i++) {
       const u = Math.pow(Math.random(), 0.85);
-      const y = treeBottom + u * treeHeight;
-      const coneR = Math.pow(1.0 - u, 0.86) * maxRadius;
+      const y = -3.3 + u * 7.65;
+      const coneR = Math.pow(1.0 - u, 0.86) * 3.5;
       const angle = Math.random() * Math.PI * 2;
-      const shell = 0.35 + Math.pow(Math.random(), 0.5) * 0.72;
+      const shell = 0.38 + Math.pow(Math.random(), 0.55) * 0.68;
       const r = coneR * shell;
 
       pos[i * 3] = Math.cos(angle) * r;
       pos[i * 3 + 1] = y;
       pos[i * 3 + 2] = Math.sin(angle) * r;
 
-      mixAttr[i] = Math.min(1.0, u * 0.75 + (shell > 0.88 ? 0.25 : 0));
-      sizeAttr[i] = 3.6 + Math.random() * 5.6;
+      mixAttr[i] = Math.min(1.0, u * 0.72 + (shell > 0.88 ? 0.24 : 0));
+      sizeAttr[i] = 2.8 + Math.random() * 4.0;
       phaseAttr[i] = Math.random() * Math.PI * 2;
     }
 
@@ -764,10 +694,10 @@ export class AstralTreeScene {
 
     this.foliageUniforms = {
       uTime: { value: 0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
-      uCoreLow: { value: new THREE.Color(this.theme.three.mistLow) },
-      uCoreHigh: { value: new THREE.Color(this.theme.three.mistHigh) },
-      uTip: { value: new THREE.Color(this.theme.three.mistTip) },
+      uPixelRatio: { value: this.pixelRatio },
+      uCoreLow: { value: new THREE.Color(t.mistLow) },
+      uCoreHigh: { value: new THREE.Color(t.mistHigh) },
+      uTip: { value: new THREE.Color(t.mistTip) },
       uEnergy: { value: 1.0 },
     };
 
@@ -789,15 +719,14 @@ export class AstralTreeScene {
         void main() {
           vMix = aMix;
           vec3 p = position;
-          float drift = uTime * 0.14;
+          float drift = uTime * 0.12;
           float c = cos(drift);
           float s = sin(drift);
           p.xz = mat2(c, -s, s, c) * p.xz;
-          p.y += sin(uTime * 1.3 + aPhase) * 0.08;
 
-          vTwinkle = 0.45 + 0.55 * sin(uTime * 2.8 + aPhase * 3.0);
+          vTwinkle = 0.45 + 0.55 * sin(uTime * 2.5 + aPhase * 3.0);
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * uPixelRatio * (11.5 / -mvPos.z) * (0.75 + 0.35 * vTwinkle) * uEnergy;
+          gl_PointSize = aSize * uPixelRatio * (11.0 / -mvPos.z) * (0.75 + 0.3 * vTwinkle) * uEnergy;
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -807,148 +736,136 @@ export class AstralTreeScene {
         uniform vec3 uTip;
         varying float vMix;
         varying float vTwinkle;
-
         void main() {
           vec2 uv = gl_PointCoord - 0.5;
           float d = length(uv);
           if (d > 0.5) discard;
-
-          float core = exp(-d * d * 32.0);
-          float halo = pow(smoothstep(0.5, 0.0, d), 2.5);
-          float alpha = (core * 0.85 + halo * 0.25) * vTwinkle;
-
-          vec3 col = mix(uCoreLow, uCoreHigh, smoothstep(0.0, 0.68, vMix));
-          col = mix(col, uTip, smoothstep(0.68, 1.0, vMix));
-          gl_FragColor = vec4(col, alpha * 0.56);
+          float core = exp(-d * d * 36.0);
+          vec3 col = mix(uCoreLow, uCoreHigh, smoothstep(0.0, 0.7, vMix));
+          col = mix(col, uTip, smoothstep(0.7, 1.0, vMix));
+          gl_FragColor = vec4(col, core * vTwinkle * 0.52);
         }
       `,
     });
 
-    this.stardustPoints = new THREE.Points(geo, mat);
-    this.treeGroup.add(this.stardustPoints);
+    this.treeGroup.add(new THREE.Points(geo, mat));
   }
 
-  /**
-   * Luminous Astrolabe Magic-Circle Sanctuary Floor + Ethereal Central Light Spire
-   * (Replaces the dull dark cone trunk with true HoYoverse architectural polish!)
-   */
   _initAstrolabeSanctuary() {
+    const t = this.theme.three;
     this.astrolabeGroup = new THREE.Group();
     this.astrolabeGroup.position.y = -3.82;
     this.treeGroup.add(this.astrolabeGroup);
 
-    // 1) High-res rotating Sacred Astrolabe Magic Circle Plane
-    const discGeo = new THREE.PlaneGeometry(11.4, 11.4);
-    this.astrolabeDiscMat = new THREE.MeshBasicMaterial({
-      map: this.astrolabeTex,
-      color: this.theme.three.astrolabeColor,
-      transparent: true,
-      opacity: 0.72,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.astrolabeDisc = new THREE.Mesh(discGeo, this.astrolabeDiscMat);
+    const discGeo = new THREE.PlaneGeometry(11.2, 11.2);
+    this.astrolabeDisc = new THREE.Mesh(
+      discGeo,
+      new THREE.MeshBasicMaterial({
+        map: this.astrolabeTex,
+        color: t.astrolabeColor,
+        transparent: true,
+        opacity: 0.56,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
     this.astrolabeDisc.rotation.x = -Math.PI / 2;
     this.astrolabeGroup.add(this.astrolabeDisc);
 
-    // 2) Counter-rotating inner accent astrolabe ring
-    const innerDiscGeo = new THREE.PlaneGeometry(6.8, 6.8);
-    this.astrolabeInnerMat = new THREE.MeshBasicMaterial({
-      map: this.astrolabeTex,
-      color: this.theme.three.astrolabeAccent,
-      transparent: true,
-      opacity: 0.52,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    this.astrolabeInner = new THREE.Mesh(innerDiscGeo, this.astrolabeInnerMat);
+    const innerDiscGeo = new THREE.PlaneGeometry(6.6, 6.6);
+    this.astrolabeInner = new THREE.Mesh(
+      innerDiscGeo,
+      new THREE.MeshBasicMaterial({
+        map: this.astrolabeTex,
+        color: t.astrolabeAccent,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
     this.astrolabeInner.rotation.x = -Math.PI / 2;
     this.astrolabeInner.position.y = 0.03;
     this.astrolabeGroup.add(this.astrolabeInner);
 
-    // 3) Crisp glowing 3D elevated metallic sanctuary rim rings
-    this.ringMaterials = [];
-    this.astrolabeRings = [];
-    const ringConfigs = [
-      { radius: 4.5, tube: 0.02, opacity: 0.78 },
-      { radius: 5.35, tube: 0.014, opacity: 0.45 },
-    ];
-    for (const cfg of ringConfigs) {
-      const geo = new THREE.TorusGeometry(cfg.radius, cfg.tube, 12, 128);
-      const mat = new THREE.MeshBasicMaterial({
-        color: this.theme.three.astrolabeAccent,
-        transparent: true,
-        opacity: cfg.opacity,
-        blending: THREE.AdditiveBlending,
-      });
-      this.ringMaterials.push(mat);
-      const mesh = new THREE.Mesh(geo, mat);
+    // Metallic rim rings
+    for (const cfg of [
+      { radius: 4.5, tube: 0.018, opacity: 0.68 },
+      { radius: 5.3, tube: 0.012, opacity: 0.36 },
+    ]) {
+      const mesh = new THREE.Mesh(
+        new THREE.TorusGeometry(cfg.radius, cfg.tube, 8, 84),
+        new THREE.MeshBasicMaterial({
+          color: t.astrolabeAccent,
+          transparent: true,
+          opacity: cfg.opacity,
+          depthWrite: false,
+        })
+      );
       mesh.rotation.x = Math.PI / 2;
       mesh.position.y = 0.05;
       this.astrolabeGroup.add(mesh);
-      this.astrolabeRings.push(mesh);
     }
 
-    // 4) Ethereal Vertical Starlight Core Beam (delicate translucent shaft linking floor to Summit Star!)
-    const beamGeo = new THREE.CylinderGeometry(0.03, 0.24, 8.3, 24, 1, true);
+    // Whisper-soft translucent central starlight spire (very subtle so it never washes out rings)
+    const beamGeo = new THREE.CylinderGeometry(0.025, 0.14, 8.2, 16, 1, true);
     this.coreBeamUniforms = {
-      uColor: { value: new THREE.Color(this.theme.three.coreBeamColor) },
+      uColor: { value: new THREE.Color(t.coreBeamColor) },
       uTime: { value: 0 },
     };
-    const beamMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: this.coreBeamUniforms,
-      vertexShader: /* glsl */ `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
-        uniform float uTime;
-        varying vec2 vUv;
-        void main() {
-          float vFade = smoothstep(0.0, 0.16, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
-          float pulse = 0.65 + 0.35 * sin(vUv.y * 16.0 - uTime * 2.4);
-          gl_FragColor = vec4(uColor, vFade * pulse * 0.24);
-        }
-      `,
-    });
-    const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+    const beamMesh = new THREE.Mesh(
+      beamGeo,
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: this.coreBeamUniforms,
+        vertexShader: /* glsl */ `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          uniform float uTime;
+          varying vec2 vUv;
+          void main() {
+            float vFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+            float pulse = 0.7 + 0.3 * sin(vUv.y * 14.0 - uTime * 2.0);
+            gl_FragColor = vec4(uColor, vFade * pulse * 0.14);
+          }
+        `,
+      })
+    );
     beamMesh.position.y = 0.45;
     this.treeGroup.add(beamMesh);
   }
 
-  /**
-   * Summit Star of Bethlehem framed by a vertical Penacony/Sunday Halovian Sacred Crown Halo!
-   */
   _initSummitCrown() {
+    const t = this.theme.three;
     this.summitGroup = new THREE.Group();
     this.summitGroup.position.set(0, 4.65, 0);
     this.treeGroup.add(this.summitGroup);
 
     this.summitMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      emissive: new THREE.Color(this.theme.three.starTopColor),
-      emissiveIntensity: 1.9,
-      roughness: 0.1,
+      color: 0xfff8e2,
+      emissive: new THREE.Color(t.starTopColor),
+      emissiveIntensity: 1.25,
+      roughness: 0.14,
       metalness: 0.85,
     });
 
-    // Sculpted 3D 6-spike Star of Bethlehem
-    const verticalSpike = new THREE.OctahedronGeometry(0.32, 0);
-    verticalSpike.scale(0.42, 2.35, 0.42);
-    const horizontalSpike = new THREE.OctahedronGeometry(0.32, 0);
-    horizontalSpike.scale(2.05, 0.4, 0.4);
-    const depthSpike = new THREE.OctahedronGeometry(0.32, 0);
-    depthSpike.scale(0.4, 0.4, 2.05);
+    const verticalSpike = new THREE.OctahedronGeometry(0.28, 0);
+    verticalSpike.scale(0.4, 2.25, 0.4);
+    const horizontalSpike = new THREE.OctahedronGeometry(0.28, 0);
+    horizontalSpike.scale(1.95, 0.38, 0.38);
+    const depthSpike = new THREE.OctahedronGeometry(0.28, 0);
+    depthSpike.scale(0.38, 0.38, 1.95);
 
     this.summitStarCore = new THREE.Group();
     this.summitStarCore.add(new THREE.Mesh(verticalSpike, this.summitMat));
@@ -956,64 +873,64 @@ export class AstralTreeScene {
     this.summitStarCore.add(new THREE.Mesh(depthSpike, this.summitMat));
     this.summitGroup.add(this.summitStarCore);
 
-    // Vertical Halovian Sacred Crown Halo framing the top star (signature Sunday/Robin aesthetic!)
+    // Crisp Penacony Halovian Vertical Sacred Crown (loved by the user!)
     this.crownGroup = new THREE.Group();
     this.summitGroup.add(this.crownGroup);
 
-    this.crownMat = new THREE.MeshBasicMaterial({
-      color: this.theme.three.crownColor,
+    const crownMat = new THREE.MeshBasicMaterial({
+      color: t.crownColor,
       transparent: true,
-      opacity: 0.86,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.85,
     });
+    this.crownGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.02, 10, 56), crownMat));
+    this.crownGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.011, 8, 48), crownMat));
 
-    const outerCrown = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.022, 12, 72), this.crownMat);
-    const innerCrown = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.012, 12, 64), this.crownMat);
-    this.crownGroup.add(outerCrown);
-    this.crownGroup.add(innerCrown);
-
-    // 8 radial diamond crown spikes around the vertical halo
-    const spikeGeo = new THREE.OctahedronGeometry(0.085, 0);
-    spikeGeo.scale(0.42, 2.1, 0.42);
+    const spikeGeo = new THREE.OctahedronGeometry(0.075, 0);
+    spikeGeo.scale(0.42, 2.0, 0.42);
+    const crownSpikes = new THREE.InstancedMesh(spikeGeo, crownMat, 8);
+    const dummy = new THREE.Object3D();
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * Math.PI * 2;
-      const sp = new THREE.Mesh(spikeGeo, this.crownMat);
-      sp.position.set(Math.cos(a) * 1.12, Math.sin(a) * 1.12, 0);
-      sp.rotation.z = a - Math.PI / 2;
-      sp.scale.setScalar(i % 2 === 0 ? 1.15 : 0.72);
-      this.crownGroup.add(sp);
+      dummy.position.set(Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0);
+      dummy.rotation.set(0, 0, a - Math.PI / 2);
+      dummy.scale.setScalar(i % 2 === 0 ? 1.1 : 0.7);
+      dummy.updateMatrix();
+      crownSpikes.setMatrixAt(i, dummy.matrix);
     }
+    crownSpikes.instanceMatrix.needsUpdate = true;
+    this.crownGroup.add(crownSpikes);
 
-    // Oblique orbiting delicate halo ring
-    this.summitRingMat = new THREE.MeshBasicMaterial({
-      color: this.theme.three.starTopColor,
-      transparent: true,
-      opacity: 0.7,
-      blending: THREE.AdditiveBlending,
-    });
-    this.summitHaloRing = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.014, 12, 72), this.summitRingMat);
+    this.summitHaloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.18, 0.012, 8, 56),
+      new THREE.MeshBasicMaterial({ color: t.starTopColor, transparent: true, opacity: 0.62 })
+    );
     this.summitHaloRing.rotation.x = Math.PI * 0.36;
     this.summitGroup.add(this.summitHaloRing);
 
-    // 4-point celestial diffraction flare
-    const flareMat = new THREE.SpriteMaterial({
-      map: this.starFlareTex,
-      color: this.theme.three.starTopColor,
-      transparent: true,
-      opacity: 0.96,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.summitFlare = new THREE.Sprite(flareMat);
-    this.summitFlare.scale.set(2.5, 2.5, 1);
+    this.summitFlare = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.starFlareTex,
+        color: t.starTopColor,
+        transparent: true,
+        opacity: 0.82,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.summitFlare.scale.set(1.9, 1.9, 1);
     this.summitGroup.add(this.summitFlare);
   }
 
+  /**
+   * 100% GPU-Shader Animated Snowfall + Starfield (ZERO per-frame CPU array updates!)
+   */
   _initSnowAndStarfield() {
-    const starCount = 2000;
+    const t = this.theme.three;
+
+    const starCount = 1100;
     const sPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
-      const r = 34 + Math.random() * 52;
+      const r = 34 + Math.random() * 50;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       sPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
@@ -1022,52 +939,85 @@ export class AstralTreeScene {
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-    const starMat = new THREE.PointsMaterial({
-      color: 0xeef5ff,
-      size: 0.17,
-      transparent: true,
-      opacity: 0.82,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    });
-    this.starField = new THREE.Points(starGeo, starMat);
+    this.starField = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({
+        color: 0xe6f0ff,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+      })
+    );
     this.scene.add(this.starField);
 
-    const snowCount = 950;
+    // GPU-driven Snowfall (460 smooth snowflakes — 0 CPU work per frame!)
+    const snowCount = 460;
     const snPos = new Float32Array(snowCount * 3);
-    this.snowSpeeds = new Float32Array(snowCount);
+    const snSpeed = new Float32Array(snowCount);
+    const snPhase = new Float32Array(snowCount);
     for (let i = 0; i < snowCount; i++) {
-      snPos[i * 3] = (Math.random() - 0.5) * 32;
-      snPos[i * 3 + 1] = Math.random() * 20 - 5;
-      snPos[i * 3 + 2] = (Math.random() - 0.5) * 32;
-      this.snowSpeeds[i] = 0.25 + Math.random() * 0.55;
+      snPos[i * 3] = (Math.random() - 0.5) * 30;
+      snPos[i * 3 + 1] = Math.random() * 20;
+      snPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
+      snSpeed[i] = 0.35 + Math.random() * 0.55;
+      snPhase[i] = Math.random() * Math.PI * 2;
     }
     const snowGeo = new THREE.BufferGeometry();
     snowGeo.setAttribute('position', new THREE.BufferAttribute(snPos, 3));
-    this.snowMat = new THREE.PointsMaterial({
-      map: this.glowTex,
-      color: this.theme.three.snowColor,
-      size: 0.22,
+    snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(snSpeed, 1));
+    snowGeo.setAttribute('aPhase', new THREE.BufferAttribute(snPhase, 1));
+
+    this.snowUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: this.pixelRatio },
+      uColor: { value: new THREE.Color(t.snowColor) },
+    };
+
+    const snowMat = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.58,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: this.snowUniforms,
+      vertexShader: /* glsl */ `
+        attribute float aSpeed;
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        void main() {
+          vec3 p = position;
+          p.y = mod(p.y - uTime * aSpeed, 20.0) - 5.5;
+          p.x += sin(uTime * 0.55 + aPhase) * 0.45;
+          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = (4.2 * uPixelRatio) * (10.0 / max(2.0, -mvPos.z));
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float d = length(uv);
+          if (d > 0.5) discard;
+          float g = smoothstep(0.5, 0.0, d);
+          gl_FragColor = vec4(uColor, g * g * 0.48);
+        }
+      `,
     });
-    this.snowPoints = new THREE.Points(snowGeo, this.snowMat);
-    this.scene.add(this.snowPoints);
+    this.scene.add(new THREE.Points(snowGeo, snowMat));
   }
 
   _initCutsceneRig() {
     this.cutsceneGroup = new THREE.Group();
     this.scene.add(this.cutsceneGroup);
 
-    const streakCount = 420;
+    const streakCount = 260;
     const streakPos = new Float32Array(streakCount * 6);
     for (let i = 0; i < streakCount; i++) {
       const r = 1.6 + Math.random() * 14;
       const a = Math.random() * Math.PI * 2;
       const z = (Math.random() - 0.5) * 44;
-      const len = 1.6 + Math.random() * 3.8;
+      const len = 1.8 + Math.random() * 3.6;
       streakPos[i * 6] = Math.cos(a) * r;
       streakPos[i * 6 + 1] = Math.sin(a) * r + 3.0;
       streakPos[i * 6 + 2] = z;
@@ -1091,10 +1041,8 @@ export class AstralTreeScene {
     this.cometGroup.visible = false;
     this.cutsceneGroup.add(this.cometGroup);
 
-    const coreGeo = new THREE.SphereGeometry(0.24, 16, 16);
     this.cometCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    this.cometCore = new THREE.Mesh(coreGeo, this.cometCoreMat);
-    this.cometGroup.add(this.cometCore);
+    this.cometGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), this.cometCoreMat));
 
     this.cometFlareMat = new THREE.SpriteMaterial({
       map: this.starFlareTex,
@@ -1105,15 +1053,15 @@ export class AstralTreeScene {
       depthWrite: false,
     });
     this.cometFlare = new THREE.Sprite(this.cometFlareMat);
-    this.cometFlare.scale.set(3.8, 3.8, 1);
+    this.cometFlare.scale.set(3.4, 3.4, 1);
     this.cometGroup.add(this.cometFlare);
 
-    this.trailLength = 160;
+    this.trailLength = 120;
     this.trailHistory = Array.from({ length: this.trailLength }, () => new THREE.Vector3(0, 20, 0));
     const trailPos = new Float32Array(this.trailLength * 3);
     const trailSizes = new Float32Array(this.trailLength);
     for (let i = 0; i < this.trailLength; i++) {
-      trailSizes[i] = (1.0 - i / this.trailLength) * 28.0 + 3.0;
+      trailSizes[i] = (1.0 - i / this.trailLength) * 24.0 + 3.0;
     }
     const trailGeo = new THREE.BufferGeometry();
     trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
@@ -1121,7 +1069,7 @@ export class AstralTreeScene {
     this.trailUniforms = {
       uColor: { value: new THREE.Color(0x67e8f9) },
       uOpacity: { value: 0.0 },
-      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uPixelRatio: { value: this.pixelRatio },
     };
     const trailMat = new THREE.ShaderMaterial({
       transparent: true,
@@ -1133,7 +1081,7 @@ export class AstralTreeScene {
         uniform float uPixelRatio;
         varying float vFade;
         void main() {
-          vFade = aSize / 31.0;
+          vFade = aSize / 27.0;
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           gl_PointSize = aSize * uPixelRatio * (12.0 / max(1.0, -mvPos.z));
           gl_Position = projectionMatrix * mvPos;
@@ -1148,14 +1096,14 @@ export class AstralTreeScene {
           float d = length(uv);
           if (d > 0.5) discard;
           float g = exp(-d * d * 18.0);
-          gl_FragColor = vec4(uColor + vec3(0.35 * g), g * vFade * uOpacity);
+          gl_FragColor = vec4(uColor + vec3(0.3 * g), g * vFade * uOpacity);
         }
       `,
     });
     this.cometTrail = new THREE.Points(trailGeo, trailMat);
     this.cutsceneGroup.add(this.cometTrail);
 
-    const shockGeo = new THREE.RingGeometry(0.3, 0.54, 64);
+    const shockGeo = new THREE.RingGeometry(0.3, 0.52, 48);
     this.shockMat1 = new THREE.MeshBasicMaterial({
       color: 0xffd770,
       transparent: true,
@@ -1174,7 +1122,7 @@ export class AstralTreeScene {
     this.shockRing2.rotation.x = Math.PI / 2;
     this.cutsceneGroup.add(this.shockRing2);
 
-    const burstCount = 900;
+    const burstCount = 520;
     const bPos = new Float32Array(burstCount * 3);
     this.burstVelocities = new Float32Array(burstCount * 3);
     const burstGeo = new THREE.BufferGeometry();
@@ -1182,7 +1130,7 @@ export class AstralTreeScene {
     this.burstMat = new THREE.PointsMaterial({
       map: this.glowTex,
       color: 0xffdf80,
-      size: 0.36,
+      size: 0.34,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -1193,11 +1141,14 @@ export class AstralTreeScene {
   }
 
   _initPostProcessing() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
+    // Half-resolution Bloom -> 4x faster GPU fillrate while keeping silky dreamy highlight bloom!
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)),
       this.theme.three.bloomStrength,
       this.theme.three.bloomRadius,
       this.theme.three.bloomThreshold
@@ -1216,81 +1167,10 @@ export class AstralTreeScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
       this.composer.setSize(w, h);
-      this.bloomPass.setSize(w, h);
+      this.bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
     });
   }
 
-  /**
-   * Smoothly transitions the entire 3D celestial sanctuary between the 3 vivid themes.
-   */
-  applyTheme(animate = true) {
-    this.theme = MASTER_THEME;
-    const t = this.theme.three;
-    const dur = animate ? 0.85 : 0.01;
-
-    const tweenColor = (targetColor, hex) => {
-      const c = new THREE.Color(hex);
-      if (!animate) {
-        targetColor.copy(c);
-        return;
-      }
-      gsap.to(targetColor, { r: c.r, g: c.g, b: c.b, duration: dur, ease: 'power2.out' });
-    };
-
-    tweenColor(this.scene.background, t.bgTop);
-    tweenColor(this.scene.fog.color, t.fogColor);
-    tweenColor(this.skyUniforms.uTopColor.value, t.bgTop);
-    tweenColor(this.skyUniforms.uMidColor.value, t.bgMid);
-    tweenColor(this.skyUniforms.uHorizonColor.value, t.bgHorizon);
-    tweenColor(this.backdropGlowMat.color, t.backdropGlow);
-
-    tweenColor(this.haloSharedUniforms.uPrimary.value, t.haloPrimary);
-    tweenColor(this.haloSharedUniforms.uSecondary.value, t.haloSecondary);
-    tweenColor(this.haloSharedUniforms.uAccent.value, t.haloAccent);
-    tweenColor(this.haloNotchMat.emissive, t.haloAccent);
-    this.haloTiers.forEach((tier) => {
-      tweenColor(tier.filigreeMat.color, tier.isEven ? t.haloSecondary : t.haloPrimary);
-    });
-
-    tweenColor(this.ribbonUniforms.uColorA.value, t.ribbonA);
-    tweenColor(this.ribbonUniforms.uColorB.value, t.ribbonB);
-
-    tweenColor(this.foliageUniforms.uCoreLow.value, t.mistLow);
-    tweenColor(this.foliageUniforms.uCoreHigh.value, t.mistHigh);
-    tweenColor(this.foliageUniforms.uTip.value, t.mistTip);
-
-    tweenColor(this.auroraUniforms.uColorA.value, t.auroraA);
-    tweenColor(this.auroraUniforms.uColorB.value, t.auroraB);
-    tweenColor(this.auroraUniforms.uColorC.value, t.auroraC);
-
-    tweenColor(this.astrolabeDiscMat.color, t.astrolabeColor);
-    tweenColor(this.astrolabeInnerMat.color, t.astrolabeAccent);
-    this.ringMaterials.forEach((m) => tweenColor(m.color, t.astrolabeAccent));
-    tweenColor(this.coreBeamUniforms.uColor.value, t.coreBeamColor);
-
-    tweenColor(this.summitMat.emissive, t.starTopColor);
-    tweenColor(this.crownMat.color, t.crownColor);
-    tweenColor(this.summitRingMat.color, t.starTopColor);
-    tweenColor(this.summitFlare.material.color, t.starTopColor);
-    tweenColor(this.snowMat.color, t.snowColor);
-
-    gsap.to(this.bloomPass, {
-      strength: t.bloomStrength,
-      radius: t.bloomRadius,
-      threshold: t.bloomThreshold,
-      duration: dur,
-    });
-
-    this.starNodes.forEach((node) => {
-      const targetHex = node.lit ? t.litNodeColor : t.unlitNodeColor;
-      tweenColor(node.mesh.material.emissive, targetHex);
-      tweenColor(node.halo.material.color, targetHex);
-    });
-  }
-
-  /**
-   * Distributes one 3D crystal star ornament per classmate gracefully along the halo tiers.
-   */
   rebuildStarNodes(roster, litIdSet = new Set()) {
     while (this.ornamentsGroup.children.length > 0) {
       this.ornamentsGroup.remove(this.ornamentsGroup.children[0]);
@@ -1303,8 +1183,8 @@ export class AstralTreeScene {
     const treeSpan = 6.75;
     const maxRadius = 3.45;
 
-    const crystalGeo = new THREE.OctahedronGeometry(0.115, 0);
-    crystalGeo.scale(0.82, 1.5, 0.82);
+    const crystalGeo = new THREE.OctahedronGeometry(0.11, 0);
+    crystalGeo.scale(0.8, 1.48, 0.8);
 
     roster.forEach((member, idx) => {
       const u = total === 1 ? 0.5 : idx / (total - 1);
@@ -1318,16 +1198,16 @@ export class AstralTreeScene {
       const colorHex = isLit ? this.theme.three.litNodeColor : this.theme.three.unlitNodeColor;
 
       const mat = new THREE.MeshStandardMaterial({
-        color: isLit ? 0xffffff : 0xcbd5e1,
+        color: isLit ? 0xfff8dc : 0xb8d4f0,
         emissive: new THREE.Color(colorHex),
-        emissiveIntensity: isLit ? 2.4 : 0.45,
-        roughness: 0.15,
+        emissiveIntensity: isLit ? 1.7 : 0.35,
+        roughness: 0.18,
         metalness: 0.72,
       });
 
       const mesh = new THREE.Mesh(crystalGeo, mat);
       mesh.position.copy(pos);
-      const baseScale = isLit ? 1.32 : 0.72;
+      const baseScale = isLit ? 1.28 : 0.7;
       mesh.scale.setScalar(baseScale);
       this.ornamentsGroup.add(mesh);
 
@@ -1335,13 +1215,13 @@ export class AstralTreeScene {
         map: this.starFlareTex,
         color: colorHex,
         transparent: true,
-        opacity: isLit ? 0.94 : 0.3,
+        opacity: isLit ? 0.82 : 0.2,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
       const halo = new THREE.Sprite(haloMat);
       halo.position.copy(pos);
-      const haloScale = isLit ? 0.92 : 0.34;
+      const haloScale = isLit ? 0.78 : 0.28;
       halo.scale.set(haloScale, haloScale, 1);
       this.ornamentsGroup.add(halo);
 
@@ -1364,20 +1244,20 @@ export class AstralTreeScene {
     const litHex = this.theme.three.litNodeColor;
     const c = new THREE.Color(litHex);
 
-    node.mesh.material.color.setHex(0xffffff);
+    node.mesh.material.color.setHex(0xfff8dc);
     gsap.to(node.mesh.material.emissive, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.mesh.material, { emissiveIntensity: 2.5, duration: 0.7 });
+    gsap.to(node.mesh.material, { emissiveIntensity: 1.85, duration: 0.7 });
     gsap.to(node.halo.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.halo.material, { opacity: 0.95, duration: 0.7 });
+    gsap.to(node.halo.material, { opacity: 0.86, duration: 0.7 });
 
-    const targetScale = 1.35;
+    const targetScale = 1.3;
     node.baseScale = targetScale;
     gsap.fromTo(
       node.mesh.scale,
-      { x: targetScale * 2.2, y: targetScale * 2.2, z: targetScale * 2.2 },
+      { x: targetScale * 2.1, y: targetScale * 2.1, z: targetScale * 2.1 },
       { x: targetScale, y: targetScale, z: targetScale, duration: 1.0, ease: 'elastic.out(1, 0.5)' }
     );
-    gsap.to(node.halo.scale, { x: 0.96, y: 0.96, duration: 0.9, ease: 'power2.out' });
+    gsap.to(node.halo.scale, { x: 0.82, y: 0.82, duration: 0.9, ease: 'power2.out' });
 
     if (withBurst) {
       this._triggerBurst(node.pos.clone().applyMatrix4(this.treeGroup.matrixWorld), litHex, 0.55);
@@ -1395,13 +1275,11 @@ export class AstralTreeScene {
       temp.copy(node.pos).applyMatrix4(this.treeGroup.matrixWorld);
       temp.project(this.camera);
       if (temp.z > 1) return;
-      const x = (temp.x * 0.5 + 0.5) * w;
-      const y = (-temp.y * 0.5 + 0.5) * h;
       results.push({
         id: node.member.id,
         name: node.member.name,
-        x,
-        y,
+        x: (temp.x * 0.5 + 0.5) * w,
+        y: (-temp.y * 0.5 + 0.5) * h,
         depth: temp.z,
       });
     });
@@ -1413,7 +1291,7 @@ export class AstralTreeScene {
     const count = posAttr.count;
     for (let i = 0; i < count; i++) {
       posAttr.setXYZ(i, origin.x, origin.y, origin.z);
-      const speed = (2.8 + Math.random() * 8.5) * power;
+      const speed = (2.8 + Math.random() * 8.2) * power;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       this.burstVelocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
@@ -1448,7 +1326,7 @@ export class AstralTreeScene {
     this.trailUniforms.uColor.value.copy(blue);
     this.trailUniforms.uOpacity.value = 0;
     this.cometGroup.visible = true;
-    this.cometFlare.scale.set(2.8, 2.8, 1);
+    this.cometFlare.scale.set(2.6, 2.6, 1);
 
     const cometCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-18, 12.5, -14),
@@ -1484,52 +1362,29 @@ export class AstralTreeScene {
     });
     this.activeTimeline = tl;
 
-    this.cutsceneSkipCallback = () => {
-      tl.progress(1);
-    };
+    this.cutsceneSkipCallback = () => tl.progress(1);
 
     tl.to(this.camera.position, { x: 0, y: 5.4, z: 16.5, duration: 0.95, ease: 'power3.inOut' }, 0);
     tl.to(this.controls.target, { x: 0, y: 6.2, z: 0, duration: 0.95, ease: 'power3.inOut' }, 0);
     tl.to(
       this.camera,
-      {
-        fov: 66,
-        duration: 0.95,
-        ease: 'power2.in',
-        onUpdate: () => this.camera.updateProjectionMatrix(),
-      },
+      { fov: 66, duration: 0.95, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
       0
     );
-    tl.to(this.warpStreakMat, { opacity: 0.75, duration: 0.7, ease: 'power2.in' }, 0.12);
-    tl.to(this.haloSharedUniforms.uEnergy, { value: 1.55, duration: 0.85 }, 0);
-    tl.to(this.ribbonUniforms.uEnergy, { value: 1.7, duration: 0.85 }, 0);
-    tl.to(this.foliageUniforms.uEnergy, { value: 1.45, duration: 0.85 }, 0);
+    tl.to(this.warpStreakMat, { opacity: 0.72, duration: 0.7, ease: 'power2.in' }, 0.12);
+    tl.to(this.haloSharedUniforms.uEnergy, { value: 1.45, duration: 0.85 }, 0);
+    tl.to(this.ribbonUniforms.uEnergy, { value: 1.6, duration: 0.85 }, 0);
 
     tl.to(this.trailUniforms.uOpacity, { value: 0.95, duration: 0.35 }, 0.65);
-    tl.to(
-      progressObj,
-      {
-        t: 1,
-        duration: 1.72,
-        ease: 'power2.in',
-        onUpdate: updateCometPos,
-      },
-      0.65
-    );
+    tl.to(progressObj, { t: 1, duration: 1.72, ease: 'power2.in', onUpdate: updateCometPos }, 0.65);
 
-    tl.call(
-      () => {
-        if (hooks.onTell) hooks.onTell(tier);
-      },
-      null,
-      1.42
-    );
+    tl.call(() => hooks.onTell && hooks.onTell(tier), null, 1.42);
     tl.to(this.cometFlareMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
     tl.to(this.trailUniforms.uColor.value, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
     tl.to(this.warpStreakMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
-    tl.to(this.cometFlare.scale, { x: 6.4, y: 6.4, duration: 0.45, ease: 'power2.out' }, 1.42);
+    tl.to(this.cometFlare.scale, { x: 5.8, y: 5.8, duration: 0.45, ease: 'power2.out' }, 1.42);
     tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.45, ease: 'power2.out' }, 1.42);
-    tl.to(this.bloomPass, { strength: 1.55, duration: 0.45 }, 1.42);
+    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.55, duration: 0.45 }, 1.42);
     tl.to(this.camera.position, { x: 0.25, y: 4.9, z: 12.2, duration: 0.9, ease: 'power2.in' }, 1.42);
     tl.to(this.controls.target, { x: 0, y: 4.65, z: 0, duration: 0.9, ease: 'power2.in' }, 1.42);
 
@@ -1538,7 +1393,7 @@ export class AstralTreeScene {
         this.cometGroup.visible = false;
         this.trailUniforms.uOpacity.value = 0;
         this.chromaticPass.uniforms.uGlowColor.value.copy(peakColor);
-        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), palette.peak, 1.25);
+        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), palette.peak, 1.2);
         if (hooks.onImpact) hooks.onImpact(tier);
       },
       null,
@@ -1549,29 +1404,27 @@ export class AstralTreeScene {
     tl.set(this.shockRing2.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.36);
     tl.set(this.shockMat1.color, { r: peakColor.r, g: peakColor.g, b: peakColor.b }, 2.36);
     tl.set(this.shockMat2.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b }, 2.36);
-    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 0.95, ease: 'power2.out' }, 2.36);
-    tl.fromTo(this.shockMat2, { opacity: 0.85 }, { opacity: 0, duration: 1.05, ease: 'power2.out' }, 2.36);
-    tl.to(this.shockRing1.scale, { x: 24, y: 24, z: 24, duration: 0.95, ease: 'power3.out' }, 2.36);
-    tl.to(this.shockRing2.scale, { x: 20, y: 20, z: 20, duration: 1.05, ease: 'power3.out' }, 2.36);
+    tl.fromTo(this.shockMat1, { opacity: 0.9 }, { opacity: 0, duration: 0.95, ease: 'power2.out' }, 2.36);
+    tl.fromTo(this.shockMat2, { opacity: 0.8 }, { opacity: 0, duration: 1.05, ease: 'power2.out' }, 2.36);
+    tl.to(this.shockRing1.scale, { x: 22, y: 22, z: 22, duration: 0.95, ease: 'power3.out' }, 2.36);
+    tl.to(this.shockRing2.scale, { x: 18, y: 18, z: 18, duration: 1.05, ease: 'power3.out' }, 2.36);
 
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.92 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.36);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.36);
     tl.to(this.warpStreakMat, { opacity: 0, duration: 0.45 }, 2.36);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0007, duration: 0.9, ease: 'power2.out' }, 2.48);
-    tl.to(this.bloomPass, { strength: this.theme.three.bloomStrength, duration: 0.9 }, 2.48);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.9, ease: 'power2.out' }, 2.48);
+    tl.to(
+      this.bloomPass,
+      { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.9 },
+      2.48
+    );
     tl.to(this.haloSharedUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
-    tl.to(this.foliageUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
     tl.to(this.ribbonUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
 
     tl.to(this.camera.position, { x: 0, y: 1.4, z: 15.6, duration: 1.05, ease: 'power3.out' }, 2.42);
     tl.to(this.controls.target, { x: 0, y: 0.05, z: 0, duration: 1.05, ease: 'power3.out' }, 2.42);
     tl.to(
       this.camera,
-      {
-        fov: 44,
-        duration: 1.05,
-        ease: 'power3.out',
-        onUpdate: () => this.camera.updateProjectionMatrix(),
-      },
+      { fov: 44, duration: 1.05, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
       2.42
     );
   }
@@ -1582,11 +1435,11 @@ export class AstralTreeScene {
     this.controls.enabled = false;
 
     const palette = {
-      wisdom: { color: 0x7ce4ff, aberr: 0.018, bloom: 1.6 },
-      wealth: { color: 0xffd766, aberr: 0.022, bloom: 1.72 },
-      romance: { color: 0xff9ec7, aberr: 0.021, bloom: 1.68 },
-      elation: { color: 0xff9660, aberr: 0.024, bloom: 1.75 },
-    }[tier] || { color: 0xffd766, aberr: 0.022, bloom: 1.7 };
+      wisdom: { color: 0x7ce4ff, aberr: 0.018 },
+      wealth: { color: 0xffd766, aberr: 0.022 },
+      romance: { color: 0xff9ec7, aberr: 0.021 },
+      elation: { color: 0xff9660, aberr: 0.023 },
+    }[tier] || { color: 0xffd766, aberr: 0.022 };
 
     const c = new THREE.Color(palette.color);
     this.warpStreakMat.color.copy(c);
@@ -1602,40 +1455,34 @@ export class AstralTreeScene {
 
     tl.to(
       this.camera,
-      {
-        fov: 60,
-        duration: 0.58,
-        ease: 'power2.in',
-        onUpdate: () => this.camera.updateProjectionMatrix(),
-      },
+      { fov: 58, duration: 0.56, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
       0
     );
-    tl.to(this.warpStreakMat, { opacity: 0.65, duration: 0.5 }, 0);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.55, ease: 'power2.in' }, 0);
-    tl.to(this.bloomPass, { strength: palette.bloom, duration: 0.55 }, 0);
+    tl.to(this.warpStreakMat, { opacity: 0.62, duration: 0.48 }, 0);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.54, ease: 'power2.in' }, 0);
+    tl.to(this.bloomPass, { strength: 1.05, threshold: 0.58, duration: 0.54 }, 0);
 
     tl.call(
       () => {
-        this._triggerBurst(new THREE.Vector3(0, 1.2, 2.0), palette.color, 1.25);
+        this._triggerBurst(new THREE.Vector3(0, 1.2, 2.0), palette.color, 1.15);
         if (hooks.onImpact) hooks.onImpact(tier);
       },
       null,
-      0.6
+      0.58
     );
 
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 0.8, ease: 'power2.out' }, 0.6);
-    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.5 }, 0.62);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0007, duration: 0.85, ease: 'power2.out' }, 0.65);
-    tl.to(this.bloomPass, { strength: this.theme.three.bloomStrength, duration: 0.85 }, 0.65);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0, duration: 0.78, ease: 'power2.out' }, 0.58);
+    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.48 }, 0.6);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.8, ease: 'power2.out' }, 0.62);
+    tl.to(
+      this.bloomPass,
+      { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.8 },
+      0.62
+    );
     tl.to(
       this.camera,
-      {
-        fov: 44,
-        duration: 0.85,
-        ease: 'power3.out',
-        onUpdate: () => this.camera.updateProjectionMatrix(),
-      },
-      0.62
+      { fov: 44, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
+      0.6
     );
   }
 
@@ -1643,16 +1490,15 @@ export class AstralTreeScene {
     const ordered = [...unlitIds];
     ordered.forEach((id, index) => {
       setTimeout(() => {
-        this.illuminateMember(id, index % 4 === 0);
+        this.illuminateMember(id, index % 5 === 0);
         if (onEachLit) onEachLit(id);
-      }, index * 55);
+      }, index * 52);
     });
 
-    const totalDelay = ordered.length * 55 + 220;
     setTimeout(() => {
-      this._triggerBurst(new THREE.Vector3(0, 4.65, 0), 0xffe494, 1.75);
-      gsap.fromTo(this.bloomPass, { strength: 1.75 }, { strength: this.theme.three.bloomStrength, duration: 1.6 });
-    }, totalDelay);
+      this._triggerBurst(new THREE.Vector3(0, 4.65, 0), 0xffe494, 1.6);
+      gsap.fromTo(this.bloomPass, { strength: 1.0 }, { strength: this.theme.three.bloomStrength, duration: 1.5 });
+    }, ordered.length * 52 + 200);
   }
 
   resetCameraToIdle() {
@@ -1696,11 +1542,11 @@ export class AstralTreeScene {
     this.cometGroup.visible = false;
     this.trailUniforms.uOpacity.value = 0;
     this.warpStreakMat.opacity = 0;
-    this.chromaticPass.uniforms.uAberration.value = 0.0007;
+    this.chromaticPass.uniforms.uAberration.value = 0.0005;
     this.chromaticPass.uniforms.uRadialGlow.value = 0;
     this.bloomPass.strength = this.theme.three.bloomStrength;
+    this.bloomPass.threshold = this.theme.three.bloomThreshold;
     this.haloSharedUniforms.uEnergy.value = 1.0;
-    this.foliageUniforms.uEnergy.value = 1.0;
     this.ribbonUniforms.uEnergy.value = 1.0;
     this.controls.enabled = true;
     this.controls.autoRotate = true;
@@ -1711,56 +1557,41 @@ export class AstralTreeScene {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
 
-    // Update shaders
     this.haloSharedUniforms.uTime.value = this.elapsed;
     this.foliageUniforms.uTime.value = this.elapsed;
     this.ribbonUniforms.uTime.value = this.elapsed;
     this.auroraUniforms.uTime.value = this.elapsed;
     this.coreBeamUniforms.uTime.value = this.elapsed;
+    this.snowUniforms.uTime.value = this.elapsed;
 
-    // Kinetic counter-rotating Halovian halo tiers with gentle breathing levitation
-    this.haloTiers.forEach((tier) => {
+    // Kinetic counter-rotating Halovian halo tiers
+    for (let i = 0; i < this.haloTiers.length; i++) {
+      const tier = this.haloTiers[i];
       tier.group.rotation.y = this.elapsed * tier.speed;
-      tier.group.position.y = tier.baseY + Math.sin(this.elapsed * 1.15 + tier.phase) * 0.045;
-    });
+      tier.group.position.y = tier.baseY + Math.sin(this.elapsed * 1.1 + tier.phase) * 0.04;
+    }
 
-    // Silk ribbons slowly spiral with the halo sanctuary
-    this.ribbonMeshA.rotation.y = this.elapsed * 0.09;
-    this.ribbonMeshB.rotation.y = -this.elapsed * 0.075;
+    this.ribbonMeshA.rotation.y = this.elapsed * 0.085;
+    this.ribbonMeshB.rotation.y = -this.elapsed * 0.07;
 
-    // Summit Star + vertical Penacony Halovian crown rotation
-    this.summitStarCore.rotation.y = this.elapsed * 0.72;
-    this.crownGroup.rotation.z = -this.elapsed * 0.35;
-    // Keep vertical crown gently facing camera horizontally
+    this.summitStarCore.rotation.y = this.elapsed * 0.65;
+    this.crownGroup.rotation.z = -this.elapsed * 0.3;
     this.crownGroup.rotation.y = Math.atan2(this.camera.position.x, this.camera.position.z);
-    this.summitHaloRing.rotation.z = this.elapsed * 0.95;
-    const summitPulse = 2.4 + Math.sin(this.elapsed * 2.3) * 0.25;
+    this.summitHaloRing.rotation.z = this.elapsed * 0.85;
+    const summitPulse = 1.85 + Math.sin(this.elapsed * 2.2) * 0.16;
     this.summitFlare.scale.set(summitPulse, summitPulse, 1);
 
-    // Astrolabe sanctuary floor counter-rotation
-    this.astrolabeDisc.rotation.z = this.elapsed * 0.07;
-    this.astrolabeInner.rotation.z = -this.elapsed * 0.13;
+    this.astrolabeDisc.rotation.z = this.elapsed * 0.06;
+    this.astrolabeInner.rotation.z = -this.elapsed * 0.11;
 
-    // Classmate star ornaments
     this.starNodes.forEach((node) => {
-      node.mesh.rotation.y = this.elapsed * (node.lit ? 1.15 : 0.45) + node.phase;
+      node.mesh.rotation.y = this.elapsed * (node.lit ? 1.1 : 0.4) + node.phase;
       if (node.lit) {
-        const pulse = 1.0 + Math.sin(this.elapsed * 2.8 + node.phase) * 0.1;
+        const pulse = 1.0 + Math.sin(this.elapsed * 2.6 + node.phase) * 0.08;
         node.mesh.scale.setScalar(node.baseScale * pulse);
       }
     });
 
-    // Snowfall drift
-    const snowPos = this.snowPoints.geometry.attributes.position;
-    for (let i = 0; i < snowPos.count; i++) {
-      let y = snowPos.getY(i) - this.snowSpeeds[i] * dt;
-      let x = snowPos.getX(i) + Math.sin(this.elapsed * 0.6 + i) * 0.004;
-      if (y < -5.5) y = 14.5;
-      snowPos.setXY(i, x, y);
-    }
-    snowPos.needsUpdate = true;
-
-    // Warp streaks
     if (this.warpStreakMat.opacity > 0.01) {
       const sAttr = this.warpStreaks.geometry.attributes.position;
       const speed = 42 * dt;
@@ -1777,7 +1608,6 @@ export class AstralTreeScene {
       sAttr.needsUpdate = true;
     }
 
-    // Supernova burst
     if (this.burstLife > 0) {
       this.burstLife = Math.max(0, this.burstLife - dt * 0.55);
       const bAttr = this.burstParticles.geometry.attributes.position;
@@ -1797,7 +1627,7 @@ export class AstralTreeScene {
       this.burstMat.opacity = Math.pow(this.burstLife, 1.35);
     }
 
-    this.starField.rotation.y = this.elapsed * 0.012;
+    this.starField.rotation.y = this.elapsed * 0.01;
 
     this.controls.update();
     this.composer.render();

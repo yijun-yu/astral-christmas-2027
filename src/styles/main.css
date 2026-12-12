@@ -1362,57 +1362,6 @@ body {
   border: 1px solid var(--rarity-accent);
 }
 
-/* Missed Cards Peek Box */
-.missed-peek-box {
-  padding: 10px 14px;
-  background: rgba(6, 10, 22, 0.72);
-  border: 1px dashed var(--border-hairline);
-}
-
-.missed-peek-title {
-  font-size: 11px;
-  color: var(--text-muted);
-  letter-spacing: 0.08em;
-  margin-bottom: 8px;
-}
-
-.missed-peek-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.missed-chip {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 7px 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 2px solid var(--gold-primary);
-  font-size: 12px;
-}
-
-.missed-chip.domain-wisdom { border-left-color: #8ce3ff; }
-.missed-chip.domain-wealth { border-left-color: #ffd770; }
-.missed-chip.domain-romance { border-left-color: #ffa3cf; }
-.missed-chip.domain-elation { border-left-color: #ffa06b; }
-
-.missed-slot {
-  font-size: 10px;
-  color: var(--text-muted);
-}
-
-.missed-rarity {
-  font-size: 11px;
-  color: var(--gold-primary);
-}
-
-.missed-title {
-  font-family: var(--font-serif);
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
 .fortune-actions {
   display: flex;
   flex-wrap: nowrap;
