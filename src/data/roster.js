@@ -1,8 +1,8 @@
-const STORAGE_KEY_ROSTER = 'astral_eve_2027_roster_v3';
-const STORAGE_KEY_STATE = 'astral_eve_2027_session_v3';
+const STORAGE_KEY_ROSTER = 'astral_eve_2027_roster_v4';
+const STORAGE_KEY_STATE = 'astral_eve_2027_session_v4';
 
 /**
- * Class roster (43 members). Easily editable anytime in the Director Console (Shift + H).
+ * Class roster (42 members). Easily editable anytime in the Director Console (Shift + H).
  */
 export const DEFAULT_ROSTER_TEXT = `段景瑞
 张晗
@@ -14,7 +14,6 @@ export const DEFAULT_ROSTER_TEXT = `段景瑞
 汤汉林
 杨洪睿
 侯沛田
-zero.
 苏畅
 徐晗偲
 刘子薇
@@ -45,7 +44,7 @@ zero.
 徐书艺
 陈源
 方楚天
-桑诺
+张淮西
 赵天宇`;
 
 export function parseRosterText(rawText) {
