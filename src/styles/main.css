@@ -308,7 +308,8 @@ body {
 }
 
 /* ==========================================================================
-   BOTTOM IDLE STAGE & STAR-RAIL PASS WISH TRIGGER
+   BOTTOM IDLE STAGE & FLOATING ASTRONOMICAL ORRERY TRIGGER (ZERO BOX!)
+   Inspired by Swiss Celestial Horology, JWST Hex Mirror & HoYoverse Artifacts
    ========================================================================== */
 .idle-stage {
   position: fixed;
@@ -319,164 +320,197 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px 24px 34px;
-  background: linear-gradient(180deg, rgba(2, 4, 10, 0) 0%, rgba(2, 4, 10, 0.52) 100%);
+  padding: 20px 24px 26px;
+  background: linear-gradient(180deg, rgba(2, 4, 10, 0) 0%, rgba(2, 4, 10, 0.42) 60%, rgba(2, 4, 10, 0.72) 100%);
   pointer-events: none;
   transition: opacity 0.4s ease, transform 0.4s ease;
-}
-
-.idle-caption {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: rgba(242, 245, 255, 0.92);
-  font-size: 13.5px;
-  letter-spacing: 0.18em;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
-}
-
-.caption-line {
-  width: 48px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-primary), transparent);
-  opacity: 0.65;
 }
 
 .wish-trigger-wrap {
   pointer-events: auto;
 }
 
-/* Iconic Star Rail Boarding Pass / Celestial Wish Button */
-.wish-ticket-btn {
+.orrery-trigger {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 18px;
-  padding: 15px 38px;
-  background: linear-gradient(135deg, var(--surface-elevated), var(--surface-glass));
-  border: 1px solid var(--border-strong);
+  justify-content: center;
+  gap: 0;
+  padding: 6px 12px;
+  border: none;
+  background: radial-gradient(ellipse 68% 60% at 50% 52%, rgba(8, 14, 34, 0.62) 0%, rgba(4, 8, 22, 0.22) 60%, transparent 100%);
   color: var(--gold-bright);
   cursor: pointer;
-  overflow: hidden;
-  backdrop-filter: blur(14px);
-  box-shadow:
-    0 10px 42px rgba(0, 0, 0, 0.55),
-    0 0 28px rgba(232, 201, 130, 0.24),
-    inset 0 0 18px rgba(232, 201, 130, 0.14);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+  outline: none;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.wish-ticket-btn::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: 1px solid rgba(232, 201, 130, 0.24);
+.orrery-trigger:hover {
+  transform: translateY(-3px);
+}
+
+.orrery-trigger:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.orrery-wing {
+  width: clamp(92px, 12vw, 172px);
+  height: 46px;
+  margin-top: -26px;
   pointer-events: none;
+  opacity: 0.82;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
 }
 
-.ticket-notch {
-  position: absolute;
-  top: 50%;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--bg-deep);
-  border: 1px solid var(--border-strong);
-  transform: translateY(-50%);
-}
-.ticket-notch-l {
-  left: -7px;
-}
-.ticket-notch-r {
-  right: -7px;
+.orrery-wing-left {
+  margin-right: -14px;
 }
 
-.ticket-sheen {
-  position: absolute;
-  top: 0;
-  left: -75%;
-  width: 50%;
-  height: 100%;
-  background: linear-gradient(105deg, transparent 20%, rgba(255, 244, 205, 0.26) 50%, transparent 80%);
-  transform: skewX(-20deg);
-  animation: ticketGlint 4.2s ease-in-out infinite;
-  pointer-events: none;
+.orrery-wing-right {
+  margin-left: -14px;
 }
 
-.wish-ticket-btn:hover {
-  transform: translateY(-3px) scale(1.025);
-  box-shadow:
-    0 14px 48px rgba(0, 0, 0, 0.65),
-    0 0 42px rgba(238, 204, 122, 0.42),
-    inset 0 0 24px rgba(238, 204, 122, 0.22);
+.orrery-trigger:hover .orrery-wing-left {
+  transform: translateX(-10px);
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(247, 214, 132, 0.55));
 }
 
-.wish-ticket-btn:active {
-  transform: translateY(0) scale(0.99);
+.orrery-trigger:hover .orrery-wing-right {
+  transform: translateX(10px);
+  opacity: 1;
+  filter: drop-shadow(0 0 8px rgba(247, 214, 132, 0.55));
 }
 
-.ticket-emblem {
-  font-size: 22px;
-  color: var(--gold-primary);
-  text-shadow: 0 0 16px var(--gold-primary);
-}
-
-.ticket-content {
+.orrery-center {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+.orrery-medallion {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.orrery-halo-glow {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 145, 0.34) 0%, rgba(125, 205, 255, 0.14) 48%, transparent 74%);
+  filter: blur(8px);
+  transition: transform 0.45s ease, opacity 0.45s ease;
+  animation: orreryBreath 3.6s ease-in-out infinite;
+}
+
+.orrery-trigger:hover .orrery-halo-glow {
+  transform: scale(1.32);
+  opacity: 1;
+  background: radial-gradient(circle, rgba(255, 236, 178, 0.58) 0%, rgba(138, 216, 255, 0.24) 52%, transparent 78%);
+}
+
+.orrery-ring-outer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: slowSpin 34s linear infinite;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.orrery-trigger:hover .orrery-ring-outer {
+  filter: drop-shadow(0 0 10px rgba(247, 214, 132, 0.72));
+}
+
+.orrery-hex-bezel {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+/* Signature James Webb Mirror 60-degree optical lock-on rotation on hover! */
+.orrery-trigger:hover .orrery-hex-bezel {
+  transform: rotate(60deg) scale(1.07);
+  filter: drop-shadow(0 0 12px rgba(255, 232, 165, 0.85));
+}
+
+.orrery-star-jewel {
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  filter: drop-shadow(0 0 10px rgba(255, 232, 170, 0.75));
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
+}
+
+.orrery-trigger:hover .orrery-star-jewel {
+  transform: scale(1.22) rotate(30deg);
+  filter: drop-shadow(0 0 18px rgba(255, 245, 208, 0.98));
+}
+
+.orrery-label-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: 3px;
 }
 
-.ticket-title {
+.orrery-title {
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 21px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--gold-bright);
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  background: linear-gradient(180deg, #ffffff 12%, #fff0c4 58%, #e0b860 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 18px rgba(245, 210, 128, 0.32));
+  transition: letter-spacing 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease;
 }
 
-.ticket-sub {
+.orrery-trigger:hover .orrery-title {
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+  filter: drop-shadow(0 2px 16px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 24px rgba(255, 230, 158, 0.75));
+}
+
+.orrery-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-family: var(--font-display);
   font-size: 10px;
-  letter-spacing: 0.24em;
-  color: var(--gold-primary);
-  opacity: 0.78;
-}
-
-.ticket-arrow {
-  font-size: 24px;
-  font-weight: 300;
-  color: var(--gold-primary);
-  margin-left: 4px;
-  transition: transform 0.25s ease;
-}
-
-.wish-ticket-btn:hover .ticket-arrow {
-  transform: translateX(4px);
-}
-
-.idle-hints {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: rgba(214, 224, 244, 0.78);
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: rgba(235, 210, 152, 0.76);
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.95);
+  transition: color 0.3s ease;
 }
 
-.idle-hints kbd {
-  padding: 1px 6px;
-  font-family: var(--font-display);
-  font-size: 11px;
-  color: var(--gold-primary);
-  border: 1px solid var(--border-hairline);
-  background: rgba(255, 255, 255, 0.04);
+.orrery-trigger:hover .orrery-meta {
+  color: #fff2c6;
 }
 
-.hint-sep {
-  opacity: 0.4;
+.meta-dot {
+  width: 4px;
+  height: 4px;
+  transform: rotate(45deg);
+  background: var(--gold-primary);
+  opacity: 0.8;
+}
+
+@keyframes orreryBreath {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.1); opacity: 1; }
 }
 
 /* Cutscene Skip Button */
@@ -636,35 +670,36 @@ body {
   gap: 14px;
 }
 
-/* Primary & Secondary Celestial Buttons */
+/* Sculpted Chamfered Game-UI Buttons (Non-Rectangular Beveled Silhouette) */
 .primary-celestial-btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 32px;
-  background: linear-gradient(135deg, #e7c574 0%, #f8e3a6 52%, #d2a64f 100%);
-  border: 1px solid #fff3cf;
-  color: #151008;
+  padding: 13px 34px;
+  background: linear-gradient(135deg, #e7c574 0%, #faeaB8 48%, #cf9e46 100%);
+  border: none;
+  color: #161006;
   font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   cursor: pointer;
   overflow: hidden;
-  box-shadow: 0 8px 30px rgba(232, 201, 130, 0.34);
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  filter: drop-shadow(0 6px 22px rgba(232, 201, 130, 0.36));
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
 }
 
 .primary-celestial-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 38px rgba(248, 224, 156, 0.5);
+  transform: translateY(-2px) scale(1.02);
+  filter: drop-shadow(0 10px 30px rgba(250, 228, 160, 0.56));
 }
 
 .btn-glint {
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.52) 50%, transparent 70%);
   transform: translateX(-100%);
   transition: transform 0.65s ease;
 }
@@ -674,20 +709,22 @@ body {
 }
 
 .secondary-celestial-btn {
-  padding: 13px 22px;
-  background: rgba(232, 201, 130, 0.1);
-  border: 1px solid var(--border-strong);
+  padding: 12px 26px;
+  background: rgba(232, 201, 130, 0.12);
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
   color: var(--gold-bright);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   cursor: pointer;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
   transition: all 0.22s ease;
 }
 
 .secondary-celestial-btn:hover:not(:disabled) {
-  background: rgba(232, 201, 130, 0.22);
+  background: rgba(232, 201, 130, 0.24);
   transform: translateY(-2px);
 }
 
@@ -697,21 +734,22 @@ body {
 }
 
 .ghost-celestial-btn {
-  padding: 13px 22px;
-  background: transparent;
-  border: 1px solid var(--border-hairline);
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.04);
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 14px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   cursor: pointer;
+  clip-path: polygon(10px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0% 50%);
   transition: all 0.22s ease;
 }
 
 .ghost-celestial-btn:hover {
   color: var(--text-primary);
-  border-color: var(--border-strong);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 /* ==========================================================================

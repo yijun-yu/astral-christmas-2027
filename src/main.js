@@ -110,6 +110,9 @@ class AstralChristmasApp {
 
   _bindControls() {
     this.btnWishPerson.addEventListener('click', () => this.startPersonWish());
+    this.btnWishPerson.addEventListener('mouseenter', () => {
+      if (this.stage === 'idle') this.audio.playHover(1);
+    });
     this.btnSkipCutscene.addEventListener('click', () => this.scene.skipCutscene());
 
     this.btnToggleLabels.addEventListener('click', () => {
