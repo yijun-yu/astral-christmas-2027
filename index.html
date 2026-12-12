@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="astral">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星穹圣树 · 2027 祈愿台 | ASTRAL EVE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <!-- Real-time Three.js WebGL Stage -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- Subtle Vignette + Cutscene Flash Layer -->
+  <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
+
+  <!-- Projected 3D Lit Star Nameplates Overlay (Toggleable) -->
+  <div id="star-labels-layer" class="star-labels-layer" aria-hidden="true"></div>
+
+  <!-- Top Minimalist HoYoverse HUD -->
+  <header id="top-hud" class="top-hud">
+    <div class="brand-cluster">
+      <div class="brand-crest" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <circle cx="20" cy="20" r="17" stroke="currentColor" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.65"/>
+          <circle cx="20" cy="20" r="11.5" stroke="currentColor" stroke-width="0.8" opacity="0.45"/>
+          <path d="M20 3L22.6 17.4L37 20L22.6 22.6L20 37L17.4 22.6L3 20L17.4 17.4L20 3Z" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-en">ASTRAL EVE · 2027</div>
+        <div class="brand-cn" id="class-title-display">星穹圣树 · 班会祈愿台</div>
+      </div>
+      <div class="lit-counter-pill" id="lit-counter-pill" title="已点亮的班级星饰">
+        <span class="lit-dot"></span>
+        <span>已点亮</span>
+        <strong id="lit-count">0</strong>
+        <span class="lit-sep">/</span>
+        <span id="total-count">34</span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <!-- Live 3-Theme Switcher (Built specifically for aesthetic comparison) -->
+      <div class="theme-switcher" role="group" aria-label="视觉主题切换">
+        <button class="theme-btn active" data-theme-id="astral" title="星穹冰雪 · 星铁/雪山风">
+          <span class="swatch swatch-astral"></span>
+          <span>星穹冰雪</span>
+        </button>
+        <button class="theme-btn" data-theme-id="obsidian" title="琉璃黑金 · 塔罗高奢风">
+          <span class="swatch swatch-obsidian"></span>
+          <span>琉璃黑金</span>
+        </button>
+        <button class="theme-btn" data-theme-id="velvet" title="圣夜绯金 · 高定经典圣诞">
+          <span class="swatch swatch-velvet"></span>
+          <span>圣夜绯金</span>
+        </button>
+      </div>
+
+      <button id="btn-toggle-labels" class="icon-pill-btn" title="在树上显示已点亮姓名 (N)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>
+        <span>星名</span>
+      </button>
+
+      <button id="btn-audio" class="icon-pill-btn" title="音效开关 (M)">
+        <svg id="icon-audio-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+      </button>
+
+      <button id="btn-fullscreen" class="icon-pill-btn" title="大屏全屏 (F)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+      </button>
+
+      <button id="btn-host-panel" class="icon-pill-btn host-trigger" title="导演控制面板 (Shift + H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>导演台</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Idle Tree Controls (Bottom Center) -->
+  <section id="idle-stage" class="idle-stage">
+    <div class="idle-caption">
+      <span class="caption-line"></span>
+      <span class="caption-text" id="idle-theme-tagline">星穹凝霜 · 每一颗星芒都映照一位同行者</span>
+      <span class="caption-line"></span>
+    </div>
+
+    <div class="wish-trigger-wrap">
+      <button id="btn-wish-person" class="wish-ticket-btn">
+        <span class="ticket-notch ticket-notch-l"></span>
+        <span class="ticket-notch ticket-notch-r"></span>
+        <span class="ticket-sheen"></span>
+        <span class="ticket-emblem">✦</span>
+        <span class="ticket-content">
+          <span class="ticket-title">单抽祈愿 · 召唤幸运星</span>
+          <span class="ticket-sub">STARLIGHT WARP · SPACE TO SUMMON</span>
+        </span>
+        <span class="ticket-arrow">›</span>
+      </button>
+    </div>
+
+    <div class="idle-hints">
+      <span>拖动旋转圣树</span>
+      <span class="hint-sep">·</span>
+      <span>滚轮缩放视角</span>
+      <span class="hint-sep">·</span>
+      <span>按 <kbd>Space</kbd> 祈愿</span>
+      <span class="hint-sep">·</span>
+      <span>按 <kbd>Shift + H</kbd> 打开导演台</span>
+    </div>
+  </section>
+
+  <!-- Cutscene Skip Button -->
+  <button id="btn-skip-cutscene" class="skip-btn hidden">跳过过场 ››</button>
+
+  <!-- STAGE 1 REVEAL: Picked Student Showcase -->
+  <section id="person-reveal-overlay" class="stage-overlay hidden">
+    <div class="astrolabe-backdrop" aria-hidden="true">
+      <svg class="astrolabe-svg spin-slow" viewBox="0 0 600 600" fill="none">
+        <circle cx="300" cy="300" r="265" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8" opacity="0.35"/>
+        <circle cx="300" cy="300" r="228" stroke="currentColor" stroke-width="0.9" opacity="0.25"/>
+        <circle cx="300" cy="300" r="185" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 6" opacity="0.4"/>
+        <polygon points="300,38 355,245 562,300 355,355 300,562 245,355 38,300 245,245" stroke="currentColor" stroke-width="0.8" opacity="0.22"/>
+      </svg>
+    </div>
+
+    <div class="person-reveal-card">
+      <div class="reveal-badge-row" id="person-role-badge">
+        <span class="star-glyph">✦</span>
+        <span id="person-role-text">2027 幸运星降临</span>
+        <span class="star-glyph">✦</span>
+      </div>
+
+      <div class="person-stars-row" id="person-stars-row">★ ★ ★ ★ ★</div>
+
+      <h1 class="person-name-hero" id="person-name-hero">林知夏</h1>
+
+      <p class="person-lit-notice" id="person-lit-notice">
+        专属水晶星饰已点亮，永久铭刻于班级星穹圣树之上
+      </p>
+
+      <div class="reveal-actions">
+        <button id="btn-summon-three" class="primary-celestial-btn">
+          <span class="btn-glint"></span>
+          <span>邀请 TA 上台 · 召唤三张命运星牌</span>
+          <span class="btn-star">✦</span>
+        </button>
+        <button id="btn-back-to-tree-1" class="ghost-celestial-btn">暂不抽牌 · 返回圣树</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 2-A: Three-Card Summoning & Crowd Selection -->
+  <section id="tri-select-overlay" class="stage-overlay hidden">
+    <div class="tri-header">
+      <div class="tri-kicker">DESTINY TAROT · 2027 ORACLE</div>
+      <h2 class="tri-title">
+        请 <span id="tri-student-name" class="gold-highlight">林知夏</span> 启封你的 2027 命定星牌
+      </h2>
+      <p class="tri-subtitle" id="tri-subtitle">
+        星轨已凝结三枚命运之匣 — 听台下参谋，还是相信自己的直觉？
+      </p>
+    </div>
+
+    <!-- Pre-summon sigil prompt (so the 3 cards themselves are "drawn out" with a ritual animation!) -->
+    <div id="tri-ritual-prompt" class="tri-ritual-prompt">
+      <button id="btn-deal-three" class="deal-sigil-btn">
+        <span class="sigil-ring sigil-ring-outer"></span>
+        <span class="sigil-ring sigil-ring-inner"></span>
+        <span class="sigil-core">
+          <span class="sigil-star">✦</span>
+          <span class="sigil-label">轻触召星</span>
+          <span class="sigil-en">DRAW THREE FATES</span>
+        </span>
+      </button>
+      <div class="deal-hint">由台上同学亲自点击 · 召出三枚命运星牌</div>
+    </div>
+
+    <!-- The 3 Floating Cards Arena -->
+    <div id="tri-cards-arena" class="tri-cards-arena hidden">
+      <div class="tri-card-slot" data-slot="0" tabindex="0" role="button" aria-label="选择一号星辰之匣">
+        <div class="slot-numeral">Ⅰ</div>
+        <div class="tarot-shell">
+          <div class="tarot-aura"></div>
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="星辰之匣卡背" />
+          <div class="tarot-foil-overlay"></div>
+          <div class="tarot-corner tc-tl"></div>
+          <div class="tarot-corner tc-tr"></div>
+          <div class="tarot-corner tc-bl"></div>
+          <div class="tarot-corner tc-br"></div>
+          <div class="tarot-hover-cta">点击启封 ✦</div>
+        </div>
+        <div class="slot-label">星辰之匣</div>
+        <div class="slot-en">COFFER OF STARS</div>
+      </div>
+
+      <div class="tri-card-slot" data-slot="1" tabindex="0" role="button" aria-label="选择二号极光之匣">
+        <div class="slot-numeral">Ⅱ</div>
+        <div class="tarot-shell">
+          <div class="tarot-aura"></div>
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="极光之匣卡背" />
+          <div class="tarot-foil-overlay"></div>
+          <div class="tarot-corner tc-tl"></div>
+          <div class="tarot-corner tc-tr"></div>
+          <div class="tarot-corner tc-bl"></div>
+          <div class="tarot-corner tc-br"></div>
+          <div class="tarot-hover-cta">点击启封 ✦</div>
+        </div>
+        <div class="slot-label">极光之匣</div>
+        <div class="slot-en">COFFER OF AURORA</div>
+      </div>
+
+      <div class="tri-card-slot" data-slot="2" tabindex="0" role="button" aria-label="选择三号穹顶之匣">
+        <div class="slot-numeral">Ⅲ</div>
+        <div class="tarot-shell">
+          <div class="tarot-aura"></div>
+          <img class="tarot-back-img" src="./art/card-back.jpg" alt="穹顶之匣卡背" />
+          <div class="tarot-foil-overlay"></div>
+          <div class="tarot-corner tc-tl"></div>
+          <div class="tarot-corner tc-tr"></div>
+          <div class="tarot-corner tc-bl"></div>
+          <div class="tarot-corner tc-br"></div>
+          <div class="tarot-hover-cta">点击启封 ✦</div>
+        </div>
+        <div class="slot-label">穹顶之匣</div>
+        <div class="slot-en">COFFER OF ZENITH</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 2-B: 3D Holographic Light-Cone Card Reveal -->
+  <section id="fortune-reveal-overlay" class="stage-overlay hidden">
+    <div class="fortune-layout" id="fortune-layout">
+      <!-- Left: Interactive 3D Tilt Holographic Card -->
+      <div class="holo-card-stage">
+        <div class="holo-card-wrapper" id="holo-card">
+          <div class="holo-card-glow" id="holo-card-glow"></div>
+          <div class="holo-card-frame" id="holo-card-frame">
+            <img id="holo-card-art" class="holo-card-art" src="./art/art-gold-scholar.jpg" alt="2027 命定卡立绘" />
+            <div class="holo-foil-glare" id="holo-foil-glare"></div>
+            <div class="holo-vignette"></div>
+
+            <!-- Card Inlaid Frame Elements -->
+            <div class="card-inner-border"></div>
+            <div class="card-top-bar">
+              <span class="card-path-chip" id="card-path-chip">✦ 智识命途</span>
+              <span class="card-year-tag">2027</span>
+            </div>
+
+            <div class="card-bottom-plate">
+              <div class="card-rarity-stars" id="card-rarity-stars">★★★★★</div>
+              <div class="card-art-title" id="card-art-title">期末押题之神</div>
+              <div class="card-recipient-line">
+                <span>FOR</span>
+                <strong id="card-recipient-name">林知夏</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="holo-tip">移动光标感受 3D 全息烫金光泽</div>
+      </div>
+
+      <!-- Right: HoYoverse Light Cone Specification Panel -->
+      <div class="fortune-detail-panel">
+        <div class="detail-meta-row">
+          <span class="rarity-pill" id="detail-rarity-pill">★★★★★ · 顶级欧皇</span>
+          <span class="path-en-tag" id="detail-path-en">PATH OF ERUDITION</span>
+        </div>
+
+        <h2 class="detail-card-title" id="detail-card-title">《期末押题之神》</h2>
+        <p class="detail-card-hook" id="detail-card-hook">“考前随手翻过的一页，次日原题重现”</p>
+
+        <!-- 4-Dimension Attribute Bars -->
+        <div class="stats-grid" id="detail-stats-grid">
+          <!-- Dynamically populated -->
+        </div>
+
+        <!-- Oracle Prophecy Box -->
+        <div class="oracle-box">
+          <div class="oracle-label">✦ 2027 星谕启示</div>
+          <p class="oracle-text" id="detail-oracle-text"></p>
+        </div>
+
+        <!-- Annual Do & Don't -->
+        <div class="almanac-row">
+          <div class="almanac-item almanac-do">
+            <span class="almanac-badge">宜</span>
+            <span id="detail-do-text"></span>
+          </div>
+          <div class="almanac-item almanac-dont">
+            <span class="almanac-badge">忌</span>
+            <span id="detail-dont-text"></span>
+          </div>
+        </div>
+
+        <!-- Optional Special Twist / Class Buff Banner -->
+        <div class="special-buff-box hidden" id="detail-special-box">
+          <span class="buff-icon">✦</span>
+          <span id="detail-special-text"></span>
+        </div>
+
+        <!-- Missed Cards Peek Strip (Revealed on click!) -->
+        <div class="missed-peek-box hidden" id="missed-peek-box">
+          <div class="missed-peek-title">刚刚擦肩而过的另外两张星牌：</div>
+          <div class="missed-peek-list" id="missed-peek-list"></div>
+        </div>
+
+        <!-- Action Bar -->
+        <div class="fortune-actions">
+          <button id="btn-export-card" class="primary-celestial-btn">
+            <span class="btn-glint"></span>
+            <span>保存 TA 的 2027 星卡</span>
+          </button>
+          <button id="btn-peek-missed" class="secondary-celestial-btn">
+            偷看另外两张 ✦
+          </button>
+          <button id="btn-finish-round" class="ghost-celestial-btn">
+            挂星归树 · 下一轮 ›
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Discreet Director / Host Control Panel (Shift + H) -->
+  <aside id="host-modal" class="host-modal hidden" role="dialog" aria-modal="true" aria-label="导演控制面板">
+    <div class="host-backdrop" id="host-backdrop"></div>
+    <div class="host-sheet">
+      <div class="host-header">
+        <div>
+          <div class="host-kicker">DIRECTOR CONSOLE · SHIFT + H</div>
+          <h3 class="host-title">星穹班会导演台</h3>
+        </div>
+        <button id="btn-close-host" class="close-x-btn" aria-label="关闭导演台">✕</button>
+      </div>
+
+      <div class="host-tabs">
+        <button class="host-tab active" data-tab="director">演播控场 & 演示模式</button>
+        <button class="host-tab" data-tab="roster">班级名单管理</button>
+        <button class="host-tab" data-tab="gallery">已抽星卡图鉴 (<span id="gallery-count">0</span>)</button>
+      </div>
+
+      <!-- Tab 1: Director Controls -->
+      <div class="host-tab-pane active" data-pane="director">
+        <div class="host-group">
+          <label class="host-label">班级展示标题</label>
+          <div class="host-inline">
+            <input type="text" id="input-class-title" class="host-input" value="星穹圣树 · 班会祈愿台" />
+            <button id="btn-save-title" class="host-btn-sm">应用</button>
+          </div>
+        </div>
+
+        <div class="host-group">
+          <label class="host-label">Toy 演示体验模式（方便你立刻测试所有稀有度特效！）</label>
+          <div class="demo-mode-grid" id="demo-mode-grid">
+            <button class="demo-chip active" data-mode="natural">正常随机（推荐现场）</button>
+            <button class="demo-chip" data-mode="force-gold">下次必出 ★★★★★ 欧皇金</button>
+            <button class="demo-chip" data-mode="force-prank">下次必出 ★★★★★ 导员歪卡</button>
+            <button class="demo-chip" data-mode="force-purple">下次必出 ★★★★ 紫色玄学</button>
+            <button class="demo-chip" data-mode="force-teacher">下次直接抽中 老师/辅导员</button>
+          </div>
+          <p class="host-help">选完后关闭导演台点击「单抽祈愿」，即可精准预览对应的色差变色与爆裂过场！</p>
+        </div>
+
+        <div class="host-group">
+          <label class="host-label">压轴与重置工具</label>
+          <div class="host-action-row">
+            <button id="btn-finale-light-all" class="host-btn-gold">✦ 星海齐鸣 · 一键点亮全班</button>
+            <button id="btn-reset-session" class="host-btn-danger">重置本场抽卡记录</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Roster Editor -->
+      <div class="host-tab-pane" data-pane="roster">
+        <div class="host-group">
+          <label class="host-label">全班名单（每行一人；在名字后加 <code>[辅导员]</code> 或 <code>[老师]</code> 将触发专属彩金星雨）</label>
+          <textarea id="textarea-roster" class="host-textarea" rows="12"></textarea>
+          <div class="host-action-row">
+            <button id="btn-apply-roster" class="host-btn-gold">保存并重新生成圣树星饰</button>
+            <button id="btn-restore-default-roster" class="host-btn-sm">恢复示例大学班级名单</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Session History Gallery -->
+      <div class="host-tab-pane" data-pane="gallery">
+        <div id="gallery-list" class="gallery-list">
+          <div class="gallery-empty">尚未开启任何 2027 命定星卡，快去抽第一发吧 ✦</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div id="toast-bar" class="toast-bar" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
