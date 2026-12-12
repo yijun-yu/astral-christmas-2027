@@ -273,7 +273,8 @@ class AstralChristmasApp {
    */
   enterTriSelectStage(member) {
     this.stage = 'tri-select';
-    const trio = rollThreeFateCards();
+    const usedCardIds = new Set((this.session.history || []).map((h) => h.card?.id).filter(Boolean));
+    const trio = rollThreeFateCards(usedCardIds);
     this.drawUI.showTriSummonStage(member, trio);
   }
 

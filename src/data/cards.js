@@ -1,162 +1,217 @@
 /**
- * 2027 University Fortune Cards — Crisp, relatable, instant-laugh contemporary college copy.
- * Zero stiff HSR jargon; short enough to read in 2 seconds from the back row of a lecture hall.
+ * 2027 University Fortune Cards — Zero-bloat editorial copy with distinct visual layouts per domain:
+ * - study  -> 'radar'    (Glowing SVG 4-axis radar + Giant hero metric, Electric Sapphire & Gold)
+ * - money  -> 'magazine' (Bold slash-separated hero keywords + Pull-quote cover, Molten Gold & Coral)
+ * - life   -> 'cinema'   (Dual SVG circular ring gauges + Film poster composition, Rose-Gold & Cyan)
+ * - twist  -> 'twist'    (Strikethrough expectation-vs-reality gag + Tilted ink stamp, Amber & Crimson)
  */
 
 export const DOMAIN_META = {
   study: {
     id: 'study',
+    layout: 'radar',
     starsText: '✦ ✦ ✦ ✦ ✦',
     label: '学业运 · 2027',
     shortLabel: '学业运',
-    cssClass: 'domain-wisdom',
+    cssClass: 'domain-study',
     warpTier: 'wisdom',
-    accentHex: '#8ce3ff',
-    glowHex: 'rgba(125, 211, 252, 0.54)',
+    accentHex: '#7be0ff',
+    secondaryHex: '#ffd770',
+    glowHex: 'rgba(123, 224, 255, 0.5)',
   },
   money: {
     id: 'money',
+    layout: 'magazine',
     starsText: '✦ ✦ ✦ ✦ ✦',
     label: '财运 & 快乐 · 2027',
     shortLabel: '财运',
-    cssClass: 'domain-wealth',
+    cssClass: 'domain-money',
     warpTier: 'wealth',
-    accentHex: '#ffd770',
-    glowHex: 'rgba(255, 212, 102, 0.58)',
+    accentHex: '#ffd666',
+    secondaryHex: '#ff7b7b',
+    glowHex: 'rgba(255, 214, 102, 0.55)',
   },
   life: {
     id: 'life',
+    layout: 'cinema',
     starsText: '✦ ✦ ✦ ✦ ✦',
     label: '人缘 & 桃花 · 2027',
     shortLabel: '人缘运',
-    cssClass: 'domain-romance',
+    cssClass: 'domain-life',
     warpTier: 'romance',
-    accentHex: '#ffa3cf',
-    glowHex: 'rgba(255, 163, 207, 0.54)',
+    accentHex: '#ff96c5',
+    secondaryHex: '#7ee8fa',
+    glowHex: 'rgba(255, 150, 197, 0.52)',
   },
   twist: {
     id: 'twist',
+    layout: 'twist',
     starsText: '✦ ✦ ✦ ✦ ✦',
-    label: '特别彩蛋 · 2027',
+    label: '反转彩蛋 · 2027',
     shortLabel: '彩蛋牌',
-    cssClass: 'domain-elation',
+    cssClass: 'domain-twist',
     warpTier: 'elation',
-    accentHex: '#ffa06b',
-    glowHex: 'rgba(255, 148, 92, 0.56)',
+    accentHex: '#ff9d5c',
+    secondaryHex: '#ff4d6d',
+    glowHex: 'rgba(255, 138, 80, 0.56)',
   },
 };
 
 export const FORTUNE_CARDS = [
-  // ============== 学业运 ==============
+  // ============== 学业运 (Layout A: Radar + Giant Hero Metric) ==============
   {
     id: 'study-exam-guess',
     domain: 'study',
     pathCn: '学业运',
-    pathEn: '2027 · STUDY LUCK',
+    pathEn: 'STUDY LUCK · 2027',
     title: '期末押题王',
+    heroStat: { label: '押题命中率', value: 99, unit: '%' },
+    // Segments with { hi: true } render in bold high-contrast accent color!
+    punchSegments: [
+      { t: '考前随便扫了一眼的那页，第二天 ' },
+      { t: '原题重现', hi: true },
+      { t: '；别人背整本书，你和老师 ' },
+      { t: '脑电波同频', hi2: true },
+      { t: '。' },
+    ],
     hook: '“考前随便扫了一眼的那页，第二天原题见”',
+    oracle: '考前随便扫了一眼的那页，第二天原题重现；别人背整本书，你和老师脑电波同频。',
     art: './art/art-gold-scholar.jpg',
     stats: [
       { name: '绩点运', value: 99 },
-      { name: '钱包厚度', value: 82 },
-      { name: '桃花指数', value: 78 },
-      { name: '精神状态', value: 94 },
+      { name: '钱包', value: 82 },
+      { name: '桃花', value: 78 },
+      { name: '精神状态', value: 95 },
     ],
-    oracle:
-      '2027 考场直觉直接拉满。别人背一整本书，你刚好瞄到老师出题的那两页，交卷的时候甚至有点想笑。',
-    doText: '考前把笔记顺手借室友看看',
-    dontText: '考完逢人就说“完了这次肯定挂”',
+    doText: '把划的重点顺手借室友看看',
+    dontText: '考完逢人就说“完了肯定挂”',
     special: null,
   },
   {
     id: 'study-gpa-boost',
     domain: 'study',
     pathCn: '学业运',
-    pathEn: '2027 · STUDY LUCK',
+    pathEn: 'STUDY LUCK · 2027',
     title: '平时分拉满',
+    heroStat: { label: '满绩指数', value: 98, unit: '%' },
+    punchSegments: [
+      { t: '卡在 89 分边缘的课，查分一看居然 ' },
+      { t: '神秘上浮到 90', hi: true },
+      { t: '，刷新教务网那一秒直接 ' },
+      { t: '原地起飞', hi2: true },
+      { t: '。' },
+    ],
     hook: '“卡在 89 分边缘的课，查分一看居然是 90”',
+    oracle: '卡在 89 分边缘的课，查分一看居然神秘上浮到 90，刷新教务网那一秒直接原地起飞。',
     art: './art/art-gold-scholar.jpg',
     stats: [
       { name: '绩点运', value: 98 },
-      { name: '钱包厚度', value: 88 },
-      { name: '桃花指数', value: 80 },
-      { name: '精神状态', value: 95 },
+      { name: '钱包', value: 88 },
+      { name: '桃花', value: 80 },
+      { name: '精神状态', value: 96 },
     ],
-    oracle:
-      '明年出分日就是你的快乐日。平时分和卷面分全都神秘偏高，刷新教务网那一秒直接原地起飞。',
-    doText: '查完分给自己点一杯最贵的奶茶',
-    dontText: '出分前每五分钟刷新一次教务系统',
+    doText: '查完分立刻点一杯最贵的奶茶',
+    dontText: '出分前每五分钟刷一次教务网',
     special: null,
   },
   {
     id: 'study-ddl-hero',
     domain: 'study',
     pathCn: '学业运',
-    pathEn: '2027 · STUDY LUCK',
+    pathEn: 'STUDY LUCK · 2027',
     title: 'DDL 战神',
+    heroStat: { label: '极限输出', value: 97, unit: '%' },
+    punchSegments: [
+      { t: '截止前 ' },
+      { t: '三分钟极限提交', hi: true },
+      { t: '，结果分数居然 ' },
+      { t: '排进班里前列', hi2: true },
+      { t: '——你不是拖延，是在等大招读条。' },
+    ],
     hook: '“截止前三分钟极限提交，分数居然班里前列”',
+    oracle: '截止前三分钟极限提交，结果分数居然排进班里前列——你不是拖延，是在等大招读条。',
     art: './art/art-purple-campus.jpg',
     stats: [
       { name: '绩点运', value: 93 },
-      { name: '钱包厚度', value: 80 },
-      { name: '桃花指数', value: 77 },
-      { name: '精神状态', value: 97 },
+      { name: '钱包', value: 80 },
+      { name: '桃花', value: 78 },
+      { name: '精神状态', value: 98 },
     ],
-    oracle:
-      '你不是拖延，你是在等最后两小时的爆发窗口。明年每一篇论文和 PPT 都能压线交出高质量成品。',
-    doText: '写作业时每五分钟按一次 Ctrl+S',
-    dontText: '只剩十分钟交稿才开始下载模板',
+    doText: '写论文每五分钟按一次 Ctrl+S',
+    dontText: '只剩十分钟交稿才开始找模板',
     special: null,
   },
   {
     id: 'study-library-seat',
     domain: 'study',
     pathCn: '学业运',
-    pathEn: '2027 · STUDY LUCK',
+    pathEn: 'STUDY LUCK · 2027',
     title: '图书馆永远有座',
+    heroStat: { label: '黄金座运', value: 95, unit: '%' },
+    punchSegments: [
+      { t: '期末周人山人海，一进门就刚好有人腾出 ' },
+      { t: '靠窗带插座宝座', hi: true },
+      { t: '，而且坐下去居然 ' },
+      { t: '真学进去了', hi2: true },
+      { t: '。' },
+    ],
     hook: '“期末周人山人海，靠窗带插座的座刚好空着”',
+    oracle: '期末周人山人海，一进门就刚好有人腾出靠窗带插座宝座，而且坐下去居然真学进去了。',
     art: './art/art-purple-campus.jpg',
     stats: [
       { name: '绩点运', value: 95 },
-      { name: '钱包厚度', value: 81 },
-      { name: '桃花指数', value: 83 },
-      { name: '精神状态', value: 92 },
+      { name: '钱包', value: 82 },
+      { name: '桃花', value: 84 },
+      { name: '精神状态', value: 93 },
     ],
-    oracle:
-      '2027 走到哪都有你的黄金位置：一进自习室就有人收拾书包，空调不冷不热，坐下来居然真的学进去了。',
-    doText: '带杯温水和耳机去自习',
-    dontText: '刚占到绝佳座位先刷半小时手机',
+    doText: '带杯温水和降噪耳机去自习',
+    dontText: '占到绝佳座位先刷半小时短视频',
     special: null,
   },
   {
     id: 'study-dream-team',
     domain: 'study',
     pathCn: '学业运',
-    pathEn: '2027 · STUDY LUCK',
+    pathEn: 'STUDY LUCK · 2027',
     title: '神仙队友',
+    heroStat: { label: '带飞系数', value: 98, unit: '%' },
+    punchSegments: [
+      { t: '2027 所有小组作业 ' },
+      { t: '远离摆烂', hi: true },
+      { t: '：队友 ' },
+      { t: '消息秒回、分工自觉', hi2: true },
+      { t: '，上台展示稳如泰山。' },
+    ],
     hook: '“2027 所有小组作业，遇到的全是靠谱大佬”',
+    oracle: '2027 所有小组作业远离摆烂：队友消息秒回、分工自觉，上台展示稳如泰山。',
     art: './art/art-gold-scholar.jpg',
     stats: [
       { name: '绩点运', value: 96 },
-      { name: '钱包厚度', value: 84 },
-      { name: '桃花指数', value: 88 },
-      { name: '精神状态', value: 98 },
+      { name: '钱包', value: 84 },
+      { name: '桃花', value: 88 },
+      { name: '精神状态', value: 99 },
     ],
-    oracle:
-      '大学最顶级的运气不是中彩票，是分组远离摆烂！明年队友消息秒回、分工自觉、上台展示稳如泰山。',
-    doText: '展示完请靠谱队友喝瓶饮料',
-    dontText: '不好意思催进度最后自己熬夜全包',
+    doText: '展示结束请靠谱队友喝瓶饮料',
+    dontText: '不好意思催进度最后自己全包',
     special: null,
   },
 
-  // ============== 财运 & 吃喝 ==============
+  // ============== 财运 & 吃喝 (Layout B: Luxury Magazine Cover Keywords + Pull Quote) ==============
   {
     id: 'money-rich-koi',
     domain: 'money',
     pathCn: '财运',
-    pathEn: '2027 · WEALTH & JOY',
+    pathEn: 'WEALTH ISSUE · NO.01',
     title: '意外暴富',
+    keywords: ['红包最佳', '闲鱼秒出', '奖金落袋'],
+    heroStat: { label: '钱包回血', value: 100, unit: '%' },
+    punchSegments: [
+      { t: '奖学金、外快与凑单满减一路顺风，2027 ' },
+      { t: '财神爷明显偏心你', hi: true },
+      { t: '，小钱莫名其妙越花越多。' },
+    ],
     hook: '“抢红包常年最佳、闲鱼秒出、小钱莫名变多”',
+    oracle: '奖学金、外快与凑单满减一路顺风，2027 财神爷明显偏心你，小钱莫名其妙越花越多。',
     art: './art/art-gold-wealth.jpg',
     stats: [
       { name: '绩点运', value: 86 },
@@ -164,8 +219,6 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 82 },
       { name: '精神状态', value: 96 },
     ],
-    oracle:
-      '2027 钱包自带回血机制。奖学金、竞赛奖金、兼职外快甚至凑单满减，今年财神爷明显更照顾你一点。',
     doText: '顺手参加各种抽奖和有奖金的比赛',
     dontText: '凌晨两点躺床上冲动清空购物车',
     special: '锦鲤外溢：今晚坐你左右两边的同学，2027 财运顺带沾光！',
@@ -174,29 +227,45 @@ export const FORTUNE_CARDS = [
     id: 'money-fast-hand',
     domain: 'money',
     pathCn: '手气运',
-    pathEn: '2027 · WEALTH & JOY',
+    pathEn: 'LUCKY ISSUE · NO.02',
     title: '手速无敌',
+    keywords: ['公选课秒中', '演唱会前排', '返乡高铁稳'],
+    heroStat: { label: '抢票胜率', value: 99, unit: '%' },
+    punchSegments: [
+      { t: '全校校园网卡成 PPT 时只有你 ' },
+      { t: '丝滑抢进', hi: true },
+      { t: '——明年所有限量票与神仙好课，全对你 ' },
+      { t: '开绿灯', hi2: true },
+      { t: '。' },
+    ],
     hook: '“热门公选课、演唱会和回家高铁，一点就中”',
+    oracle: '全校校园网卡成 PPT 时只有你丝滑抢进——明年所有限量票与神仙好课，全对你开绿灯。',
     art: './art/art-gold-wealth.jpg',
     stats: [
       { name: '绩点运', value: 91 },
       { name: '钱包厚度', value: 95 },
       { name: '桃花指数', value: 84 },
-      { name: '精神状态', value: 94 },
+      { name: '精神状态', value: 95 },
     ],
-    oracle:
-      '当全校校园网在选课前十秒卡成 PPT 时，只有你丝滑抢进。明年所有限量票和好课，全对你开绿灯。',
-    doText: '帮好朋友顺手抢一次演唱会或车票',
-    dontText: '秒抢成功结果忘了在 15 分钟内付款',
+    doText: '顺手帮好朋友抢一次演唱会或车票',
+    dontText: '秒抢成功却忘了在 15 分钟内付款',
     special: null,
   },
   {
     id: 'money-foodie-luck',
     domain: 'money',
     pathCn: '干饭运',
-    pathEn: '2027 · WEALTH & JOY',
+    pathEn: 'FOODIE ISSUE · NO.03',
     title: '干饭锦鲤',
+    keywords: ['阿姨手不抖', '大额神券', '聚餐零踩雷'],
+    heroStat: { label: '干饭幸福度', value: 99, unit: '%' },
+    punchSegments: [
+      { t: '排队永远最快、最后一份招牌菜刚好留给你，2027 ' },
+      { t: '吃得超香还不太长胖', hi: true },
+      { t: '。' },
+    ],
     hook: '“食堂阿姨手不抖，外卖红包天天大额”',
+    oracle: '排队永远最快、最后一份招牌菜刚好留给你，2027 吃得超香还不太长胖。',
     art: './art/art-gold-wealth.jpg',
     stats: [
       { name: '绩点运', value: 86 },
@@ -204,21 +273,31 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 85 },
       { name: '精神状态', value: 99 },
     ],
-    oracle:
-      '2027 被干饭之神重点照顾：排队最快、最后一份招牌菜刚好留给你、聚餐从不踩雷，吃得香还不怎么长胖。',
-    doText: '拉着室友去探一家没吃过的新店',
+    doText: '拉着室友去探一家没吃过的新馆子',
     dontText: '半夜十一点半刷美食探店折磨自己',
     special: null,
   },
 
-  // ============== 桃花 & 人缘 ==============
+  // ============== 人缘 & 桃花 (Layout C: Cinema Poster + Dual SVG Circular Ring Gauges) ==============
   {
     id: 'life-romance-coming',
     domain: 'life',
     pathCn: '桃花运',
-    pathEn: '2027 · SERENDIPITY',
+    pathEn: 'ROMANCE · 2027 FEATURE',
     title: '桃花要来了',
+    rings: [
+      { name: '心动指数', value: 100 },
+      { name: '人缘气场', value: 94 },
+    ],
+    punchSegments: [
+      { t: '2027 某场 ' },
+      { t: '不期而遇', hi: true },
+      { t: ' 就在晚风或图书馆里——无论是等脱单还是升温，明年都有让你 ' },
+      { t: '嘴角上扬的新剧情', hi2: true },
+      { t: '。' },
+    ],
     hook: '“2027 某场不期而遇，说不定就在晚风或图书馆里”',
+    oracle: '2027 某场不期而遇就在晚风或图书馆里——无论是等脱单还是升温，明年都有让你嘴角上扬的新剧情。',
     art: './art/art-gold-romance.jpg',
     stats: [
       { name: '绩点运', value: 87 },
@@ -226,8 +305,6 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 100 },
       { name: '精神状态', value: 96 },
     ],
-    oracle:
-      '明年的人缘和心动指数双双拉满！无论是在等脱单，还是希望身边缘分升温，2027 都有让你嘴角上扬的新剧情。',
     doText: '多出门逛逛、多参加线下活动',
     dontText: '遇到心动对象用“哈哈哈嗯嗯”终结聊天',
     special: '全班见证：2027 要是真的脱单或发糖，记得请大家喝奶茶！',
@@ -236,9 +313,21 @@ export const FORTUNE_CARDS = [
     id: 'life-luck-sharer',
     domain: 'life',
     pathCn: '人缘运',
-    pathEn: '2027 · SERENDIPITY',
+    pathEn: 'SERENDIPITY · 2027 FEATURE',
     title: '人形锦鲤',
+    rings: [
+      { name: '贵人运', value: 98 },
+      { name: '带飞光环', value: 95 },
+    ],
+    punchSegments: [
+      { t: '跟你一起组队、逛街、赶车的人全跟着 ' },
+      { t: '顺风顺水', hi: true },
+      { t: '，你自己更是关键时刻总有 ' },
+      { t: '贵人拉一把', hi2: true },
+      { t: '。' },
+    ],
     hook: '“自己运气很顶，还能顺手带飞身边人”',
+    oracle: '跟你一起组队、逛街、赶车的人全跟着顺风顺水，你自己更是关键时刻总有贵人拉一把。',
     art: './art/art-gold-romance.jpg',
     stats: [
       { name: '绩点运', value: 93 },
@@ -246,19 +335,29 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 95 },
       { name: '精神状态', value: 98 },
     ],
-    oracle:
-      '2027 你就是班里的好运发射器！跟你一起组队、逛街、赶车的人全跟着顺风顺水，关键时刻总有人帮你一把。',
-    doText: '现在当场点名送给某位同学一句新年好运',
-    dontText: '把这么好的运气藏着掖着不分享',
+    doText: '此刻当场送给某位同学一句新年好运',
+    dontText: '把这么顶的好运气藏着掖着不分享',
     special: '现场互动：可以把“2027 不挂科 Buff”当场隔空送给台下任意一位好友！',
   },
   {
     id: 'life-hair-shield',
     domain: 'life',
     pathCn: '状态运',
-    pathEn: '2027 · SERENDIPITY',
+    pathEn: 'VITALITY · 2027 FEATURE',
     title: '熬夜不掉发',
+    rings: [
+      { name: '精神状态', value: 100 },
+      { name: '发量护盾', value: 99 },
+    ],
+    punchSegments: [
+      { t: '别人通宵靠冰美式续命，你凌晨两点 ' },
+      { t: '思路最顺', hi: true },
+      { t: '，第二天居然 ' },
+      { t: '发量坚挺、气色在线', hi2: true },
+      { t: '。' },
+    ],
     hook: '“凌晨两点思路最顺，第二天居然还不显疲惫”',
+    oracle: '别人通宵靠冰美式续命，你凌晨两点思路最顺，第二天居然发量坚挺、气色在线。',
     art: './art/art-purple-campus.jpg',
     stats: [
       { name: '绩点运', value: 90 },
@@ -266,21 +365,28 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 91 },
       { name: '精神状态', value: 100 },
     ],
-    oracle:
-      '别人通宵全靠冰美式续命，你明年自带夜间护盾：灵感常在半夜上线，发量和气色却神奇地稳如泰山。',
     doText: '偶尔十一点半关灯睡个好觉',
     dontText: '边敷面膜边刷手机刷到凌晨三点',
     special: null,
   },
 
-  // ============== 离谱彩蛋（轻松整活 + 暖心反转） ==============
+  // ============== 反转彩蛋 (Layout D: Strikethrough Plot-Twist Headline + Tilted Stamp Seal) ==============
   {
     id: 'twist-morning-sprint',
     domain: 'twist',
-    pathCn: '彩蛋牌',
-    pathEn: '2027 · PLOT TWIST',
+    pathCn: '反转彩蛋',
+    pathEn: 'PLOT TWIST · 2027',
     title: '早八卡点王',
+    expectText: '全年免早八特权券',
+    realityText: '7:58 起床 · 8:00 优雅落座',
+    stampText: '卡点封神',
+    punchSegments: [
+      { t: '虽然还是会按掉三个闹钟，但每次狂奔出门都精准撞上 ' },
+      { t: '绿灯、空电梯与老师转身写板书', hi: true },
+      { t: ' 的神级一秒！' },
+    ],
     hook: '“没有免早八券，但获得 7:58 起床 8:00 落座神技”',
+    oracle: '虽然还是会按掉三个闹钟，但每次狂奔出门都精准撞上绿灯、空电梯与老师转身写板书的神级一秒！',
     art: './art/art-prank-counselor.jpg',
     stats: [
       { name: '绩点运', value: 90 },
@@ -288,8 +394,6 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 82 },
       { name: '精神状态', value: 100 },
     ],
-    oracle:
-      '虽然明年大概率还是会按掉三个闹钟，但每次狂奔出门都精准撞上绿灯、空电梯和老师刚转身写板书的一秒。',
     doText: '睡前把明天要穿的外套先放床头',
     dontText: '自信地把最后一个闹钟定在 7:59',
     special: '彩蛋加成：全年早八极限卡点成功率 99.9%，且进门发型不乱！',
@@ -297,10 +401,21 @@ export const FORTUNE_CARDS = [
   {
     id: 'twist-clear-badluck',
     domain: 'twist',
-    pathCn: '彩蛋牌',
-    pathEn: '2027 · PLOT TWIST',
+    pathCn: '反转彩蛋',
+    pathEn: 'PLOT TWIST · 2027',
     title: '水逆清零卡',
+    expectText: '2027 全年零碎小倒霉',
+    realityText: '今晚一次性提前清仓完毕',
+    stampText: '霉运已清',
+    punchSegments: [
+      { t: '从今晚起自动免疫 ' },
+      { t: '外卖洒汤、忘带校园卡、崩文档', hi: true },
+      { t: '，明年 365 天全程 ' },
+      { t: '顺风局', hi2: true },
+      { t: '！' },
+    ],
     hook: '“提前把 2027 全年的小倒霉一次性清仓”',
+    oracle: '从今晚起自动免疫外卖洒汤、忘带校园卡、崩文档，明年 365 天全程顺风局！',
     art: './art/art-prank-counselor.jpg',
     stats: [
       { name: '绩点运', value: 94 },
@@ -308,19 +423,28 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 89 },
       { name: '精神状态', value: 99 },
     ],
-    oracle:
-      '抽到这张反而最爽！今晚起自动免疫外卖洒汤、忘带校园卡、雨天没带伞和写一半崩文档，明年全程顺风局。',
-    doText: '大大方方收下全班掌声，霉运已清空',
-    dontText: '再吐槽自己手气非，小麻烦提前抵消完了',
+    doText: '大大方方收下全班掌声，好运已生效',
+    dontText: '再吐槽自己手气非，小麻烦都清完了',
     special: '反转加成：2027 所有“差一点点”的瞬间，都会自动变成刚刚好！',
   },
   {
     id: 'twist-class-spotlight',
     domain: 'twist',
-    pathCn: '彩蛋牌',
-    pathEn: '2027 · PLOT TWIST',
+    pathCn: '反转彩蛋',
+    pathEn: 'PLOT TWIST · 2027',
     title: '后排也藏不住',
+    expectText: '坐最后一排低调隐身',
+    realityText: '自带追光灯，点到刚好全会答',
+    stampText: '主角光环',
+    punchSegments: [
+      { t: '课堂提问和抽签总一眼锁定你——好消息是 ' },
+      { t: '每次点到刚好都会答', hi: true },
+      { t: '，评优好事也 ' },
+      { t: '第一个想到你', hi2: true },
+      { t: '！' },
+    ],
     hook: '“以为坐最后一排就能隐身？明年自带主角追光灯”',
+    oracle: '课堂提问和抽签总一眼锁定你——好消息是每次点到刚好都会答，评优好事也第一个想到你！',
     art: './art/art-prank-counselor.jpg',
     stats: [
       { name: '绩点运', value: 95 },
@@ -328,8 +452,6 @@ export const FORTUNE_CARDS = [
       { name: '桃花指数', value: 87 },
       { name: '精神状态', value: 96 },
     ],
-    oracle:
-      '2027 课堂随机提问和活动抽签都很容易一眼锁定你——好消息是每次点到你刚好都会答，评优好事也第一个想到你！',
     doText: '坦然微笑，稳稳接住全场目光',
     dontText: '以为低头看桌肚老师就看不见你',
     special: '隐藏红利：2027 平时表现分和存在感悄悄拉满！',
@@ -353,10 +475,7 @@ function shuffle(arr) {
   return copy;
 }
 
-/**
- * Pure natural random trio: deals 3 distinct 2027 Fortune Cards from 3 different themes across I, II, III.
- */
-export function rollThreeFateCards() {
+export function rollThreeFateCards(excludeIds = new Set()) {
   const byDomain = {
     study: FORTUNE_CARDS.filter((c) => c.domain === 'study'),
     money: FORTUNE_CARDS.filter((c) => c.domain === 'money'),
@@ -365,5 +484,5 @@ export function rollThreeFateCards() {
   };
 
   const chosenDomains = shuffle(['study', 'money', 'life', 'twist']).slice(0, 3);
-  return chosenDomains.map((d) => pickRandom(byDomain[d]));
+  return chosenDomains.map((d) => pickRandom(byDomain[d], excludeIds));
 }

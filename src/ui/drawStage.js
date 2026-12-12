@@ -1,10 +1,279 @@
 import gsap from 'gsap';
 import { DOMAIN_META } from '../data/cards.js';
 
+function renderHighlightedSegments(segments = []) {
+  return segments
+    .map((seg) => {
+      if (seg.hi) return `<mark class="hl-primary">${seg.t}</mark>`;
+      if (seg.hi2) return `<mark class="hl-secondary">${seg.t}</mark>`;
+      return `<span>${seg.t}</span>`;
+    })
+    .join('');
+}
+
+/**
+ * Generates an inline glowing 4-Axis SVG Star Radar Diagram for Study cards (Layout A).
+ */
+function buildRadarSVG(stats = []) {
+  const cx = 92;
+  const cy = 92;
+  const maxR = 62;
+  const s = stats.slice(0, 4);
+  const vals = s.map((st) => Math.max(0.2, Math.min(1, st.value / 100)));
+
+  // Top, Right, Bottom, Left
+  const dirs = [
+    [0, -1],
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+  ];
+  const polyPts = vals
+    .map((v, i) => `${(cx + dirs[i][0] * maxR * v).toFixed(1)},${(cy + dirs[i][1] * maxR * v).toFixed(1)}`)
+    .join(' ');
+
+  const gridRings = [0.38, 0.7, 1.0]
+    .map((ratio) => {
+      const pts = dirs
+        .map(([dx, dy]) => `${(cx + dx * maxR * ratio).toFixed(1)},${(cy + dy * maxR * ratio).toFixed(1)}`)
+        .join(' ');
+      return `<polygon points="${pts}" fill="none" stroke="rgba(165, 220, 255, 0.2)" stroke-width="0.9"/>`;
+    })
+    .join('');
+
+  const labelPos = [
+    { x: cx, y: 16, anchor: 'middle' },
+    { x: 170, y: cy + 4, anchor: 'start' },
+    { x: cx, y: 176, anchor: 'middle' },
+    { x: 14, y: cy + 4, anchor: 'end' },
+  ];
+
+  const labels = s
+    .map(
+      (st, i) => `
+      <text x="${labelPos[i].x}" y="${labelPos[i].y}" text-anchor="${labelPos[i].anchor}" class="radar-axis-label">
+        ${st.name} <tspan class="radar-axis-num">${st.value}</tspan>
+      </text>`
+    )
+    .join('');
+
+  return `
+    <svg class="editorial-radar-svg" viewBox="-26 0 236 188" fill="none">
+      <defs>
+        <linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#7be0ff" stop-opacity="0.48"/>
+          <stop offset="100%" stop-color="#ffd770" stop-opacity="0.34"/>
+        </linearGradient>
+      </defs>
+      ${gridRings}
+      <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+      <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
+      <polygon class="radar-data-poly" points="${polyPts}" fill="url(#radarFill)" stroke="#9ae8ff" stroke-width="1.8"/>
+      ${vals
+        .map(
+          (v, i) =>
+            `<circle cx="${(cx + dirs[i][0] * maxR * v).toFixed(1)}" cy="${(cy + dirs[i][1] * maxR * v).toFixed(1)}" r="3.4" fill="#fff3c4"/>`
+        )
+        .join('')}
+      ${labels}
+    </svg>
+  `;
+}
+
+/**
+ * Generates dual glowing SVG circular ring gauges for Life/Romance cards (Layout C).
+ */
+function buildDualRingsHTML(rings = []) {
+  const r = 36;
+  const circ = 2 * Math.PI * r;
+  return rings
+    .map((rg, idx) => {
+      const targetOffset = circ * (1 - rg.value / 100);
+      return `
+        <div class="cinema-ring-item">
+          <svg class="cinema-ring-svg" viewBox="0 0 92 92">
+            <circle cx="46" cy="46" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4.5"/>
+            <circle
+              class="cinema-ring-progress ring-color-${idx}"
+              cx="46" cy="46" r="${r}"
+              fill="none"
+              stroke-width="4.5"
+              stroke-linecap="round"
+              stroke-dasharray="${circ.toFixed(1)}"
+              stroke-dashoffset="${circ.toFixed(1)}"
+              data-target-offset="${targetOffset.toFixed(1)}"
+              transform="rotate(-90 46 46)"
+            />
+          </svg>
+          <div class="cinema-ring-center">
+            <span class="cinema-ring-val">${rg.value}</span>
+          </div>
+          <div class="cinema-ring-name">${rg.name}</div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function buildAlmanacStrip(card) {
+  return `
+    <div class="ed-almanac-strip">
+      <div class="ed-almanac-line">
+        <span class="ed-ink-mark mark-do">宜</span>
+        <span>${card.doText}</span>
+      </div>
+      <div class="ed-almanac-line">
+        <span class="ed-ink-mark mark-dont">忌</span>
+        <span>${card.dontText}</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildSpecialNote(card) {
+  if (!card.special) return '';
+  return `<div class="ed-special-note"><span class="ed-special-star">✦</span><span>${card.special}</span></div>`;
+}
+
+/**
+ * Builds 4 COMPLETELY DIFFERENT zero-box PPT/Magazine editorial layouts!
+ */
+function renderEditorialLayout(card, meta) {
+  const punchHTML = renderHighlightedSegments(card.punchSegments);
+
+  // ========== LAYOUT A: 学业运 · 智识雷达 + 超大号主指标 (Electric Sapphire × Champagne Gold) ==========
+  if (meta.layout === 'radar') {
+    const hs = card.heroStat || { label: '学业运', value: 98, unit: '%' };
+    return `
+      <div class="ed-layout ed-layout-radar">
+        <div class="ed-kicker-row">
+          <span class="ed-kicker-tag">${meta.label}</span>
+          <span class="ed-kicker-line"></span>
+          <span class="ed-kicker-en">${card.pathEn}</span>
+        </div>
+
+        <h2 class="ed-hero-title">${card.title}</h2>
+
+        <div class="radar-split">
+          <div class="radar-hero-metric">
+            <div class="giant-num">${hs.value}<span class="giant-unit">${hs.unit}</span></div>
+            <div class="giant-label">${hs.label}</div>
+            <p class="ed-punch-copy">${punchHTML}</p>
+          </div>
+          <div class="radar-visual-wrap">
+            ${buildRadarSVG(card.stats)}
+          </div>
+        </div>
+
+        ${buildSpecialNote(card)}
+        ${buildAlmanacStrip(card)}
+      </div>
+    `;
+  }
+
+  // ========== LAYOUT B: 财运 & 吃喝 · 奢华杂志封面关键词 + 巨幅引号金句 (Molten Gold × Coral Red) ==========
+  if (meta.layout === 'magazine') {
+    const kws = card.keywords || ['好运暴击', '心想事成', '快乐加倍'];
+    const hs = card.heroStat || { label: '幸运度', value: 100, unit: '%' };
+    return `
+      <div class="ed-layout ed-layout-magazine">
+        <div class="ed-kicker-row">
+          <span class="ed-kicker-tag">${meta.label}</span>
+          <span class="ed-kicker-line"></span>
+          <span class="ed-kicker-en">${card.pathEn}</span>
+        </div>
+
+        <div class="mag-title-row">
+          <h2 class="ed-hero-title">${card.title}</h2>
+          <div class="mag-stat-callout">
+            <span class="mag-stat-num">${hs.value}<em>${hs.unit}</em></span>
+            <span class="mag-stat-lbl">${hs.label}</span>
+          </div>
+        </div>
+
+        <div class="mag-keywords-ribbon">
+          ${kws.map((w) => `<span class="mag-kw">${w}</span>`).join('<span class="mag-slash">/</span>')}
+        </div>
+
+        <blockquote class="mag-pull-quote">
+          <span class="mag-quote-mark" aria-hidden="true">“</span>
+          <p class="ed-punch-copy">${punchHTML}</p>
+        </blockquote>
+
+        ${buildSpecialNote(card)}
+        ${buildAlmanacStrip(card)}
+      </div>
+    `;
+  }
+
+  // ========== LAYOUT C: 桃花 & 人缘 · 电影海报双光环仪表盘 (Rose-Gold × Aurora Cyan) ==========
+  if (meta.layout === 'cinema') {
+    const rings = card.rings || [
+      { name: '桃花指数', value: 98 },
+      { name: '精神状态', value: 96 },
+    ];
+    return `
+      <div class="ed-layout ed-layout-cinema">
+        <div class="ed-kicker-row">
+          <span class="ed-kicker-tag">${meta.label}</span>
+          <span class="ed-kicker-line"></span>
+          <span class="ed-kicker-en">${card.pathEn}</span>
+        </div>
+
+        <h2 class="ed-hero-title">${card.title}</h2>
+
+        <div class="cinema-feature-row">
+          <div class="cinema-rings-col">
+            ${buildDualRingsHTML(rings)}
+          </div>
+          <div class="cinema-copy-col">
+            <p class="ed-punch-copy">${punchHTML}</p>
+          </div>
+        </div>
+
+        ${buildSpecialNote(card)}
+        ${buildAlmanacStrip(card)}
+      </div>
+    `;
+  }
+
+  // ========== LAYOUT D: 反转彩蛋 · 删除线预期反转 + 复古朱砂印章 (Solar Amber × Crimson) ==========
+  return `
+    <div class="ed-layout ed-layout-twist">
+      <div class="ed-kicker-row">
+        <span class="ed-kicker-tag">${meta.label}</span>
+        <span class="ed-kicker-line"></span>
+        <span class="ed-kicker-en">${card.pathEn}</span>
+      </div>
+
+      <div class="twist-header-wrap">
+        <h2 class="ed-hero-title">${card.title}</h2>
+        <div class="twist-stamp">${card.stampText || '真香反转'}</div>
+      </div>
+
+      <div class="twist-contrast-block">
+        <div class="twist-expect">
+          <span class="twist-tag-muted">原本以为</span>
+          <del>${card.expectText || '普通好运'}</del>
+        </div>
+        <div class="twist-reality">
+          <span class="twist-tag-hot">实际解锁</span>
+          <strong>${card.realityText || card.hook}</strong>
+        </div>
+      </div>
+
+      <p class="ed-punch-copy">${punchHTML}</p>
+
+      ${buildSpecialNote(card)}
+      ${buildAlmanacStrip(card)}
+    </div>
+  `;
+}
+
 /**
  * Orchestrates Stage 1 (Picked Classmate Hero Reveal),
- * Stage 2-A (Three-Card Summon Ritual + Crowd-Banter Selection I/II/III),
- * and Stage 2-B (Interactive 3D Tilt Holographic Light Cone 2027 Fortune Card).
+ * Stage 2-A (Three-Card Summon Ritual + Crowd Selection I/II/III),
+ * and Stage 2-B (Interactive 3D Tilt Holographic Card + 4 Distinct Zero-Box Editorial Layouts).
  */
 export class DrawStageUI {
   constructor({ audio, scene, onSummonThree, onCardChosen, onReturnToTree, onExportCard }) {
@@ -40,7 +309,6 @@ export class DrawStageUI {
     this.fortuneLayout = document.getElementById('fortune-layout');
     this.holoCard = document.getElementById('holo-card');
     this.holoCardGlow = document.getElementById('holo-card-glow');
-    this.holoCardFrame = document.getElementById('holo-card-frame');
     this.holoCardArt = document.getElementById('holo-card-art');
     this.holoFoilGlare = document.getElementById('holo-foil-glare');
     this.cardPathChip = document.getElementById('card-path-chip');
@@ -48,17 +316,8 @@ export class DrawStageUI {
     this.cardArtTitle = document.getElementById('card-art-title');
     this.cardRecipientName = document.getElementById('card-recipient-name');
 
-    this.detailRarityPill = document.getElementById('detail-rarity-pill');
-    this.detailPathEn = document.getElementById('detail-path-en');
-    this.detailCardTitle = document.getElementById('detail-card-title');
-    this.detailCardHook = document.getElementById('detail-card-hook');
-    this.detailStatsGrid = document.getElementById('detail-stats-grid');
-    this.detailOracleText = document.getElementById('detail-oracle-text');
-    this.detailDoText = document.getElementById('detail-do-text');
-    this.detailDontText = document.getElementById('detail-dont-text');
-    this.detailSpecialBox = document.getElementById('detail-special-box');
-    this.detailSpecialText = document.getElementById('detail-special-text');
-
+    this.editorialContainer = document.getElementById('fortune-editorial');
+    this.editorialBody = document.getElementById('editorial-dynamic-body');
     this.btnExportCard = document.getElementById('btn-export-card');
     this.btnFinishRound = document.getElementById('btn-finish-round');
 
@@ -83,9 +342,7 @@ export class DrawStageUI {
       if (this.onReturnToTree) this.onReturnToTree();
     });
 
-    this.btnDealThree.addEventListener('click', () => {
-      this.dealThreeCards();
-    });
+    this.btnDealThree.addEventListener('click', () => this.dealThreeCards());
 
     this.triSlots.forEach((slot, idx) => {
       slot.addEventListener('mouseenter', () => {
@@ -121,8 +378,8 @@ export class DrawStageUI {
 
     card.addEventListener('mousemove', (e) => {
       const rect = card.getBoundingClientRect();
-      const px = (e.clientX - rect.left) / rect.width; // 0..1
-      const py = (e.clientY - rect.top) / rect.height; // 0..1
+      const px = (e.clientX - rect.left) / rect.width;
+      const py = (e.clientY - rect.top) / rect.height;
       const rotY = (px - 0.5) * 22;
       const rotX = (0.5 - py) * 18;
 
@@ -147,11 +404,7 @@ export class DrawStageUI {
     };
     this.flashOverlay.style.background = colors[tier] || colors.wealth;
     gsap.killTweensOf(this.flashOverlay);
-    gsap.fromTo(
-      this.flashOverlay,
-      { opacity: 0.96 },
-      { opacity: 0, duration: 0.95, ease: 'power3.out' }
-    );
+    gsap.fromTo(this.flashOverlay, { opacity: 0.96 }, { opacity: 0, duration: 0.95, ease: 'power3.out' });
   }
 
   hideAll() {
@@ -161,9 +414,6 @@ export class DrawStageUI {
     this.triInteractive = false;
   }
 
-  /**
-   * STAGE 1: Show Picked Classmate / Teacher Hero Banner
-   */
   showPersonReveal(member) {
     this.hideAll();
     this.currentMember = member;
@@ -173,17 +423,12 @@ export class DrawStageUI {
     this.personStarsRow.textContent = '✦ ✦ ✦ ✦ ✦';
     this.personNameHero.textContent = member.name;
     this.personLitNotice.textContent = 'TA 的星光已在圣诞树上点亮';
-    this.btnSummonThree.querySelector('span:nth-child(2)').textContent =
-      '请 TA 上台 · 抽 2027 运势牌';
+    this.btnSummonThree.querySelector('span:nth-child(2)').textContent = '请 TA 上台 · 抽 2027 运势牌';
 
     this.personOverlay.classList.remove('hidden');
 
     const card = this.personOverlay.querySelector('.person-reveal-card');
-    gsap.fromTo(
-      this.personOverlay,
-      { opacity: 0 },
-      { opacity: 1, duration: 0.45, ease: 'power2.out' }
-    );
+    gsap.fromTo(this.personOverlay, { opacity: 0 }, { opacity: 1, duration: 0.45, ease: 'power2.out' });
     gsap.fromTo(
       card,
       { opacity: 0, y: 26, scale: 0.94 },
@@ -196,9 +441,6 @@ export class DrawStageUI {
     );
   }
 
-  /**
-   * STAGE 2-A: Prepare the Three-Card Summon Ritual (so the 3 cards themselves are drawn out!).
-   */
   showTriSummonStage(member, trio) {
     this.hideAll();
     this.currentMember = member;
@@ -226,9 +468,6 @@ export class DrawStageUI {
     );
   }
 
-  /**
-   * Executes the choreographed 3-card fan-out summon animation!
-   */
   dealThreeCards() {
     if (!this.triCardsArena.classList.contains('hidden')) return;
     this.audio.playDealThree();
@@ -244,7 +483,6 @@ export class DrawStageUI {
         this.triRitualPrompt.classList.add('hidden');
         this.triCardsArena.classList.remove('hidden');
 
-        // Choreographed HoYoverse card summon fan-out from center
         this.triSlots.forEach((slot, idx) => {
           const startX = (1 - idx) * 240;
           gsap.fromTo(
@@ -290,36 +528,22 @@ export class DrawStageUI {
     this.audio.playClick();
     this.audio.playRarityTell(meta.warpTier);
 
-    // Animate the chosen card leaping toward center while the other two dissolve into mist
     this.triSlots.forEach((slot, idx) => {
       if (idx === slotIdx) {
         slot.classList.add('is-picked');
         const shiftX = (1 - idx) * 260;
-        gsap.to(slot, {
-          x: shiftX,
-          y: -24,
-          scale: 1.15,
-          duration: 0.52,
-          ease: 'power3.inOut',
-        });
+        gsap.to(slot, { x: shiftX, y: -24, scale: 1.15, duration: 0.52, ease: 'power3.inOut' });
       } else {
         slot.classList.add('is-dismissed');
-        gsap.to(slot, {
-          opacity: 0,
-          y: 45,
-          scale: 0.84,
-          duration: 0.42,
-          ease: 'power2.in',
-        });
+        gsap.to(slot, { opacity: 0, y: 45, scale: 0.84, duration: 0.42, ease: 'power2.in' });
       }
     });
 
-    // Fire the synchronized 3D Chromatic Burst in Three.js!
     this.scene.playCardBurstCutscene(meta.warpTier, {
       onImpact: (tier) => {
         this.audio.playImpactReveal(tier);
         this.triggerScreenFlash(tier);
-        this.showFortuneReveal(this.currentMember, chosenCard, slotIdx);
+        this.showFortuneReveal(this.currentMember, chosenCard);
         if (this.onCardChosen) {
           this.onCardChosen(this.currentMember, chosenCard);
         }
@@ -327,16 +551,11 @@ export class DrawStageUI {
     });
   }
 
-  /**
-   * STAGE 2-B: Render the 3D Tilt Holographic Light-Cone Card + HoYoverse Details Panel!
-   */
-  showFortuneReveal(member, card, chosenSlotIdx = 0) {
+  showFortuneReveal(member, card) {
     this.triOverlay.classList.add('hidden');
     this.personOverlay.classList.add('hidden');
 
     const meta = DOMAIN_META[card.domain] || DOMAIN_META.money;
-
-    // Apply rarity theme class cleanly
     this.fortuneLayout.className = `fortune-layout ${meta.cssClass}`;
 
     // Populate Left 3D Holo Card
@@ -349,43 +568,11 @@ export class DrawStageUI {
     this.holoCardGlow.style.background = `radial-gradient(circle, ${meta.glowHex} 0%, transparent 72%)`;
     this.holoCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
 
-    // Populate Right Specification Panel
-    this.detailRarityPill.textContent = meta.label;
-    this.detailPathEn.textContent = card.pathEn;
-    this.detailCardTitle.textContent = `《${card.title}》`;
-    this.detailCardHook.textContent = card.hook;
-    this.detailOracleText.textContent = card.oracle;
-    this.detailDoText.textContent = card.doText;
-    this.detailDontText.textContent = card.dontText;
-
-    // 4-Stat Gauges
-    this.detailStatsGrid.innerHTML = card.stats
-      .map(
-        (st) => `
-      <div class="stat-row">
-        <div class="stat-top">
-          <span class="stat-name">${st.name}</span>
-          <span class="stat-val">${st.value}</span>
-        </div>
-        <div class="stat-track">
-          <div class="stat-fill" data-target="${st.value}"></div>
-        </div>
-      </div>
-    `
-      )
-      .join('');
-
-    // Special Buff / Prank Twist Banner
-    if (card.special) {
-      this.detailSpecialText.textContent = card.special;
-      this.detailSpecialBox.classList.remove('hidden');
-    } else {
-      this.detailSpecialBox.classList.add('hidden');
-    }
-
+    // Render Domain-Specific Zero-Box Editorial Layout!
+    this.editorialBody.innerHTML = renderEditorialLayout(card, meta);
     this.fortuneOverlay.classList.remove('hidden');
 
-    // Dramatic 3D card flip-in + staggered detail cascade
+    // Dramatic 3D card flip-in + staggered editorial entrance
     gsap.fromTo(this.fortuneOverlay, { opacity: 0 }, { opacity: 1, duration: 0.35 });
     gsap.fromTo(
       this.holoCard,
@@ -393,20 +580,34 @@ export class DrawStageUI {
       { opacity: 1, rotationY: 0, scale: 1, duration: 0.85, ease: 'expo.out' }
     );
     gsap.fromTo(
-      this.fortuneOverlay.querySelector('.fortune-detail-panel'),
-      { opacity: 0, x: 38 },
+      this.editorialContainer,
+      { opacity: 0, x: 34 },
       { opacity: 1, x: 0, duration: 0.72, delay: 0.14, ease: 'power3.out' }
     );
 
-    // Animate stat gauge fills
-    const fills = this.detailStatsGrid.querySelectorAll('.stat-fill');
-    fills.forEach((el, i) => {
-      const target = Number(el.dataset.target) || 80;
-      gsap.fromTo(
-        el,
-        { width: '0%' },
-        { width: `${target}%`, duration: 0.9, delay: 0.25 + i * 0.08, ease: 'power3.out' }
-      );
+    // Layout-specific micro-animations!
+    const rings = this.editorialBody.querySelectorAll('.cinema-ring-progress');
+    rings.forEach((circle, i) => {
+      const target = Number(circle.dataset.targetOffset) || 0;
+      gsap.to(circle, { strokeDashoffset: target, duration: 1.05, delay: 0.25 + i * 0.14, ease: 'power3.out' });
     });
+
+    const radarPoly = this.editorialBody.querySelector('.radar-data-poly');
+    if (radarPoly) {
+      gsap.fromTo(
+        radarPoly,
+        { scale: 0.2, transformOrigin: '92px 92px', opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.9, delay: 0.22, ease: 'back.out(1.4)' }
+      );
+    }
+
+    const stamp = this.editorialBody.querySelector('.twist-stamp');
+    if (stamp) {
+      gsap.fromTo(
+        stamp,
+        { scale: 2.2, opacity: 0, rotation: -22 },
+        { scale: 1, opacity: 1, rotation: -8, duration: 0.55, delay: 0.36, ease: 'expo.out' }
+      );
+    }
   }
 }
