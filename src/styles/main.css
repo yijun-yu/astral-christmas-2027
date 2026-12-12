@@ -29,32 +29,32 @@
   --rarity-glow: rgba(255, 215, 112, 0.42);
 }
 
-/* Theme 2: Obsidian Gold (琉璃黑金) */
+/* Theme 2: Obsidian Gold / Penacony Imperial Velvet (琉璃黑金) */
 html[data-theme='obsidian'] {
-  --bg-deep: #08060a;
-  --surface-glass: rgba(18, 12, 20, 0.78);
-  --surface-elevated: rgba(26, 17, 28, 0.9);
-  --gold-primary: #eec66f;
-  --gold-bright: #ffefc2;
-  --gold-dim: rgba(238, 198, 111, 0.34);
-  --accent-secondary: #e57a84;
-  --border-hairline: rgba(238, 198, 111, 0.32);
-  --border-strong: rgba(255, 215, 128, 0.72);
-  --shadow-glow: 0 0 42px rgba(238, 198, 111, 0.26);
+  --bg-deep: #12091c;
+  --surface-glass: rgba(28, 15, 42, 0.78);
+  --surface-elevated: rgba(34, 18, 50, 0.9);
+  --gold-primary: #f5cc6c;
+  --gold-bright: #fff1c2;
+  --gold-dim: rgba(245, 204, 108, 0.36);
+  --accent-secondary: #c084fc;
+  --border-hairline: rgba(245, 204, 108, 0.34);
+  --border-strong: rgba(255, 218, 128, 0.78);
+  --shadow-glow: 0 0 44px rgba(245, 204, 108, 0.3);
 }
 
 /* Theme 3: Velvet Noël (圣夜绯金) */
 html[data-theme='velvet'] {
-  --bg-deep: #040e0c;
-  --surface-glass: rgba(8, 22, 19, 0.76);
-  --surface-elevated: rgba(12, 30, 26, 0.88);
-  --gold-primary: #f2cf78;
-  --gold-bright: #fff2c8;
-  --gold-dim: rgba(242, 207, 120, 0.34);
-  --accent-secondary: #f26b7c;
-  --border-hairline: rgba(242, 207, 120, 0.3);
-  --border-strong: rgba(255, 222, 138, 0.7);
-  --shadow-glow: 0 0 40px rgba(242, 207, 120, 0.24);
+  --bg-deep: #1a060e;
+  --surface-glass: rgba(44, 11, 23, 0.78);
+  --surface-elevated: rgba(54, 14, 28, 0.9);
+  --gold-primary: #ffd275;
+  --gold-bright: #fff3c9;
+  --gold-dim: rgba(255, 210, 117, 0.36);
+  --accent-secondary: #ff6b82;
+  --border-hairline: rgba(255, 198, 120, 0.34);
+  --border-strong: rgba(255, 222, 138, 0.78);
+  --shadow-glow: 0 0 44px rgba(255, 107, 130, 0.3);
 }
 
 *,
@@ -269,13 +269,13 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.4);
 }
 .swatch-astral {
-  background: linear-gradient(135deg, #38bdf8, #f4d58d);
+  background: linear-gradient(135deg, #38bdf8, #f7dc92);
 }
 .swatch-obsidian {
-  background: linear-gradient(135deg, #2a1829, #f5c767);
+  background: linear-gradient(135deg, #6d28d9, #ffcf63);
 }
 .swatch-velvet {
-  background: linear-gradient(135deg, #167a5c, #f25f73);
+  background: linear-gradient(135deg, #be123c, #ffd36e);
 }
 
 .icon-pill-btn {
@@ -354,15 +354,16 @@ body {
   align-items: center;
   gap: 18px;
   padding: 15px 38px;
-  background: linear-gradient(135deg, rgba(20, 28, 56, 0.88), rgba(10, 14, 30, 0.94));
+  background: linear-gradient(135deg, var(--surface-elevated), var(--surface-glass));
   border: 1px solid var(--border-strong);
   color: var(--gold-bright);
   cursor: pointer;
   overflow: hidden;
+  backdrop-filter: blur(14px);
   box-shadow:
-    0 10px 42px rgba(0, 0, 0, 0.58),
-    0 0 28px rgba(232, 201, 130, 0.22),
-    inset 0 0 18px rgba(232, 201, 130, 0.12);
+    0 10px 42px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(232, 201, 130, 0.24),
+    inset 0 0 18px rgba(232, 201, 130, 0.14);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
 }
 
