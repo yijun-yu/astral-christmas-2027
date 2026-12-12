@@ -5,7 +5,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import gsap from 'gsap';
-import { THEMES } from '../data/themes.js';
+import { MASTER_THEME } from '../data/themes.js';
 
 /**
  * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Cinema Vignette + Impact Glow
@@ -289,9 +289,9 @@ function createSpiralRibbonGeometry({
 }
 
 export class AstralTreeScene {
-  constructor(canvas, initialThemeId = 'astral') {
+  constructor(canvas) {
     this.canvas = canvas;
-    this.theme = THEMES[initialThemeId] || THEMES.astral;
+    this.theme = MASTER_THEME;
     this.clock = new THREE.Clock();
     this.elapsed = 0;
 
@@ -318,7 +318,7 @@ export class AstralTreeScene {
     this._initPostProcessing();
     this._bindResize();
 
-    this.applyTheme(this.theme.id, false);
+    this.applyTheme(false);
     this._animate();
   }
 
@@ -1223,11 +1223,9 @@ export class AstralTreeScene {
   /**
    * Smoothly transitions the entire 3D celestial sanctuary between the 3 vivid themes.
    */
-  applyTheme(themeId, animate = true) {
-    const next = THEMES[themeId];
-    if (!next) return;
-    this.theme = next;
-    const t = next.three;
+  applyTheme(animate = true) {
+    this.theme = MASTER_THEME;
+    const t = this.theme.three;
     const dur = animate ? 0.85 : 0.01;
 
     const tweenColor = (targetColor, hex) => {
@@ -1428,16 +1426,17 @@ export class AstralTreeScene {
     this.burstLife = 1.0;
   }
 
-  playPersonWarpCutscene(tier = '5star', hooks = {}) {
+  playPersonWarpCutscene(tier = 'wealth', hooks = {}) {
     this.cancelCutscene();
     this.isCutscene = true;
     this.controls.enabled = false;
     this.controls.autoRotate = false;
 
     const palette = {
-      '4star': { tell: 0xc084fc, peak: 0xd8b4fe, aberr: 0.011 },
-      '5star': { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 },
-      prank: { tell: 0xffd566, peak: 0xff9b6a, aberr: 0.022 },
+      wisdom: { tell: 0x7ce4ff, peak: 0xdff7ff, aberr: 0.017 },
+      wealth: { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 },
+      romance: { tell: 0xff9ec7, peak: 0xffe0ef, aberr: 0.019 },
+      elation: { tell: 0xffa066, peak: 0xffd59e, aberr: 0.021 },
     }[tier] || { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 };
 
     const blue = new THREE.Color(0x67e8f9);
@@ -1577,15 +1576,16 @@ export class AstralTreeScene {
     );
   }
 
-  playCardBurstCutscene(tier = '5star', hooks = {}) {
+  playCardBurstCutscene(tier = 'wealth', hooks = {}) {
     this.cancelCutscene();
     this.isCutscene = true;
     this.controls.enabled = false;
 
     const palette = {
-      '4star': { color: 0xc084fc, aberr: 0.014, bloom: 1.45 },
-      '5star': { color: 0xffd766, aberr: 0.024, bloom: 1.75 },
-      prank: { color: 0xff8f5e, aberr: 0.026, bloom: 1.8 },
+      wisdom: { color: 0x7ce4ff, aberr: 0.018, bloom: 1.6 },
+      wealth: { color: 0xffd766, aberr: 0.022, bloom: 1.72 },
+      romance: { color: 0xff9ec7, aberr: 0.021, bloom: 1.68 },
+      elation: { color: 0xff9660, aberr: 0.024, bloom: 1.75 },
     }[tier] || { color: 0xffd766, aberr: 0.022, bloom: 1.7 };
 
     const c = new THREE.Color(palette.color);

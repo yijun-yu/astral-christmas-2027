@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="astral">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,22 +43,6 @@
     </div>
 
     <div class="hud-controls">
-      <!-- Live 3-Theme Switcher (Built specifically for aesthetic comparison) -->
-      <div class="theme-switcher" role="group" aria-label="视觉主题切换">
-        <button class="theme-btn active" data-theme-id="astral" title="星穹冰雪 · 星铁/雪山风">
-          <span class="swatch swatch-astral"></span>
-          <span>星穹冰雪</span>
-        </button>
-        <button class="theme-btn" data-theme-id="obsidian" title="琉璃黑金 · 塔罗高奢风">
-          <span class="swatch swatch-obsidian"></span>
-          <span>琉璃黑金</span>
-        </button>
-        <button class="theme-btn" data-theme-id="velvet" title="圣夜绯金 · 高定经典圣诞">
-          <span class="swatch swatch-velvet"></span>
-          <span>圣夜绯金</span>
-        </button>
-      </div>
-
       <button id="btn-toggle-labels" class="icon-pill-btn" title="在树上显示已点亮姓名 (N)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>
         <span>星名</span>
@@ -354,18 +338,19 @@
         </div>
 
         <div class="host-group">
-          <label class="host-label">Toy 演示体验模式（方便你立刻测试所有稀有度特效！）</label>
+          <label class="host-label">星谕领域预览模式（用于提前测试四种不同色彩的过场与卡面）</label>
           <div class="demo-mode-grid" id="demo-mode-grid">
-            <button class="demo-chip active" data-mode="natural">正常随机（推荐现场）</button>
-            <button class="demo-chip" data-mode="force-gold">下次必出 ★★★★★ 欧皇金</button>
-            <button class="demo-chip" data-mode="force-prank">下次必出 ★★★★★ 歪卡彩蛋</button>
-            <button class="demo-chip" data-mode="force-purple">下次必出 ★★★★ 紫色玄学</button>
+            <button class="demo-chip active" data-mode="natural">正常随机（推荐班会现场）</button>
+            <button class="demo-chip" data-mode="force-wisdom">预览 · 学业星谕（星蓝流金）</button>
+            <button class="demo-chip" data-mode="force-wealth">预览 · 财运星谕（炽烈熔金）</button>
+            <button class="demo-chip" data-mode="force-romance">预览 · 奇遇星谕（玫瑰极光）</button>
+            <button class="demo-chip" data-mode="force-elation">预览 · 欢愉反转（琥珀绯金）</button>
           </div>
-          <p class="host-help">选完后关闭导演台点击「单抽祈愿」，即可精准预览对应的色差变色与爆裂过场！</p>
+          <p class="host-help">现场推荐保持「正常随机」，每次召出的三张牌会自动涵盖三个不同领域，每个人都是满格高定星卡。</p>
         </div>
 
         <div class="host-group">
-          <label class="host-label">压轴与重置工具</label>
+          <label class="host-label">压轴收尾与重置（抽完 3～5 位同学后，可一键点亮全班 42 颗星饰收官！）</label>
           <div class="host-action-row">
             <button id="btn-finale-light-all" class="host-btn-gold">✦ 星海齐鸣 · 一键点亮全班</button>
             <button id="btn-reset-session" class="host-btn-danger">重置本场抽卡记录</button>

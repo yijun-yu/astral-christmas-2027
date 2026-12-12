@@ -1,4 +1,4 @@
-import { RARITY_META } from '../data/cards.js';
+import { DOMAIN_META } from '../data/cards.js';
 import { DEFAULT_ROSTER_TEXT, formatRosterToText } from '../data/roster.js';
 
 /**
@@ -114,7 +114,7 @@ export class HostPanelUI {
       .reverse()
       .map((item, revIdx) => {
         const origIdx = history.length - 1 - revIdx;
-        const meta = RARITY_META[item.card.rarity] || RARITY_META.gold;
+        const meta = DOMAIN_META[item.card.domain] || DOMAIN_META.wealth;
         return `
           <div class="gallery-item ${meta.cssClass}">
             <img class="gallery-thumb" src="${item.card.art}" alt="${item.card.title}" />

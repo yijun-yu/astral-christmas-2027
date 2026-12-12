@@ -1,4 +1,4 @@
-import { THEMES } from './data/themes.js';
+import { MASTER_THEME } from './data/themes.js';
 import {
   loadRoster,
   parseRosterText,
@@ -42,14 +42,12 @@ class AstralChristmasApp {
     this.iconAudioOff = document.getElementById('icon-audio-off');
     this.btnFullscreen = document.getElementById('btn-fullscreen');
     this.btnHostPanel = document.getElementById('btn-host-panel');
-    this.themeButtons = Array.from(document.querySelectorAll('.theme-btn'));
     this.starLabelsLayer = document.getElementById('star-labels-layer');
     this.toastBar = document.getElementById('toast-bar');
 
-    // Initialize Engines
-    const initialTheme = THEMES[this.session.themeId] ? this.session.themeId : 'astral';
+    // Initialize Engines with Unified Signature Master Theme (方案 A)
     this.audio = new AstralAudioEngine();
-    this.scene = new AstralTreeScene(this.canvas, initialTheme);
+    this.scene = new AstralTreeScene(this.canvas, MASTER_THEME.id);
     this.scene.rebuildStarNodes(this.roster, this.litIdSet);
 
     // Initialize Draw Stages UI
@@ -73,10 +71,11 @@ class AstralChristmasApp {
       onDemoModeChange: (mode) => {
         this.demoMode = mode;
         const labels = {
-          natural: '已切换为正常随机模式',
-          'force-gold': '演示模式：下次必出 ★★★★★ 欧皇金光',
-          'force-prank': '演示模式：下次必出 ★★★★★ 歪卡彩蛋',
-          'force-purple': '演示模式：下次必出 ★★★★ 日常玄学紫',
+          natural: '已切换为正常随机模式（推荐现场）',
+          'force-wisdom': '预览模式：下次必出「学业星谕」',
+          'force-wealth': '预览模式：下次必出「财运星谕」',
+          'force-romance': '预览模式：下次必出「奇遇星谕」',
+          'force-elation': '预览模式：下次必出「欢愉反转」',
         };
         this.showToast(labels[mode] || '演示模式已更新');
       },
@@ -110,7 +109,7 @@ class AstralChristmasApp {
       onDownloadHistoryItem: (item) => this.handleExportCard(item.member, item.card),
     });
 
-    this._applyTheme(initialTheme, false);
+    this.idleTagline.textContent = MASTER_THEME.tagline;
     this.classTitleDisplay.textContent = this.session.classTitle || '星穹圣树 · 班会祈愿台';
     this._updateCounts();
     this.hostUI.syncState({
@@ -127,13 +126,6 @@ class AstralChristmasApp {
   _bindControls() {
     this.btnWishPerson.addEventListener('click', () => this.startPersonWish());
     this.btnSkipCutscene.addEventListener('click', () => this.scene.skipCutscene());
-
-    this.themeButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.audio.playClick();
-        this._applyTheme(btn.dataset.themeId, true);
-      });
-    });
 
     this.btnToggleLabels.addEventListener('click', () => {
       this.audio.playClick();
@@ -227,17 +219,6 @@ class AstralChristmasApp {
     });
   }
 
-  _applyTheme(themeId, animate = true) {
-    const theme = THEMES[themeId];
-    if (!theme) return;
-    document.documentElement.setAttribute('data-theme', themeId);
-    this.idleTagline.textContent = theme.tagline;
-    this.themeButtons.forEach((b) => b.classList.toggle('active', b.dataset.themeId === themeId));
-    this.scene.applyTheme(themeId, animate);
-    this.session.themeId = themeId;
-    this._persist();
-  }
-
   _updateCounts() {
     this.litCountEl.textContent = String(this.litIdSet.size);
     this.totalCountEl.textContent = String(this.roster.length);
@@ -278,7 +259,7 @@ class AstralChristmasApp {
     this.audio.playClick();
     this.audio.playWarpLaunch();
 
-    const warpTier = '5star';
+    const warpTier = 'wealth';
 
     this.scene.playPersonWarpCutscene(warpTier, {
       onTell: (tier) => {

@@ -996,26 +996,26 @@ body {
   max-height: calc(100vh - 110px);
 }
 
-/* Rarity color tokens */
-.fortune-layout.rarity-gold {
+/* Equal-prestige Domain color tokens (zero low-rarity hierarchy) */
+.fortune-layout.domain-wisdom {
+  --rarity-accent: #8ce3ff;
+  --rarity-accent-2: #e6f8ff;
+  --rarity-glow: rgba(125, 211, 252, 0.52);
+}
+.fortune-layout.domain-wealth {
   --rarity-accent: #ffd770;
   --rarity-accent-2: #fff2c4;
-  --rarity-glow: rgba(255, 212, 102, 0.55);
+  --rarity-glow: rgba(255, 212, 102, 0.56);
 }
-.fortune-layout.rarity-prank {
-  --rarity-accent: #ff9c66;
-  --rarity-accent-2: #ffe0b5;
-  --rarity-glow: rgba(255, 134, 82, 0.55);
+.fortune-layout.domain-romance {
+  --rarity-accent: #ffa3cf;
+  --rarity-accent-2: #ffe8f3;
+  --rarity-glow: rgba(255, 163, 207, 0.52);
 }
-.fortune-layout.rarity-purple {
-  --rarity-accent: #c794ff;
-  --rarity-accent-2: #eedcff;
-  --rarity-glow: rgba(190, 130, 255, 0.5);
-}
-.fortune-layout.rarity-teacher {
-  --rarity-accent: #ff98cc;
-  --rarity-accent-2: #ffe8a6;
-  --rarity-glow: rgba(255, 168, 214, 0.62);
+.fortune-layout.domain-elation {
+  --rarity-accent: #ffa06b;
+  --rarity-accent-2: #ffe3c2;
+  --rarity-glow: rgba(255, 148, 92, 0.54);
 }
 
 /* Left: 3D Tilt Holographic Card */
@@ -1392,9 +1392,10 @@ body {
   font-size: 12px;
 }
 
-.missed-chip.rarity-purple { border-left-color: #c794ff; }
-.missed-chip.rarity-prank { border-left-color: #ff9c66; }
-.missed-chip.rarity-teacher { border-left-color: #ff98cc; }
+.missed-chip.domain-wisdom { border-left-color: #8ce3ff; }
+.missed-chip.domain-wealth { border-left-color: #ffd770; }
+.missed-chip.domain-romance { border-left-color: #ffa3cf; }
+.missed-chip.domain-elation { border-left-color: #ffa06b; }
 
 .missed-slot {
   font-size: 10px;

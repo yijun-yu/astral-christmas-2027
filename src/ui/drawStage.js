@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { RARITY_META } from '../data/cards.js';
+import { DOMAIN_META } from '../data/cards.js';
 
 /**
  * Orchestrates Stage 1 (Picked Classmate Hero Reveal),
@@ -146,14 +146,14 @@ export class DrawStageUI {
     });
   }
 
-  triggerScreenFlash(tier = '5star') {
+  triggerScreenFlash(tier = 'wealth') {
     const colors = {
-      '4star': 'radial-gradient(circle, #f3e8ff 0%, #c084fc 48%, rgba(15, 8, 30, 0) 85%)',
-      '5star': 'radial-gradient(circle, #ffffff 0%, #ffe699 45%, rgba(255, 195, 70, 0) 85%)',
-      prank: 'radial-gradient(circle, #ffffff 0%, #ffb470 48%, rgba(235, 92, 92, 0) 85%)',
-      teacher: 'radial-gradient(circle, #ffffff 0%, #ffd9a0 35%, #ff8cc6 62%, rgba(120, 220, 255, 0) 90%)',
+      wisdom: 'radial-gradient(circle, #ffffff 0%, #99e8ff 46%, rgba(56, 189, 248, 0) 86%)',
+      wealth: 'radial-gradient(circle, #ffffff 0%, #ffe699 45%, rgba(255, 195, 70, 0) 85%)',
+      romance: 'radial-gradient(circle, #ffffff 0%, #ffbddc 46%, rgba(244, 114, 182, 0) 86%)',
+      elation: 'radial-gradient(circle, #ffffff 0%, #ffb470 48%, rgba(235, 92, 92, 0) 85%)',
     };
-    this.flashOverlay.style.background = colors[tier] || colors['5star'];
+    this.flashOverlay.style.background = colors[tier] || colors.wealth;
     gsap.killTweensOf(this.flashOverlay);
     gsap.fromTo(
       this.flashOverlay,
@@ -295,7 +295,7 @@ export class DrawStageUI {
     this.currentChosenIndex = slotIdx;
 
     const chosenCard = this.currentTrio[slotIdx];
-    const meta = RARITY_META[chosenCard.rarity] || RARITY_META.gold;
+    const meta = DOMAIN_META[chosenCard.domain] || DOMAIN_META.wealth;
 
     this.audio.playClick();
     this.audio.playRarityTell(meta.warpTier);
@@ -344,7 +344,7 @@ export class DrawStageUI {
     this.triOverlay.classList.add('hidden');
     this.personOverlay.classList.add('hidden');
 
-    const meta = RARITY_META[card.rarity] || RARITY_META.gold;
+    const meta = DOMAIN_META[card.domain] || DOMAIN_META.wealth;
 
     // Apply rarity theme class cleanly
     this.fortuneLayout.className = `fortune-layout ${meta.cssClass}`;
@@ -405,7 +405,7 @@ export class DrawStageUI {
 
     this.missedPeekList.innerHTML = missedItems
       .map(({ c, idx }) => {
-        const m = RARITY_META[c.rarity] || RARITY_META.gold;
+        const m = DOMAIN_META[c.domain] || DOMAIN_META.wealth;
         return `
         <div class="missed-chip ${m.cssClass}">
           <span class="missed-slot">${numerals[idx]}</span>

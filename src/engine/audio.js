@@ -153,39 +153,33 @@ export class AstralAudioEngine {
     });
   }
 
-  /** Phase 2.5: The HoYoverse Rarity Tell chime! */
-  playRarityTell(tier = '5star') {
+  /** Phase 2.5: Celestial Domain Tell chime */
+  playRarityTell(tier = 'wealth') {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    if (tier === '4star') {
-      // Shimmering violet crystal triad
-      [587.33, 880, 1174.66].forEach((f, i) => {
-        this._tone(f, t + i * 0.04, 0.9, 'triangle', 0.1);
-      });
-      return;
-    }
-
-    // 5★ Gold / Prank / Teacher: unmistakable gleaming celestial bell swell!
-    const bellNotes = tier === 'teacher'
-      ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
-      : [523.25, 783.99, 1046.5, 1318.5, 1567.98];
+    const bellMap = {
+      wisdom: [587.33, 880, 1174.66, 1396.91, 1760],
+      wealth: [523.25, 783.99, 1046.5, 1318.5, 1567.98],
+      romance: [523.25, 659.25, 987.77, 1318.5, 1661.22],
+      elation: [587.33, 739.99, 880, 1174.66, 1479.98],
+    };
+    const bellNotes = bellMap[tier] || bellMap.wealth;
 
     bellNotes.forEach((f, i) => {
-      this._tone(f, t + i * 0.035, 1.15, 'sine', 0.11);
-      this._tone(f * 2, t + i * 0.035, 0.65, 'triangle', 0.04, 6);
+      this._tone(f, t + i * 0.035, 1.1, 'sine', 0.105);
+      this._tone(f * 2, t + i * 0.035, 0.6, 'triangle', 0.038, 6);
     });
-    this._noiseSweep(t, 0.85, 800, 5200, 0.09);
+    this._noiseSweep(t, 0.8, 800, 5000, 0.085);
   }
 
   /** Phase 3: Impact Supernova + Triumphant Orchestral Pad Chord */
-  playImpactReveal(tier = '5star') {
+  playImpactReveal(tier = 'wealth') {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    // Deep resonant bass boom
     const boom = ctx.createOscillator();
     const boomGain = ctx.createGain();
     boom.type = 'sine';
@@ -200,15 +194,14 @@ export class AstralAudioEngine {
 
     this._noiseSweep(t, 0.6, 2800, 320, 0.12);
 
-    // Glorious sustained resolution chord
     const chords = {
-      '4star': [261.63, 311.13, 392.0, 523.25, 783.99], // C minor / mystical violet
-      '5star': [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 1046.5], // Cmaj9 luminous gold
-      prank: [293.66, 369.99, 440.0, 554.37, 659.25, 880.0], // Dmaj9 bright dramatic twist
-      teacher: [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5], // Grand cathedral fanfare
+      wisdom: [293.66, 369.99, 440.0, 554.37, 659.25, 880.0], // Dmaj9 crystalline sapphire
+      wealth: [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 1046.5], // Cmaj9 luminous gold
+      romance: [329.63, 415.3, 493.88, 622.25, 739.99, 987.77], // Emaj9 warm aurora rose
+      elation: [293.66, 369.99, 440.0, 523.25, 659.25, 880.0], // D9 bright playful sparkle
     };
 
-    const chord = chords[tier] || chords['5star'];
+    const chord = chords[tier] || chords.wealth;
     chord.forEach((f, idx) => {
       this._tone(f, t + 0.02 + idx * 0.022, 2.4, 'sine', 0.085);
       this._tone(f, t + 0.04 + idx * 0.022, 1.9, 'triangle', 0.035, idx % 2 === 0 ? 5 : -5);

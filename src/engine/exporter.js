@@ -1,4 +1,4 @@
-import { RARITY_META } from '../data/cards.js';
+import { DOMAIN_META } from '../data/cards.js';
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
@@ -39,23 +39,27 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const meta = RARITY_META[card.rarity] || RARITY_META.gold;
+  const meta = DOMAIN_META[card.domain] || DOMAIN_META.wealth;
   const accent = meta.accentHex;
 
-  // 1) Deep luxury background gradient
+  // 1) Deep luxury background gradient matched to domain
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  if (card.rarity === 'purple') {
-    bg.addColorStop(0, '#0a0718');
-    bg.addColorStop(0.55, '#150d2b');
-    bg.addColorStop(1, '#090612');
-  } else if (card.rarity === 'prank') {
-    bg.addColorStop(0, '#140b0e');
-    bg.addColorStop(0.5, '#1e1214');
-    bg.addColorStop(1, '#0b080a');
+  if (card.domain === 'wisdom') {
+    bg.addColorStop(0, '#071229');
+    bg.addColorStop(0.55, '#102247');
+    bg.addColorStop(1, '#070f21');
+  } else if (card.domain === 'romance') {
+    bg.addColorStop(0, '#160b21');
+    bg.addColorStop(0.55, '#261436');
+    bg.addColorStop(1, '#100818');
+  } else if (card.domain === 'elation') {
+    bg.addColorStop(0, '#170d10');
+    bg.addColorStop(0.55, '#261418');
+    bg.addColorStop(1, '#10090c');
   } else {
-    bg.addColorStop(0, '#070b18');
-    bg.addColorStop(0.55, '#10182e');
-    bg.addColorStop(1, '#070a14');
+    bg.addColorStop(0, '#090e1f');
+    bg.addColorStop(0.55, '#141d38');
+    bg.addColorStop(1, '#080c1a');
   }
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
