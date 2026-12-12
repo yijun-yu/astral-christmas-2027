@@ -29,7 +29,6 @@ class AstralChristmasApp {
     // DOM references
     this.canvas = document.getElementById('webgl-canvas');
     this.idleStage = document.getElementById('idle-stage');
-    this.idleTagline = document.getElementById('idle-theme-tagline');
     this.topHud = document.getElementById('top-hud');
     this.classTitleDisplay = document.getElementById('class-title-display');
     this.litCountEl = document.getElementById('lit-count');
@@ -109,7 +108,6 @@ class AstralChristmasApp {
       onDownloadHistoryItem: (item) => this.handleExportCard(item.member, item.card),
     });
 
-    this.idleTagline.textContent = MASTER_THEME.tagline;
     this.classTitleDisplay.textContent = this.session.classTitle || '星穹圣树 · 班会祈愿台';
     this._updateCounts();
     this.hostUI.syncState({
