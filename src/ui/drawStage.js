@@ -117,14 +117,14 @@ function buildDualRingsHTML(rings = []) {
 
 function buildAlmanacStrip(card) {
   return `
-    <div class="ed-almanac-strip">
-      <div class="ed-almanac-line">
-        <span class="ed-ink-mark mark-do">宜</span>
-        <span>${card.doText}</span>
+    <div class="ed-almanac-hero">
+      <div class="ed-almanac-row row-do">
+        <span class="ed-seal seal-do">宜</span>
+        <span class="ed-almanac-text">${card.doText}</span>
       </div>
-      <div class="ed-almanac-line">
-        <span class="ed-ink-mark mark-dont">忌</span>
-        <span>${card.dontText}</span>
+      <div class="ed-almanac-row row-dont">
+        <span class="ed-seal seal-dont">忌</span>
+        <span class="ed-almanac-text">${card.dontText}</span>
       </div>
     </div>
   `;
@@ -607,6 +607,16 @@ export class DrawStageUI {
         stamp,
         { scale: 2.2, opacity: 0, rotation: -22 },
         { scale: 1, opacity: 1, rotation: -8, duration: 0.55, delay: 0.36, ease: 'expo.out' }
+      );
+    }
+
+    // Comedic punch-in stagger for the hero 宜 / 忌 lines!
+    const almanacRows = this.editorialBody.querySelectorAll('.ed-almanac-row');
+    if (almanacRows.length > 0) {
+      gsap.fromTo(
+        almanacRows,
+        { opacity: 0, x: 24 },
+        { opacity: 1, x: 0, duration: 0.55, stagger: 0.14, delay: 0.32, ease: 'power3.out' }
       );
     }
   }
