@@ -176,18 +176,13 @@ export class DrawStageUI {
     this.hideAll();
     this.currentMember = member;
 
-    const isSpecial = member.role !== 'student';
-    this.personOverlay.classList.toggle('is-special-role', isSpecial);
-    this.personRoleText.textContent = isSpecial ? `★ 特别星轨 · ${member.roleLabel} ★` : '2027 幸运星降临';
-    this.personStarsRow.textContent = isSpecial ? '★ ★ ★ ★ ★ ★' : '★ ★ ★ ★ ★';
+    this.personOverlay.classList.remove('is-special-role');
+    this.personRoleText.textContent = '2027 幸运星降临';
+    this.personStarsRow.textContent = '★ ★ ★ ★ ★';
     this.personNameHero.textContent = member.name;
-    this.personLitNotice.textContent = isSpecial
-      ? '师长星辉已点亮圣树冠冕 · 邀请老师/辅导员上台启封全班彩金祝福！'
-      : '专属水晶星饰已点亮，永久铭刻于班级星穹圣树之上';
-
-    this.btnSummonThree.querySelector('span:nth-child(2)').textContent = isSpecial
-      ? '邀请师长上台 · 召唤彩金星牌'
-      : '邀请 TA 上台 · 召唤三张命运星牌';
+    this.personLitNotice.textContent = '专属水晶星饰已点亮，永久铭刻于班级星穹圣树之上';
+    this.btnSummonThree.querySelector('span:nth-child(2)').textContent =
+      '邀请 TA 上台 · 召唤三张命运星牌';
 
     this.personOverlay.classList.remove('hidden');
 
@@ -219,11 +214,9 @@ export class DrawStageUI {
     this.currentChosenIndex = -1;
     this.triInteractive = false;
 
-    const isSpecial = member.role !== 'student';
     this.triStudentName.textContent = member.name;
-    this.triSubtitle.textContent = isSpecial
-      ? '师长专属彩金星牌已就绪 — 请轻触召星，为全班启封 2027 殿堂祝福！'
-      : '请由台上同学轻触召星 — 三枚命运星牌升空后，听全班参谋或凭直觉选出一张！';
+    this.triSubtitle.textContent =
+      '请由台上同学轻触召星 — 三枚命运星牌升空后，听全班参谋或凭直觉选出一张！';
 
     this.triRitualPrompt.classList.remove('hidden');
     this.triCardsArena.classList.add('hidden');
@@ -249,10 +242,8 @@ export class DrawStageUI {
     if (!this.triCardsArena.classList.contains('hidden')) return;
     this.audio.playDealThree();
 
-    const isSpecial = this.currentMember?.role !== 'student';
-    this.triSubtitle.textContent = isSpecial
-      ? '三枚彩金星匣已浮现 — 请老师/辅导员选择其中一枚启封全班祝福！'
-      : '台下的声音可以当参谋，最终决定权在你手里 — 点击 Ⅰ、Ⅱ 或 Ⅲ 启封命运！';
+    this.triSubtitle.textContent =
+      '台下的声音可以当参谋，最终决定权在你手里 — 点击 Ⅰ、Ⅱ 或 Ⅲ 启封命运！';
 
     gsap.to(this.triRitualPrompt, {
       opacity: 0,

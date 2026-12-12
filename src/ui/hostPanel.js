@@ -119,7 +119,7 @@ export class HostPanelUI {
           <div class="gallery-item ${meta.cssClass}">
             <img class="gallery-thumb" src="${item.card.art}" alt="${item.card.title}" />
             <div class="gallery-info">
-              <div class="gallery-name">${item.member.name} <span class="gallery-role">${item.member.roleLabel}</span></div>
+              <div class="gallery-name">${item.member.name}</div>
               <div class="gallery-card-title">《${item.card.title}》</div>
               <div class="gallery-meta">${meta.shortLabel} · ${item.card.pathCn}</div>
             </div>

@@ -34,16 +34,6 @@ export const RARITY_META = {
     accentHex: '#c89bff',
     glowHex: 'rgba(186, 130, 255, 0.52)',
   },
-  teacher: {
-    stars: 5,
-    starsText: '★ ★ ★ ★ ★',
-    label: '★ 师长限定 · 彩金全班大赦 ★',
-    shortLabel: '限定彩金',
-    cssClass: 'rarity-teacher',
-    warpTier: 'teacher',
-    accentHex: '#ff94c8',
-    glowHex: 'rgba(255, 194, 120, 0.68)',
-  },
 };
 
 export const STUDENT_CARDS = [
@@ -334,133 +324,6 @@ export const STUDENT_CARDS = [
   },
 ];
 
-export const TEACHER_CARDS = {
-  counselor: [
-    {
-      id: 'teacher-counselor-grand',
-      rarity: 'teacher',
-      pathCn: '群星加冕 · 辅导员限定',
-      pathEn: 'CROWN OF CONSTELLATIONS',
-      title: '伯利恒穹顶·全班大赦令',
-      hook: '“星雨倾城而下，守护全班 2027 岁岁平安、万事顺意”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 100 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '感谢辅导员过去一年无微不至的陪伴与守望！这一刻点亮的不是一颗星，而是整片属于我们班的夜空。愿辅导员 2027 工作顺心、少加班多欢笑，也愿全班同学不挂科、无烦恼、奔赴山海！',
-      doText: '全场起立或鼓掌，向辛苦的辅导员说一声圣诞快乐',
-      dontText: '以后在群里发重要通知时忘记回复“收到”',
-      special: '师长全班 Buff 已激活：2027 全员平安顺遂 · 逢考必过 · 彩金星雨降临！',
-    },
-    {
-      id: 'teacher-counselor-warm',
-      rarity: 'teacher',
-      pathCn: '温情守望 · 辅导员限定',
-      pathEn: 'AURORA GUARDIANSHIP',
-      title: '极光护航·青春领路人',
-      hook: '“万千繁星奔赴远方，身后总有一盏温暖不灭的灯”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 99 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '从繁杂琐碎的日常点滴到人生选择的十字路口，辅导员始终是全班最安心的后盾。祝辅导员 2027 眼里有光、步履轻盈，也祝我们班每一颗星都在新的一年闪闪发亮！',
-      doText: '和全班一起定格一张 2026 圣诞星穹大合照',
-      dontText: '把还没说出口的感谢一直藏在心里',
-      special: '师长全班 Buff 已激活：2027 全班好运 +100%，所有心愿悉数回响！',
-    },
-    {
-      id: 'teacher-counselor-joy',
-      rarity: 'teacher',
-      pathCn: '欢愉盛典 · 辅导员限定',
-      pathEn: 'FESTIVAL OF STARLIGHT',
-      title: '星海欢聚·无忧嘉年华',
-      hook: '“今夜不谈压力与焦虑，只愿此刻欢声响彻冬夜”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 98 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '特别星轨为辅导员点亮！2027 年愿所有表格一次过、所有学生省心又争气，班级荣誉满载而归，每一天都像今晚的星穹圣树一样绚烂耀眼！',
-      doText: '请辅导员现场送出一条给全班的 2027 独家祝福',
-      dontText: '今晚还没拍够照就散场',
-      special: '师长全班 Buff 已激活：全班期末复习效率 ×200%！',
-    },
-  ],
-  teacher: [
-    {
-      id: 'teacher-mentor-grand',
-      rarity: 'teacher',
-      pathCn: '智识穹顶 · 师长限定',
-      pathEn: 'ZENITH OF WISDOM',
-      title: '星海领航·满堂星辉',
-      hook: '“以灯传灯，心灯不灭；点亮圣树顶星，照见满班锦绣前程”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 100 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '向敬爱的老师致以最诚挚的圣诞祝福！感谢您这一年的悉心指点与倾囊相授。愿您 2027 桃李芬芳、科研教学双丰收、身体健康常欢愉；愿全班承您星火，在新的一年乘风破浪、未来可期！',
-      doText: '全场掌声献给敬爱的老师，聆听老师的 2027 寄语',
-      dontText: '忘记把课堂上的闪光点带进未来的广阔世界',
-      special: '师长全班 Buff 已激活：圣树顶星升华！全班 2027 智识满溢、理想皆成真！',
-    },
-    {
-      id: 'teacher-mentor-dawn',
-      rarity: 'teacher',
-      pathCn: '星辰启明 · 师长限定',
-      pathEn: 'MORNING STAR LEGACY',
-      title: '启明之冠·学海长明',
-      hook: '“春风化雨润无声，星光不负赶路人”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 100 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '圣树之巅因老师而辉映彩金光芒！祝老师 2027 岁岁康宁、诸事顺遂、所育英才皆成栋梁；全班同学也将带着这份星光祝福，大步迈向崭新的 2027！',
-      doText: '请老师点击保存这张全班专属的 2027 星辉纪念卡',
-      dontText: '错过今夜这份专属于我们班的温暖瞬间',
-      special: '师长全班 Buff 已激活：2027 全班逢考高分、竞赛硕果累累！',
-    },
-    {
-      id: 'teacher-mentor-eternal',
-      rarity: 'teacher',
-      pathCn: '群星共鸣 · 师长限定',
-      pathEn: 'ETERNAL SYMPHONY',
-      title: '穹顶圣颂·岁月如歌',
-      hook: '“山高水长有时尽，唯我师恩日月长”',
-      art: './art/art-teacher-blessing.jpg',
-      stats: [
-        { name: '全班欧气', value: 100 },
-        { name: '学业加护', value: 100 },
-        { name: '幸福指数', value: 100 },
-        { name: '星辉凝聚', value: 100 },
-      ],
-      oracle:
-        '彩金星雨洒满冬夜教室！愿老师在即将到来的 2027 年收获满满的喜悦与回响，工作之余多一份从容与惬意，也祝全班在老师的指引下光芒万丈！',
-      doText: '把最热烈的掌声与欢呼送给敬爱的老师',
-      dontText: '忘记新的一年继续发光发热',
-      special: '师长全班 Buff 已激活：全班 2027 鸿运当头、星途坦荡！',
-    },
-  ],
-};
-
 function pickRandom(arr, excludeIds = new Set()) {
   const pool = arr.filter((item) => !excludeIds.has(item.id));
   const target = pool.length > 0 ? pool : arr;
@@ -480,14 +343,7 @@ function shuffle(arr) {
  * Generates a curated trio of hidden fate cards for the 3-card selection stage (`I`, `II`, `III`).
  * Ensures dramatic contrast every single round so "Peek what you missed" is always fun!
  */
-export function rollThreeFateCards(member, demoMode = 'natural') {
-  if (member.role === 'counselor') {
-    return shuffle(TEACHER_CARDS.counselor);
-  }
-  if (member.role === 'teacher') {
-    return shuffle(TEACHER_CARDS.teacher);
-  }
-
+export function rollThreeFateCards(_member, demoMode = 'natural') {
   const golds = STUDENT_CARDS.filter((c) => c.rarity === 'gold');
   const pranks = STUDENT_CARDS.filter((c) => c.rarity === 'prank');
   const purples = STUDENT_CARDS.filter((c) => c.rarity === 'purple');

@@ -48,10 +48,6 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
     bg.addColorStop(0, '#0a0718');
     bg.addColorStop(0.55, '#150d2b');
     bg.addColorStop(1, '#090612');
-  } else if (card.rarity === 'teacher') {
-    bg.addColorStop(0, '#140b1d');
-    bg.addColorStop(0.5, '#1f1326');
-    bg.addColorStop(1, '#0c0916');
   } else if (card.rarity === 'prank') {
     bg.addColorStop(0, '#140b0e');
     bg.addColorStop(0.5, '#1e1214');

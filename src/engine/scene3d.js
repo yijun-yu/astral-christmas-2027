@@ -930,11 +930,7 @@ export class AstralTreeScene {
 
     // Update unlit/lit ornament colors
     this.starNodes.forEach((node) => {
-      const targetHex = node.lit
-        ? node.member.role !== 'student'
-          ? 0xff9ec7
-          : t.litNodeColor
-        : t.unlitNodeColor;
+      const targetHex = node.lit ? t.litNodeColor : t.unlitNodeColor;
       tweenColor(node.mesh.material.emissive, targetHex);
       tweenColor(node.halo.material.color, targetHex);
     });
@@ -962,36 +958,26 @@ export class AstralTreeScene {
 
     roster.forEach((member, idx) => {
       const u = total === 1 ? 0.5 : idx / (total - 1);
-      // Place teachers/counselors higher up near the crown!
-      const adjustedU =
-        member.role !== 'student'
-          ? 0.84 + (idx % 2) * 0.08
-          : 0.06 + u * 0.78;
+      const adjustedU = 0.06 + u * 0.84;
       const y = treeBottom + adjustedU * treeSpan;
       const radius = Math.pow(1.0 - adjustedU, 0.9) * maxRadius + 0.16;
       const theta = idx * goldenAngle;
 
       const pos = new THREE.Vector3(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
       const isLit = litIdSet.has(member.id);
-      const isSpecial = member.role !== 'student';
-
-      const colorHex = isLit
-        ? isSpecial
-          ? 0xff96c5
-          : this.theme.three.litNodeColor
-        : this.theme.three.unlitNodeColor;
+      const colorHex = isLit ? this.theme.three.litNodeColor : this.theme.three.unlitNodeColor;
 
       const mat = new THREE.MeshStandardMaterial({
         color: isLit ? 0xffffff : 0xa3b8d9,
         emissive: new THREE.Color(colorHex),
-        emissiveIntensity: isLit ? (isSpecial ? 3.2 : 2.3) : 0.35,
+        emissiveIntensity: isLit ? 2.3 : 0.35,
         roughness: 0.15,
         metalness: 0.7,
       });
 
       const mesh = new THREE.Mesh(crystalGeo, mat);
       mesh.position.copy(pos);
-      const baseScale = isLit ? (isSpecial ? 1.55 : 1.25) : 0.68;
+      const baseScale = isLit ? 1.25 : 0.68;
       mesh.scale.setScalar(baseScale);
       this.ornamentsGroup.add(mesh);
 
@@ -1005,7 +991,7 @@ export class AstralTreeScene {
       });
       const halo = new THREE.Sprite(haloMat);
       halo.position.copy(pos);
-      const haloScale = isLit ? (isSpecial ? 1.15 : 0.82) : 0.28;
+      const haloScale = isLit ? 0.82 : 0.28;
       halo.scale.set(haloScale, haloScale, 1);
       this.ornamentsGroup.add(halo);
 
@@ -1028,25 +1014,23 @@ export class AstralTreeScene {
     const node = this.starNodes.get(memberId);
     if (!node) return;
     node.lit = true;
-    const isSpecial = node.member.role !== 'student';
-    const litHex = isSpecial ? 0xff96c5 : this.theme.three.litNodeColor;
+    const litHex = this.theme.three.litNodeColor;
     const c = new THREE.Color(litHex);
 
     node.mesh.material.color.setHex(0xffffff);
     gsap.to(node.mesh.material.emissive, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.mesh.material, { emissiveIntensity: isSpecial ? 3.4 : 2.5, duration: 0.7 });
+    gsap.to(node.mesh.material, { emissiveIntensity: 2.5, duration: 0.7 });
     gsap.to(node.halo.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
     gsap.to(node.halo.material, { opacity: 0.94, duration: 0.7 });
 
-    const targetScale = isSpecial ? 1.6 : 1.3;
+    const targetScale = 1.3;
     node.baseScale = targetScale;
     gsap.fromTo(
       node.mesh.scale,
       { x: targetScale * 2.2, y: targetScale * 2.2, z: targetScale * 2.2 },
       { x: targetScale, y: targetScale, z: targetScale, duration: 1.0, ease: 'elastic.out(1, 0.5)' }
     );
-    const haloScale = isSpecial ? 1.3 : 0.92;
-    gsap.to(node.halo.scale, { x: haloScale, y: haloScale, duration: 0.9, ease: 'power2.out' });
+    gsap.to(node.halo.scale, { x: 0.92, y: 0.92, duration: 0.9, ease: 'power2.out' });
 
     if (withBurst) {
       this._triggerBurst(node.pos.clone().applyMatrix4(this.treeGroup.matrixWorld), litHex, 0.55);
@@ -1072,7 +1056,6 @@ export class AstralTreeScene {
       results.push({
         id: node.member.id,
         name: node.member.name,
-        role: node.member.role,
         x,
         y,
         depth: temp.z,

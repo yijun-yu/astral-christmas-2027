@@ -21,7 +21,7 @@ class AstralChristmasApp {
     this.roster = loadRoster();
     this.session = loadSessionState();
     this.litIdSet = new Set(this.session.litIds || []);
-    this.demoMode = 'natural'; // 'natural' | 'force-gold' | 'force-prank' | 'force-purple' | 'force-teacher'
+    this.demoMode = 'natural'; // 'natural' | 'force-gold' | 'force-prank' | 'force-purple'
     this.stage = 'idle'; // 'idle' | 'cutscene' | 'person-reveal' | 'tri-select' | 'fortune-reveal'
     this.showStarLabels = false;
     this.toastTimer = null;
@@ -75,9 +75,8 @@ class AstralChristmasApp {
         const labels = {
           natural: '已切换为正常随机模式',
           'force-gold': '演示模式：下次必出 ★★★★★ 欧皇金光',
-          'force-prank': '演示模式：下次必出 ★★★★★ 导员歪卡彩蛋',
+          'force-prank': '演示模式：下次必出 ★★★★★ 歪卡彩蛋',
           'force-purple': '演示模式：下次必出 ★★★★ 日常玄学紫',
-          'force-teacher': '演示模式：下次直接召唤 老师 / 辅导员彩金星轨',
         };
         this.showToast(labels[mode] || '演示模式已更新');
       },
@@ -252,25 +251,6 @@ class AstralChristmasApp {
   _pickNextMember() {
     const unlit = this.roster.filter((m) => !this.litIdSet.has(m.id));
     const pool = unlit.length > 0 ? unlit : this.roster;
-
-    // Demo override: pick a teacher or counselor immediately so user can test the prismatic cutscene!
-    if (this.demoMode === 'force-teacher') {
-      const specialsUnlit = pool.filter((m) => m.role !== 'student');
-      const specialsAll = this.roster.filter((m) => m.role !== 'student');
-      const targetPool = specialsUnlit.length > 0 ? specialsUnlit : specialsAll;
-      if (targetPool.length > 0) {
-        return targetPool[Math.floor(Math.random() * targetPool.length)];
-      }
-    }
-
-    // If demo override is forcing a student card rarity, avoid picking teacher on that test pull
-    if (this.demoMode.startsWith('force-') && this.demoMode !== 'force-teacher') {
-      const students = pool.filter((m) => m.role === 'student');
-      if (students.length > 0) {
-        return students[Math.floor(Math.random() * students.length)];
-      }
-    }
-
     return pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -298,7 +278,7 @@ class AstralChristmasApp {
     this.audio.playClick();
     this.audio.playWarpLaunch();
 
-    const warpTier = member.role !== 'student' ? 'teacher' : '5star';
+    const warpTier = '5star';
 
     this.scene.playPersonWarpCutscene(warpTier, {
       onTell: (tier) => {
@@ -403,7 +383,7 @@ class AstralChristmasApp {
       const html = projected
         .map(
           (p) =>
-            `<div class="star-tag ${p.role !== 'student' ? 'is-special' : ''}" style="transform: translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)">✦ ${p.name}</div>`
+            `<div class="star-tag" style="transform: translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)">✦ ${p.name}</div>`
         )
         .join('');
       this.starLabelsLayer.innerHTML = html;
