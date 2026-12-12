@@ -8,15 +8,15 @@ import gsap from 'gsap';
 import { MASTER_THEME } from '../data/themes.js';
 
 /**
- * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Subtle Cinema Vignette
+ * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Subtle Optical Vignette
  */
 const ChromaticVignetteShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uAberration: { value: 0.0005 },
+    uAberration: { value: 0.0004 },
     uRadialGlow: { value: 0.0 },
     uGlowColor: { value: new THREE.Color(0xffd770) },
-    uVignette: { value: 0.22 },
+    uVignette: { value: 0.2 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -54,7 +54,7 @@ const ChromaticVignetteShader = {
         col += uGlowColor * exp(-dist * 2.4) * uRadialGlow;
       }
 
-      float vig = smoothstep(0.96, 0.28, dist);
+      float vig = smoothstep(0.98, 0.3, dist);
       col *= mix(1.0 - uVignette, 1.0, vig);
 
       gl_FragColor = vec4(col, 1.0);
@@ -62,8 +62,13 @@ const ChromaticVignetteShader = {
   `,
 };
 
-function createStarFlareTexture() {
-  const size = 192;
+/**
+ * Authentic NASA James Webb Space Telescope (JWST) 6+2 Point Diffraction Spike Texture.
+ * Reproduces the exact optical diffraction signature of Webb's hexagonal primary mirrors (60-deg spikes)
+ * plus the 2 subtle horizontal secondary mirror strut spikes.
+ */
+function createJWSTSpikeTexture() {
+  const size = 512;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
@@ -71,50 +76,123 @@ function createStarFlareTexture() {
   const cx = size / 2;
   const cy = size / 2;
 
-  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.42);
-  grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
-  grad.addColorStop(0.16, 'rgba(255, 236, 185, 0.65)');
-  grad.addColorStop(0.42, 'rgba(255, 210, 128, 0.12)');
-  grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = grad;
+  ctx.clearRect(0, 0, size, size);
+
+  // Soft warm-white Airy optical halo
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.24);
+  halo.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+  halo.addColorStop(0.1, 'rgba(255, 248, 224, 0.92)');
+  halo.addColorStop(0.28, 'rgba(255, 224, 165, 0.34)');
+  halo.addColorStop(0.62, 'rgba(150, 200, 255, 0.07)');
+  halo.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
   ctx.fillRect(0, 0, size, size);
 
-  ctx.save();
-  ctx.translate(cx, cy);
-  const drawSpike = (length, thickness, alpha) => {
-    const g = ctx.createLinearGradient(-length, 0, length, 0);
-    g.addColorStop(0, 'rgba(255, 240, 200, 0)');
-    g.addColorStop(0.5, `rgba(255, 250, 232, ${alpha})`);
-    g.addColorStop(1, 'rgba(255, 240, 200, 0)');
-    ctx.fillStyle = g;
+  const drawRay = (angleDeg, length, thickness, alpha, tintHex = '255, 244, 212') => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate((angleDeg * Math.PI) / 180);
+
+    // Subtle colored optical outer fringe
+    const outerG = ctx.createLinearGradient(-length, 0, length, 0);
+    outerG.addColorStop(0.0, `rgba(${tintHex}, 0)`);
+    outerG.addColorStop(0.32, `rgba(${tintHex}, ${alpha * 0.24})`);
+    outerG.addColorStop(0.5, `rgba(255, 255, 255, ${alpha})`);
+    outerG.addColorStop(0.68, `rgba(${tintHex}, ${alpha * 0.24})`);
+    outerG.addColorStop(1.0, `rgba(${tintHex}, 0)`);
+    ctx.fillStyle = outerG;
     ctx.beginPath();
     ctx.ellipse(0, 0, length, thickness, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Razor-sharp inner white optical needle
+    const coreG = ctx.createLinearGradient(-length * 0.85, 0, length * 0.85, 0);
+    coreG.addColorStop(0.0, 'rgba(255,255,255,0)');
+    coreG.addColorStop(0.5, `rgba(255,255,255,${Math.min(1, alpha * 1.15)})`);
+    coreG.addColorStop(1.0, 'rgba(255,255,255,0)');
+    ctx.fillStyle = coreG;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, length * 0.85, thickness * 0.38, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   };
-  drawSpike(size * 0.47, 1.8, 0.88);
-  ctx.rotate(Math.PI / 2);
-  drawSpike(size * 0.47, 1.8, 0.88);
-  ctx.rotate(Math.PI / 4);
-  drawSpike(size * 0.22, 1.1, 0.4);
-  ctx.rotate(Math.PI / 2);
-  drawSpike(size * 0.22, 1.1, 0.4);
-  ctx.restore();
+
+  // 6 Primary Hexagonal Mirror Spikes (90°, 30°, 150° axes)
+  drawRay(90, size * 0.49, 2.3, 0.96, '255, 232, 185');
+  drawRay(30, size * 0.45, 2.0, 0.88, '185, 222, 255');
+  drawRay(150, size * 0.45, 2.0, 0.88, '255, 226, 178');
+
+  // 2 Delicate Horizontal Secondary Strut Spikes (0° axis — unmistakable JWST signature!)
+  drawRay(0, size * 0.26, 1.2, 0.48, '185, 224, 255');
+
+  // Tight incandescent stellar core dot
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 16);
+  core.addColorStop(0, 'rgba(255,255,255,1)');
+  core.addColorStop(0.55, 'rgba(255,252,240,0.92)');
+  core.addColorStop(1, 'rgba(255,240,200,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 16, 0, Math.PI * 2);
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   return tex;
 }
 
-function createGlowTexture() {
+/**
+ * Procedural Asymmetrical Fractal Interstellar Dust / Nebula Gas Puff Texture.
+ * Avoids uniform round blobs so overlapping clouds form authentic wispy Hubble/JWST nebula dust!
+ */
+function createNebulaCloudTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  // Deterministic pseudo-random wisp cluster for organic interstellar cloud filaments
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < 24; i++) {
+    const a = rand() * Math.PI * 2;
+    const dist = Math.pow(rand(), 0.75) * size * 0.24;
+    const x = size * 0.5 + Math.cos(a) * dist;
+    const y = size * 0.5 + Math.sin(a) * dist;
+    const r = size * (0.14 + rand() * 0.24);
+    const alpha = 0.055 + rand() * 0.08;
+
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+    g.addColorStop(0.45, `rgba(255, 255, 255, ${alpha * 0.42})`);
+    g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createSoftGlowTexture() {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d');
   const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0.0, 'rgba(255,255,255,0.95)');
-  grad.addColorStop(0.28, 'rgba(255,232,170,0.45)');
-  grad.addColorStop(0.6, 'rgba(255,215,140,0.08)');
+  grad.addColorStop(0.0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.24, 'rgba(255,236,190,0.52)');
+  grad.addColorStop(0.58, 'rgba(180,210,255,0.1)');
   grad.addColorStop(1.0, 'rgba(0,0,0,0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -123,142 +201,38 @@ function createGlowTexture() {
   return tex;
 }
 
-function createAstrolabeDiscTexture() {
-  const size = 768;
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d');
-  const cx = size / 2;
-  const cy = size / 2;
-  const sc = size / 1024;
-
-  ctx.clearRect(0, 0, size, size);
-
-  const wash = ctx.createRadialGradient(cx, cy, 8, cx, cy, 460 * sc);
-  wash.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
-  wash.addColorStop(0.4, 'rgba(255, 255, 255, 0.06)');
-  wash.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = wash;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 460 * sc, 0, Math.PI * 2);
-  ctx.fill();
-
-  const strokeCircle = (r, width, alpha, dash = []) => {
-    ctx.save();
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-    ctx.lineWidth = width * sc;
-    ctx.setLineDash(dash.map((d) => d * sc));
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * sc, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  strokeCircle(468, 2.8, 0.72);
-  strokeCircle(454, 1.3, 0.36);
-  strokeCircle(412, 2.0, 0.58, [12, 10]);
-  strokeCircle(358, 2.4, 0.65);
-  strokeCircle(256, 1.8, 0.5);
-  strokeCircle(176, 1.6, 0.44, [6, 8]);
-  strokeCircle(104, 2.0, 0.65);
-
-  ctx.save();
-  ctx.translate(cx, cy);
-  for (let rot = 0; rot < 2; rot++) {
-    ctx.save();
-    ctx.rotate((rot * Math.PI) / 4);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-    ctx.lineWidth = 1.4 * sc;
-    const s = (358 / Math.SQRT2) * sc;
-    ctx.strokeRect(-s, -s, s * 2, s * 2);
-    ctx.restore();
-  }
-
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    const isMajor = i % 4 === 0;
-    const isHalf = i % 2 === 0;
-    ctx.save();
-    ctx.rotate(a);
-
-    ctx.strokeStyle = `rgba(255, 255, 255, ${isMajor ? 0.78 : isHalf ? 0.4 : 0.22})`;
-    ctx.lineWidth = (isMajor ? 2.2 : 1.1) * sc;
-    ctx.beginPath();
-    ctx.moveTo((isMajor ? 412 : 430) * sc, 0);
-    ctx.lineTo(454 * sc, 0);
-    ctx.stroke();
-
-    if (isMajor) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 1.1 * sc;
-      ctx.beginPath();
-      ctx.moveTo(104 * sc, 0);
-      ctx.lineTo(358 * sc, 0);
-      ctx.stroke();
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
-      ctx.beginPath();
-      ctx.moveTo((468 - 9) * sc, 0);
-      ctx.lineTo(468 * sc, -5.5 * sc);
-      ctx.lineTo((468 + 9) * sc, 0);
-      ctx.lineTo(468 * sc, 5.5 * sc);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
+/**
+ * Gaussian random helper (Box-Muller) for authentic astrophysical star-arm clustering
+ */
+function gaussianRand() {
+  let u = 0;
+  let v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
-function createSpiralRibbonGeometry({
-  turns = 4.5,
-  phaseOffset = 0,
-  bottomY = -3.4,
-  topY = 4.25,
-  bottomRadius = 3.55,
-  topRadius = 0.28,
-  bottomWidth = 0.17,
-  topWidth = 0.045,
-  segments = 132,
-}) {
-  const positions = [];
-  const uvs = [];
-  const indices = [];
-
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const angle = t * Math.PI * 2 * turns + phaseOffset;
-    const y = bottomY + t * (topY - bottomY);
-    const radius = THREE.MathUtils.lerp(bottomRadius, topRadius, Math.pow(t, 0.88));
-    const halfW = THREE.MathUtils.lerp(bottomWidth, topWidth, t) * 0.5;
-
-    const cx = Math.cos(angle) * radius;
-    const cz = Math.sin(angle) * radius;
-
-    const nx = Math.cos(angle) * 0.28;
-    const nz = Math.sin(angle) * 0.28;
-
-    positions.push(cx - nx * halfW, y - halfW, cz - nz * halfW);
-    positions.push(cx + nx * halfW, y + halfW, cz + nz * halfW);
-    uvs.push(t, 0, t, 1);
-
-    if (i < segments) {
-      const a = i * 2;
-      indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
+/**
+ * Realistic Planckian blackbody star color selector (O/B blue-white, A/F diamond, G cream, K gold, M amber-rose)
+ */
+function pickAstrophysicalStarColor(warmBias = 0.0, allowHAlpha = true) {
+  const r = Math.random();
+  // Warm golden galactic core / Carina dust stars
+  if (r < 0.24 + warmBias * 0.45) {
+    const t = Math.random();
+    if (t < 0.45) return new THREE.Color(0xfff1d6); // G-type solar cream
+    if (t < 0.8) return new THREE.Color(0xffd28f); // K-type warm champagne gold
+    return new THREE.Color(0xf5a96b); // M-type deep amber copper
   }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  return geo;
+  // Occasional H-II star-forming nebula rose-pink knots (signature Hubble/JWST M51 & Carina touch)
+  if (allowHAlpha && r < 0.31 + warmBias * 0.25) {
+    return new THREE.Color(0xe67da0);
+  }
+  // Young hot O/B sapphire & diamond-white spiral arm stars
+  const t = Math.random();
+  if (t < 0.42) return new THREE.Color(0xf4f8ff); // A/F diamond white
+  if (t < 0.78) return new THREE.Color(0xa6ceff); // B-type icy blue-white
+  return new THREE.Color(0x74b0ff); // O-type deep sapphire giant
 }
 
 export class AstralTreeScene {
@@ -273,18 +247,14 @@ export class AstralTreeScene {
     this.cutsceneSkipCallback = null;
 
     this.starNodes = new Map();
-    this.haloTiers = [];
     this.burstLife = 0;
 
     this._initRenderer();
     this._initScene();
-    this._initSkyAndAurora();
-    this._initHaloSculptureTree();
-    this._initSilkRibbons();
-    this._initStardustVeil();
-    this._initAstrolabeSanctuary();
-    this._initSummitCrown();
-    this._initSnowAndStarfield();
+    this._initRealMilkyWaySkybox();
+    this._initNebulaDustClouds();
+    this._initGalacticStars();
+    this._initJWSTSummitStar();
     this._initCutsceneRig();
     this._initPostProcessing();
     this._bindResize();
@@ -299,405 +269,194 @@ export class AstralTreeScene {
       powerPreference: 'high-performance',
       alpha: false,
     });
-    // Cap pixel ratio at 1.25 so classroom & Retina laptops run effortlessly at silky 60fps!
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.toneMappingExposure = 1.08;
   }
 
   _initScene() {
-    const t = this.theme.three;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(t.bgTop);
-    this.scene.fog = new THREE.FogExp2(t.fogColor, t.fogDensity);
+    this.scene.background = new THREE.Color(this.theme.three.bgColor);
 
-    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
-    this.defaultCamPos = new THREE.Vector3(0, 1.4, 15.6);
-    this.defaultTarget = new THREE.Vector3(0, 0.05, 0);
+    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
+    this.defaultCamPos = new THREE.Vector3(0, 1.65, 15.8);
+    this.defaultTarget = new THREE.Vector3(0, 0.1, 0);
     this.camera.position.copy(this.defaultCamPos);
 
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.target.copy(this.defaultTarget);
     this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.06;
+    this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
-    this.controls.minDistance = 7.4;
-    this.controls.maxDistance = 21.5;
-    this.controls.minPolarAngle = Math.PI * 0.2;
-    this.controls.maxPolarAngle = Math.PI * 0.58;
+    this.controls.minDistance = 7.0;
+    this.controls.maxDistance = 23.0;
+    this.controls.minPolarAngle = Math.PI * 0.18;
+    this.controls.maxPolarAngle = Math.PI * 0.62;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.36;
+    this.controls.autoRotateSpeed = 0.32;
 
-    this.treeGroup = new THREE.Group();
-    this.scene.add(this.treeGroup);
+    this.galaxyGroup = new THREE.Group();
+    this.scene.add(this.galaxyGroup);
 
     this.ornamentsGroup = new THREE.Group();
-    this.treeGroup.add(this.ornamentsGroup);
+    this.galaxyGroup.add(this.ornamentsGroup);
 
-    this.ambientLight = new THREE.AmbientLight(0xdcebff, 0.72);
-    this.scene.add(this.ambientLight);
-
-    this.keyLight = new THREE.PointLight(0xffe099, 2.4, 28);
-    this.keyLight.position.set(0, 5.2, 5.5);
-    this.scene.add(this.keyLight);
-
-    this.glowTex = createGlowTexture();
-    this.starFlareTex = createStarFlareTexture();
-    this.astrolabeTex = createAstrolabeDiscTexture();
+    this.jwstSpikeTex = createJWSTSpikeTexture();
+    this.nebulaCloudTex = createNebulaCloudTexture();
+    this.glowTex = createSoftGlowTexture();
   }
 
-  _initSkyAndAurora() {
-    const t = this.theme.three;
+  /**
+   * Authentic 360° Full-Sky Real ESO Milky Way Astrophotography Panorama Skybox!
+   * Orbits seamlessly in 3D when the user drags the camera — ZERO seams, ZERO fake gradients!
+   */
+  _initRealMilkyWaySkybox() {
+    const loader = new THREE.TextureLoader();
+    const skyTex = loader.load('./art/eso-milkyway.jpg');
+    skyTex.colorSpace = THREE.SRGBColorSpace;
+    skyTex.minFilter = THREE.LinearMipmapLinearFilter;
+    skyTex.magFilter = THREE.LinearFilter;
+    skyTex.anisotropy = 4;
 
-    // 3-stop luminous HoYoverse sky dome with atmospheric backlight baked right in (ZERO extra overdraw!)
-    const skyGeo = new THREE.SphereGeometry(90, 24, 18);
+    const skyGeo = new THREE.SphereGeometry(115, 48, 32);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uTopColor: { value: new THREE.Color(t.bgTop) },
-        uMidColor: { value: new THREE.Color(t.bgMid) },
-        uHorizonColor: { value: new THREE.Color(t.bgHorizon) },
-        uAuraColor: { value: new THREE.Color(t.bgCenterAura) },
+        uMap: { value: skyTex },
       },
       vertexShader: /* glsl */ `
-        varying vec3 vDir;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vDir = normalize(wp.xyz);
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uTopColor;
-        uniform vec3 uMidColor;
-        uniform vec3 uHorizonColor;
-        uniform vec3 uAuraColor;
-        varying vec3 vDir;
-        void main() {
-          float h = vDir.y;
-          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(-0.22, 0.16, h));
-          col = mix(col, uTopColor, smoothstep(0.14, 0.65, h));
-
-          // Soft atmospheric backlight glow centered gently behind the sculpture
-          float centerBand = exp(-pow(h - 0.04, 2.0) * 9.0);
-          col += uAuraColor * centerBand * 0.22;
-
-          gl_FragColor = vec4(col, 1.0);
-        }
-      `,
-    });
-    this.scene.add(new THREE.Mesh(skyGeo, skyMat));
-
-    // Lightweight sweeping Aurora Veil (24x8 mesh instead of 64x16 — silky & fast!)
-    const auroraGeo = new THREE.PlaneGeometry(52, 18, 24, 6);
-    const pos = auroraGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      pos.setZ(i, Math.cos(x * 0.05) * -6.5 - 15.0);
-    }
-
-    this.auroraUniforms = {
-      uTime: { value: 0 },
-      uColorA: { value: new THREE.Color(t.auroraA) },
-      uColorB: { value: new THREE.Color(t.auroraB) },
-      uColorC: { value: new THREE.Color(t.auroraC) },
-    };
-
-    const auroraMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      uniforms: this.auroraUniforms,
-      vertexShader: /* glsl */ `
-        uniform float uTime;
         varying vec2 vUv;
         void main() {
           vUv = uv;
-          vec3 p = position;
-          p.z += sin(p.x * 0.14 + uTime * 0.4) * 1.2;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform float uTime;
-        uniform vec3 uColorA;
-        uniform vec3 uColorB;
-        uniform vec3 uColorC;
+        uniform sampler2D uMap;
         varying vec2 vUv;
         void main() {
-          float w1 = sin(vUv.x * 8.0 + uTime * 0.45) * 0.5 + 0.5;
-          float w2 = sin(vUv.x * 13.0 - uTime * 0.35 + vUv.y * 2.0) * 0.5 + 0.5;
-          float curtains = pow(w1 * 0.6 + w2 * 0.4, 1.8);
-          float vFade = smoothstep(0.0, 0.3, vUv.y) * smoothstep(1.0, 0.15, vUv.y);
-          float hFade = smoothstep(0.0, 0.2, vUv.x) * smoothstep(1.0, 0.8, vUv.x);
-          vec3 col = mix(uColorA, uColorB, smoothstep(0.15, 0.65, vUv.y + w1 * 0.2));
-          col = mix(col, uColorC, smoothstep(0.55, 0.92, w2) * 0.45);
-          gl_FragColor = vec4(col, curtains * vFade * hFade * 0.36);
+          vec3 tex = texture2D(uMap, vUv).rgb;
+          // Preserve true ESO observatory contrast while lifting dark cosmic depth slightly for projectors
+          vec3 lifted = pow(tex, vec3(0.92)) * 1.18 + vec3(0.008, 0.014, 0.032);
+          // Subtle deep-space astrophotography sapphire-gold color balance
+          lifted *= vec3(0.96, 0.99, 1.08);
+          gl_FragColor = vec4(lifted, 1.0);
         }
       `,
     });
 
-    const auroraMesh = new THREE.Mesh(auroraGeo, auroraMat);
-    auroraMesh.position.set(0, 6.0, -5.0);
-    this.scene.add(auroraMesh);
+    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
+    // Tilt the real Milky Way galactic plane diagonally at ~26° across the sky
+    this.skyDome.rotation.z = 0.45;
+    this.skyDome.rotation.y = 2.65;
+    this.scene.add(this.skyDome);
   }
 
   /**
-   * 9-Tier Sculpted Metallic-Gold & Starlight-Cyan Halovian Halo Tree.
-   * Uses restrained NormalBlending Fresnel metallic glow (ZERO fluorescent white blowout!)
-   * and a single InstancedMesh for all diamond star-notches (minimal draw calls -> silky 60fps!).
+   * 390 Multi-Scale Volumetric Nebula Gas & Carina/M51 Cosmic Dust Clouds (1 single GPU draw call!).
+   * Creates authentic luminous translucent gas clouds swirling inside the galaxy disk and rising tree spiral arms.
    */
-  _initHaloSculptureTree() {
-    const t = this.theme.three;
-    this.haloSculptureGroup = new THREE.Group();
-    this.treeGroup.add(this.haloSculptureGroup);
+  _initNebulaDustClouds() {
+    const diskClouds = 140;
+    const treeClouds = 260;
+    const total = diskClouds + treeClouds;
 
-    this.haloSharedUniforms = {
-      uTime: { value: 0 },
-      uPrimary: { value: new THREE.Color(t.haloPrimary) },
-      uSecondary: { value: new THREE.Color(t.haloSecondary) },
-      uAccent: { value: new THREE.Color(t.haloAccent) },
-      uEnergy: { value: 1.0 },
-    };
+    const positions = new Float32Array(total * 3);
+    const colors = new Float32Array(total * 3);
+    const sizes = new Float32Array(total);
+    const alphas = new Float32Array(total);
+    const speeds = new Float32Array(total);
+    const phases = new Float32Array(total);
 
-    const tierCount = 9;
-    const diamondGeo = new THREE.OctahedronGeometry(0.062, 0);
-    diamondGeo.scale(0.58, 1.55, 0.58);
-    const diamondMat = new THREE.MeshBasicMaterial({
-      color: t.haloAccent,
-      transparent: true,
-      opacity: 0.88,
-    });
+    const colGoldDust = new THREE.Color(0xc98a4b); // JWST Carina warm ochre-gold dust
+    const colAmberCore = new THREE.Color(0xe6b46e); // Galactic bulge warm cream-gold
+    const colO3Blue = new THREE.Color(0x2d74c4); // Ionized O-III cosmic sapphire gas
+    const colDeepCyan = new THREE.Color(0x3a9ad9); // Luminous nebula blue
+    const colHAlpha = new THREE.Color(0xb84a70); // H-alpha dusty rose star-forming nursery
 
-    const dummy = new THREE.Object3D();
+    let idx = 0;
 
-    for (let i = 0; i < tierCount; i++) {
-      const frac = i / (tierCount - 1);
-      const y = -3.15 + frac * 6.85;
-      const radius = THREE.MathUtils.lerp(3.45, 0.56, Math.pow(frac, 0.86));
-      const tubeR = THREE.MathUtils.lerp(0.028, 0.017, frac);
+    // 1) Base Whirlpool Galaxy Disk Dust Clouds
+    for (let i = 0; i < diskClouds; i++) {
+      const arm = i % 4;
+      const rNorm = Math.pow(Math.random(), 0.72);
+      const r = 0.25 + rNorm * 5.8;
+      const spiralAngle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * 3.15 + gaussianRand() * 0.28;
+      const y = -3.45 + gaussianRand() * (0.28 * (1.0 - rNorm * 0.55));
 
-      const tierGroup = new THREE.Group();
-      tierGroup.position.y = y;
+      positions[idx * 3] = Math.cos(spiralAngle) * r;
+      positions[idx * 3 + 1] = y;
+      positions[idx * 3 + 2] = Math.sin(spiralAngle) * r;
 
-      const tiltMag = 0.055 + (i % 2 === 0 ? 0.025 : -0.02);
-      tierGroup.rotation.x = Math.sin(i * 1.7) * tiltMag;
-      tierGroup.rotation.z = Math.cos(i * 1.3) * tiltMag;
-
-      // 1) Primary Sculpted Metallic-Fresnel Halo Ring (NormalBlending -> keeps rich gold & sapphire saturation!)
-      const primaryGeo = new THREE.TorusGeometry(radius, tubeR, 10, 72);
-      const primaryMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: true,
-        uniforms: {
-          uTime: this.haloSharedUniforms.uTime,
-          uPrimary: this.haloSharedUniforms.uPrimary,
-          uSecondary: this.haloSharedUniforms.uSecondary,
-          uAccent: this.haloSharedUniforms.uAccent,
-          uEnergy: this.haloSharedUniforms.uEnergy,
-          uIsGold: { value: i % 2 === 0 ? 1.0 : 0.0 },
-          uPhase: { value: i * 1.15 },
-        },
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            vUv = uv;
-            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(-mvPos.xyz);
-            gl_Position = projectionMatrix * mvPos;
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uTime;
-          uniform vec3 uPrimary;
-          uniform vec3 uSecondary;
-          uniform vec3 uAccent;
-          uniform float uEnergy;
-          uniform float uIsGold;
-          uniform float uPhase;
-          varying vec2 vUv;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-
-          void main() {
-            float fresnel = pow(1.0 - abs(dot(vNormal, vViewDir)), 1.9);
-
-            // Subtle traveling shimmer glint around each metallic halo
-            float wave = sin(vUv.x * 12.56637 - uTime * 1.65 + uPhase) * 0.5 + 0.5;
-            float glint = pow(wave, 4.0);
-
-            // Alternate champagne gold rings & crystalline sapphire-cyan rings for crisp visual layering
-            vec3 ringCol = mix(uSecondary, uPrimary, uIsGold);
-            vec3 shaded = ringCol * (0.58 + fresnel * 0.36);
-            vec3 col = mix(shaded, uAccent, glint * 0.52 + fresnel * 0.18);
-
-            // Keep luminance firmly below whiteout except tiny glint peaks & cutscene boost
-            col *= (0.78 + glint * 0.38) * uEnergy;
-            gl_FragColor = vec4(col, 0.88);
-          }
-        `,
-      });
-      const primaryMesh = new THREE.Mesh(primaryGeo, primaryMat);
-      primaryMesh.rotation.x = Math.PI / 2;
-      tierGroup.add(primaryMesh);
-
-      // 2) Delicate Outer Hairline Filigree Halo
-      const filigreeGeo = new THREE.TorusGeometry(radius + 0.15, 0.007, 6, 64);
-      const filigreeMat = new THREE.MeshBasicMaterial({
-        color: i % 2 === 0 ? t.haloSecondary : t.haloPrimary,
-        transparent: true,
-        opacity: 0.36,
-        depthWrite: false,
-      });
-      const filigreeMesh = new THREE.Mesh(filigreeGeo, filigreeMat);
-      filigreeMesh.rotation.x = Math.PI / 2;
-      filigreeMesh.position.y = -0.055;
-      tierGroup.add(filigreeMesh);
-
-      // 3) All Diamond Star-Notches for this ring batched into ONE single InstancedMesh!
-      const notchCount = Math.max(6, Math.round(12 - frac * 6));
-      const instancedNotches = new THREE.InstancedMesh(diamondGeo, diamondMat, notchCount);
-      const notchScale = THREE.MathUtils.lerp(0.95, 0.65, frac);
-      for (let n = 0; n < notchCount; n++) {
-        const a = (n / notchCount) * Math.PI * 2;
-        dummy.position.set(Math.cos(a) * radius, 0, Math.sin(a) * radius);
-        dummy.scale.setScalar(notchScale);
-        dummy.updateMatrix();
-        instancedNotches.setMatrixAt(n, dummy.matrix);
+      const c = new THREE.Color();
+      if (rNorm < 0.28) {
+        c.copy(colAmberCore).lerp(colGoldDust, Math.random() * 0.5);
+      } else {
+        const pick = Math.random();
+        if (pick < 0.45) c.copy(colO3Blue).lerp(colDeepCyan, Math.random());
+        else if (pick < 0.78) c.copy(colGoldDust);
+        else c.copy(colHAlpha);
       }
-      instancedNotches.instanceMatrix.needsUpdate = true;
-      tierGroup.add(instancedNotches);
+      colors[idx * 3] = c.r;
+      colors[idx * 3 + 1] = c.g;
+      colors[idx * 3 + 2] = c.b;
 
-      this.haloSculptureGroup.add(tierGroup);
-      this.haloTiers.push({
-        group: tierGroup,
-        speed: (i % 2 === 0 ? 1 : -1) * (0.12 + frac * 0.18),
-        baseY: y,
-        phase: i * 0.7,
-      });
+      sizes[idx] = (1.5 + Math.random() * 2.1) * (1.15 - rNorm * 0.35);
+      alphas[idx] = rNorm < 0.22 ? 0.11 : 0.055 + Math.random() * 0.04;
+      speeds[idx] = 0.055 + (1.0 - rNorm) * 0.075;
+      phases[idx] = Math.random() * Math.PI * 2;
+      idx++;
     }
-  }
 
-  /**
-   * Dual Gossamer Translucent 3D Silk Light Ribbons (delicate flowing sheer silk, zero glare!)
-   */
-  _initSilkRibbons() {
-    const t = this.theme.three;
-    this.ribbonUniforms = {
-      uTime: { value: 0 },
-      uColorA: { value: new THREE.Color(t.ribbonA) },
-      uColorB: { value: new THREE.Color(t.ribbonB) },
-      uEnergy: { value: 1.0 },
-    };
+    // 2) Ascending Cosmic Spiral-Galaxy Christmas Tree Nebula Clouds
+    for (let i = 0; i < treeClouds; i++) {
+      const arm = i % 3;
+      const u = Math.pow(Math.random(), 0.88); // 0 = base, 1 = apex
+      const y = -3.25 + u * 7.65;
+      const baseR = Math.pow(1.0 - u, 0.9) * 3.55 + 0.08;
+      const turns = 4.15;
+      const angle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns + gaussianRand() * 0.34;
+      const r = Math.max(0.05, baseR + gaussianRand() * (0.38 * (1.0 - u * 0.65)));
 
-    const makeRibbonMat = (strandIndex) =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        blending: THREE.NormalBlending,
-        uniforms: {
-          uTime: this.ribbonUniforms.uTime,
-          uColorA: this.ribbonUniforms.uColorA,
-          uColorB: this.ribbonUniforms.uColorB,
-          uEnergy: this.ribbonUniforms.uEnergy,
-          uStrand: { value: strandIndex },
-        },
-        vertexShader: /* glsl */ `
-          uniform float uTime;
-          uniform float uStrand;
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            vec3 p = position;
-            p.y += sin(uv.x * 20.0 - uTime * 2.0 + uStrand * 3.14) * 0.04;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform float uTime;
-          uniform vec3 uColorA;
-          uniform vec3 uColorB;
-          uniform float uEnergy;
-          uniform float uStrand;
-          varying vec2 vUv;
+      positions[idx * 3] = Math.cos(angle) * r;
+      positions[idx * 3 + 1] = y + gaussianRand() * 0.18;
+      positions[idx * 3 + 2] = Math.sin(angle) * r;
 
-          void main() {
-            float across = sin(vUv.y * 3.14159265);
-            float silk = pow(across, 1.6);
-            float thread = exp(-pow((vUv.y - 0.5) * 8.0, 2.0));
+      const c = new THREE.Color();
+      const pick = Math.random();
+      if (pick < 0.44) {
+        c.copy(colO3Blue).lerp(colDeepCyan, u * 0.7);
+      } else if (pick < 0.82) {
+        c.copy(colGoldDust).lerp(colAmberCore, u * 0.65);
+      } else {
+        c.copy(colHAlpha);
+      }
+      colors[idx * 3] = c.r;
+      colors[idx * 3 + 1] = c.g;
+      colors[idx * 3 + 2] = c.b;
 
-            float flow = sin(vUv.x * 22.0 - uTime * 2.5 + uStrand * 2.0) * 0.5 + 0.5;
-            float shimmer = 0.45 + pow(flow, 2.4) * 0.55;
-            float endFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
-
-            vec3 baseCol = mix(uColorA, uColorB, uStrand);
-            vec3 col = baseCol * (0.72 + thread * 0.35) * uEnergy;
-            float alpha = (silk * 0.22 + thread * 0.36) * shimmer * endFade;
-            gl_FragColor = vec4(col, alpha);
-          }
-        `,
-      });
-
-    this.ribbonMeshA = new THREE.Mesh(
-      createSpiralRibbonGeometry({ turns: 4.5, phaseOffset: 0, bottomWidth: 0.18, topWidth: 0.045 }),
-      makeRibbonMat(0.0)
-    );
-    this.ribbonMeshB = new THREE.Mesh(
-      createSpiralRibbonGeometry({ turns: 4.5, phaseOffset: Math.PI, bottomRadius: 3.35, bottomWidth: 0.14, topWidth: 0.04 }),
-      makeRibbonMat(1.0)
-    );
-    this.treeGroup.add(this.ribbonMeshA);
-    this.treeGroup.add(this.ribbonMeshB);
-  }
-
-  /**
-   * Fine Sparkling Stardust Veil (1,150 crisp pinpoints — clean, atmospheric, lightweight!)
-   */
-  _initStardustVeil() {
-    const t = this.theme.three;
-    const count = 1150;
-    const pos = new Float32Array(count * 3);
-    const mixAttr = new Float32Array(count);
-    const sizeAttr = new Float32Array(count);
-    const phaseAttr = new Float32Array(count);
-
-    for (let i = 0; i < count; i++) {
-      const u = Math.pow(Math.random(), 0.85);
-      const y = -3.3 + u * 7.65;
-      const coneR = Math.pow(1.0 - u, 0.86) * 3.5;
-      const angle = Math.random() * Math.PI * 2;
-      const shell = 0.38 + Math.pow(Math.random(), 0.55) * 0.68;
-      const r = coneR * shell;
-
-      pos[i * 3] = Math.cos(angle) * r;
-      pos[i * 3 + 1] = y;
-      pos[i * 3 + 2] = Math.sin(angle) * r;
-
-      mixAttr[i] = Math.min(1.0, u * 0.72 + (shell > 0.88 ? 0.24 : 0));
-      sizeAttr[i] = 2.8 + Math.random() * 4.0;
-      phaseAttr[i] = Math.random() * Math.PI * 2;
+      sizes[idx] = THREE.MathUtils.lerp(1.9, 0.75, u) * (0.75 + Math.random() * 0.65);
+      alphas[idx] = 0.048 + Math.random() * 0.042;
+      speeds[idx] = 0.065 + u * 0.06;
+      phases[idx] = Math.random() * Math.PI * 2;
+      idx++;
     }
 
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('aMix', new THREE.BufferAttribute(mixAttr, 1));
-    geo.setAttribute('aSize', new THREE.BufferAttribute(sizeAttr, 1));
-    geo.setAttribute('aPhase', new THREE.BufferAttribute(phaseAttr, 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
 
-    this.foliageUniforms = {
+    this.nebulaUniforms = {
       uTime: { value: 0 },
       uPixelRatio: { value: this.pixelRatio },
-      uCoreLow: { value: new THREE.Color(t.mistLow) },
-      uCoreHigh: { value: new THREE.Color(t.mistHigh) },
-      uTip: { value: new THREE.Color(t.mistTip) },
+      uMap: { value: this.nebulaCloudTex },
       uEnergy: { value: 1.0 },
     };
 
@@ -705,312 +464,324 @@ export class AstralTreeScene {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: this.foliageUniforms,
+      vertexColors: true,
+      uniforms: this.nebulaUniforms,
       vertexShader: /* glsl */ `
-        attribute float aMix;
         attribute float aSize;
-        attribute float aPhase;
-        uniform float uTime;
-        uniform float uPixelRatio;
-        uniform float uEnergy;
-        varying float vMix;
-        varying float vTwinkle;
-
-        void main() {
-          vMix = aMix;
-          vec3 p = position;
-          float drift = uTime * 0.12;
-          float c = cos(drift);
-          float s = sin(drift);
-          p.xz = mat2(c, -s, s, c) * p.xz;
-
-          vTwinkle = 0.45 + 0.55 * sin(uTime * 2.5 + aPhase * 3.0);
-          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * uPixelRatio * (11.0 / -mvPos.z) * (0.75 + 0.3 * vTwinkle) * uEnergy;
-          gl_Position = projectionMatrix * mvPos;
-        }
-      `,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uCoreLow;
-        uniform vec3 uCoreHigh;
-        uniform vec3 uTip;
-        varying float vMix;
-        varying float vTwinkle;
-        void main() {
-          vec2 uv = gl_PointCoord - 0.5;
-          float d = length(uv);
-          if (d > 0.5) discard;
-          float core = exp(-d * d * 36.0);
-          vec3 col = mix(uCoreLow, uCoreHigh, smoothstep(0.0, 0.7, vMix));
-          col = mix(col, uTip, smoothstep(0.7, 1.0, vMix));
-          gl_FragColor = vec4(col, core * vTwinkle * 0.52);
-        }
-      `,
-    });
-
-    this.treeGroup.add(new THREE.Points(geo, mat));
-  }
-
-  _initAstrolabeSanctuary() {
-    const t = this.theme.three;
-    this.astrolabeGroup = new THREE.Group();
-    this.astrolabeGroup.position.y = -3.82;
-    this.treeGroup.add(this.astrolabeGroup);
-
-    const discGeo = new THREE.PlaneGeometry(11.2, 11.2);
-    this.astrolabeDisc = new THREE.Mesh(
-      discGeo,
-      new THREE.MeshBasicMaterial({
-        map: this.astrolabeTex,
-        color: t.astrolabeColor,
-        transparent: true,
-        opacity: 0.56,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    this.astrolabeDisc.rotation.x = -Math.PI / 2;
-    this.astrolabeGroup.add(this.astrolabeDisc);
-
-    const innerDiscGeo = new THREE.PlaneGeometry(6.6, 6.6);
-    this.astrolabeInner = new THREE.Mesh(
-      innerDiscGeo,
-      new THREE.MeshBasicMaterial({
-        map: this.astrolabeTex,
-        color: t.astrolabeAccent,
-        transparent: true,
-        opacity: 0.42,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-    );
-    this.astrolabeInner.rotation.x = -Math.PI / 2;
-    this.astrolabeInner.position.y = 0.03;
-    this.astrolabeGroup.add(this.astrolabeInner);
-
-    // Metallic rim rings
-    for (const cfg of [
-      { radius: 4.5, tube: 0.018, opacity: 0.68 },
-      { radius: 5.3, tube: 0.012, opacity: 0.36 },
-    ]) {
-      const mesh = new THREE.Mesh(
-        new THREE.TorusGeometry(cfg.radius, cfg.tube, 8, 84),
-        new THREE.MeshBasicMaterial({
-          color: t.astrolabeAccent,
-          transparent: true,
-          opacity: cfg.opacity,
-          depthWrite: false,
-        })
-      );
-      mesh.rotation.x = Math.PI / 2;
-      mesh.position.y = 0.05;
-      this.astrolabeGroup.add(mesh);
-    }
-
-    // Whisper-soft translucent central starlight spire (very subtle so it never washes out rings)
-    const beamGeo = new THREE.CylinderGeometry(0.025, 0.14, 8.2, 16, 1, true);
-    this.coreBeamUniforms = {
-      uColor: { value: new THREE.Color(t.coreBeamColor) },
-      uTime: { value: 0 },
-    };
-    const beamMesh = new THREE.Mesh(
-      beamGeo,
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        uniforms: this.coreBeamUniforms,
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform vec3 uColor;
-          uniform float uTime;
-          varying vec2 vUv;
-          void main() {
-            float vFade = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
-            float pulse = 0.7 + 0.3 * sin(vUv.y * 14.0 - uTime * 2.0);
-            gl_FragColor = vec4(uColor, vFade * pulse * 0.14);
-          }
-        `,
-      })
-    );
-    beamMesh.position.y = 0.45;
-    this.treeGroup.add(beamMesh);
-  }
-
-  _initSummitCrown() {
-    const t = this.theme.three;
-    this.summitGroup = new THREE.Group();
-    this.summitGroup.position.set(0, 4.65, 0);
-    this.treeGroup.add(this.summitGroup);
-
-    this.summitMat = new THREE.MeshStandardMaterial({
-      color: 0xfff8e2,
-      emissive: new THREE.Color(t.starTopColor),
-      emissiveIntensity: 1.25,
-      roughness: 0.14,
-      metalness: 0.85,
-    });
-
-    const verticalSpike = new THREE.OctahedronGeometry(0.28, 0);
-    verticalSpike.scale(0.4, 2.25, 0.4);
-    const horizontalSpike = new THREE.OctahedronGeometry(0.28, 0);
-    horizontalSpike.scale(1.95, 0.38, 0.38);
-    const depthSpike = new THREE.OctahedronGeometry(0.28, 0);
-    depthSpike.scale(0.38, 0.38, 1.95);
-
-    this.summitStarCore = new THREE.Group();
-    this.summitStarCore.add(new THREE.Mesh(verticalSpike, this.summitMat));
-    this.summitStarCore.add(new THREE.Mesh(horizontalSpike, this.summitMat));
-    this.summitStarCore.add(new THREE.Mesh(depthSpike, this.summitMat));
-    this.summitGroup.add(this.summitStarCore);
-
-    // Crisp Penacony Halovian Vertical Sacred Crown (loved by the user!)
-    this.crownGroup = new THREE.Group();
-    this.summitGroup.add(this.crownGroup);
-
-    const crownMat = new THREE.MeshBasicMaterial({
-      color: t.crownColor,
-      transparent: true,
-      opacity: 0.85,
-    });
-    this.crownGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.02, 10, 56), crownMat));
-    this.crownGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.011, 8, 48), crownMat));
-
-    const spikeGeo = new THREE.OctahedronGeometry(0.075, 0);
-    spikeGeo.scale(0.42, 2.0, 0.42);
-    const crownSpikes = new THREE.InstancedMesh(spikeGeo, crownMat, 8);
-    const dummy = new THREE.Object3D();
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      dummy.position.set(Math.cos(a) * 1.08, Math.sin(a) * 1.08, 0);
-      dummy.rotation.set(0, 0, a - Math.PI / 2);
-      dummy.scale.setScalar(i % 2 === 0 ? 1.1 : 0.7);
-      dummy.updateMatrix();
-      crownSpikes.setMatrixAt(i, dummy.matrix);
-    }
-    crownSpikes.instanceMatrix.needsUpdate = true;
-    this.crownGroup.add(crownSpikes);
-
-    this.summitHaloRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.18, 0.012, 8, 56),
-      new THREE.MeshBasicMaterial({ color: t.starTopColor, transparent: true, opacity: 0.62 })
-    );
-    this.summitHaloRing.rotation.x = Math.PI * 0.36;
-    this.summitGroup.add(this.summitHaloRing);
-
-    this.summitFlare = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.starFlareTex,
-        color: t.starTopColor,
-        transparent: true,
-        opacity: 0.82,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
-    this.summitFlare.scale.set(1.9, 1.9, 1);
-    this.summitGroup.add(this.summitFlare);
-  }
-
-  /**
-   * 100% GPU-Shader Animated Snowfall + Starfield (ZERO per-frame CPU array updates!)
-   */
-  _initSnowAndStarfield() {
-    const t = this.theme.three;
-
-    const starCount = 1100;
-    const sPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const r = 34 + Math.random() * 50;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
-      sPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      sPos[i * 3 + 1] = r * Math.cos(phi);
-      sPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
-    this.starField = new THREE.Points(
-      starGeo,
-      new THREE.PointsMaterial({
-        color: 0xe6f0ff,
-        size: 0.16,
-        transparent: true,
-        opacity: 0.75,
-        depthWrite: false,
-      })
-    );
-    this.scene.add(this.starField);
-
-    // GPU-driven Snowfall (460 smooth snowflakes — 0 CPU work per frame!)
-    const snowCount = 460;
-    const snPos = new Float32Array(snowCount * 3);
-    const snSpeed = new Float32Array(snowCount);
-    const snPhase = new Float32Array(snowCount);
-    for (let i = 0; i < snowCount; i++) {
-      snPos[i * 3] = (Math.random() - 0.5) * 30;
-      snPos[i * 3 + 1] = Math.random() * 20;
-      snPos[i * 3 + 2] = (Math.random() - 0.5) * 30;
-      snSpeed[i] = 0.35 + Math.random() * 0.55;
-      snPhase[i] = Math.random() * Math.PI * 2;
-    }
-    const snowGeo = new THREE.BufferGeometry();
-    snowGeo.setAttribute('position', new THREE.BufferAttribute(snPos, 3));
-    snowGeo.setAttribute('aSpeed', new THREE.BufferAttribute(snSpeed, 1));
-    snowGeo.setAttribute('aPhase', new THREE.BufferAttribute(snPhase, 1));
-
-    this.snowUniforms = {
-      uTime: { value: 0 },
-      uPixelRatio: { value: this.pixelRatio },
-      uColor: { value: new THREE.Color(t.snowColor) },
-    };
-
-    const snowMat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      uniforms: this.snowUniforms,
-      vertexShader: /* glsl */ `
+        attribute float aAlpha;
         attribute float aSpeed;
         attribute float aPhase;
         uniform float uTime;
         uniform float uPixelRatio;
+        uniform float uEnergy;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vRot;
+
         void main() {
+          vColor = color;
+          vAlpha = aAlpha * uEnergy;
+          vRot = aPhase + uTime * 0.06;
+
           vec3 p = position;
-          p.y = mod(p.y - uTime * aSpeed, 20.0) - 5.5;
-          p.x += sin(uTime * 0.55 + aPhase) * 0.45;
+          float ang = uTime * aSpeed;
+          float c = cos(ang);
+          float s = sin(ang);
+          p.xz = mat2(c, -s, s, c) * p.xz;
+
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = (4.2 * uPixelRatio) * (10.0 / max(2.0, -mvPos.z));
+          gl_PointSize = aSize * 340.0 * uPixelRatio / max(3.5, -mvPos.z);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: /* glsl */ `
-        uniform vec3 uColor;
+        uniform sampler2D uMap;
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vRot;
+
+        void main() {
+          vec2 uv = gl_PointCoord - 0.5;
+          float c = cos(vRot);
+          float s = sin(vRot);
+          vec2 ruv = mat2(c, -s, s, c) * uv + 0.5;
+          float mask = texture2D(uMap, ruv).a;
+          if (mask < 0.004) discard;
+          gl_FragColor = vec4(vColor, mask * vAlpha);
+        }
+      `,
+    });
+
+    this.nebulaPoints = new THREE.Points(geo, mat);
+    this.galaxyGroup.add(this.nebulaPoints);
+  }
+
+  /**
+   * 20,500 GPU-Rendered Astrophysical Stars (1 single draw call -> silky 60fps!).
+   * Combines a grand M51 Whirlpool Spiral Galaxy Base Disk + an Ascending 3-Arm Spiral Galaxy Christmas Tree!
+   */
+  _initGalacticStars() {
+    const diskCount = 7500;
+    const treeCount = 13000;
+    const total = diskCount + treeCount;
+
+    const positions = new Float32Array(total * 3);
+    const colors = new Float32Array(total * 3);
+    const sizes = new Float32Array(total);
+    const speeds = new Float32Array(total);
+    const phases = new Float32Array(total);
+    const brightFlags = new Float32Array(total); // 1.0 for foreground supergiants with micro-diffraction sparkle
+
+    let idx = 0;
+
+    // ========== POPULATION A: M51 Whirlpool Spiral Galaxy Base Disk ==========
+    for (let i = 0; i < diskCount; i++) {
+      const isBulge = i < 1300;
+      let x, y, z, rNorm;
+
+      if (isBulge) {
+        // Dense glowing warm galactic nucleus bulge
+        const r = Math.abs(gaussianRand()) * 0.72;
+        const a = Math.random() * Math.PI * 2;
+        x = Math.cos(a) * r;
+        z = Math.sin(a) * r;
+        y = -3.45 + gaussianRand() * (0.28 * Math.exp(-r * 0.9));
+        rNorm = Math.min(1, r / 6.5);
+      } else {
+        // 4 organic logarithmic spiral arms + sparse galactic halo scatter
+        const arm = i % 4;
+        rNorm = Math.pow(Math.random(), 0.78);
+        const r = 0.22 + rNorm * 6.45;
+        const armTightness = 3.2;
+        const scatter = Math.pow(Math.random(), 1.8) * (Math.random() < 0.5 ? 1 : -1) * (0.55 + rNorm * 0.52);
+        const angle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * armTightness + scatter;
+
+        x = Math.cos(angle) * r;
+        z = Math.sin(angle) * r;
+        y = -3.45 + gaussianRand() * (0.12 + rNorm * 0.16);
+      }
+
+      positions[idx * 3] = x;
+      positions[idx * 3 + 1] = y;
+      positions[idx * 3 + 2] = z;
+
+      const warmBias = isBulge ? 0.95 : Math.max(0, 0.55 - rNorm * 0.7);
+      const col = pickAstrophysicalStarColor(warmBias, !isBulge);
+      colors[idx * 3] = col.r;
+      colors[idx * 3 + 1] = col.g;
+      colors[idx * 3 + 2] = col.b;
+
+      // Realistic power-law stellar luminosity distribution
+      const mag = Math.random();
+      if (mag > 0.985) {
+        sizes[idx] = 6.2 + Math.random() * 3.8;
+        brightFlags[idx] = 1.0;
+      } else if (mag > 0.85) {
+        sizes[idx] = 2.6 + Math.random() * 2.0;
+        brightFlags[idx] = 0.25;
+      } else {
+        sizes[idx] = 1.05 + Math.random() * 1.45;
+        brightFlags[idx] = 0.0;
+      }
+
+      // Keplerian differential rotation: inner core orbits faster than outer spiral arms
+      speeds[idx] = 0.042 + (1.0 - rNorm) * 0.095;
+      phases[idx] = Math.random() * Math.PI * 2;
+      idx++;
+    }
+
+    // ========== POPULATION B: Ascending Cosmic Spiral-Galaxy Christmas Tree ==========
+    for (let i = 0; i < treeCount; i++) {
+      // Skew gently toward fuller lower/mid spiral arms like a majestic pine galaxy
+      const u = Math.pow(Math.random(), 0.86);
+      const yBase = -3.3 + u * 7.82;
+
+      // 3 intertwined rising galactic spiral arms with organic astrophysical filament clustering
+      const arm = i % 3;
+      const turns = 4.35;
+      const isHaloDust = Math.random() < 0.22; // 22% fills organic interior/outer stellar halo
+      const treeRadiusAtU = Math.pow(1.0 - u, 0.92) * 3.75 + 0.06;
+
+      let r, angle, y;
+      if (isHaloDust) {
+        // Organic NGC 2264 starry cluster silhouette filling inside the arms
+        const fillR = Math.pow(Math.random(), 0.55) * treeRadiusAtU * 1.04;
+        angle = Math.random() * Math.PI * 2;
+        r = fillR;
+        y = yBase + gaussianRand() * 0.14;
+      } else {
+        // Tight dense galactic spiral arm spine with feathered Gaussian star-forming clouds
+        const armAngle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns;
+        const angularSpread = gaussianRand() * (0.28 + (1.0 - u) * 0.14);
+        const radialSpread = gaussianRand() * (0.28 * (1.0 - u * 0.65));
+        angle = armAngle + angularSpread;
+        r = Math.max(0.03, treeRadiusAtU + radialSpread);
+        y = yBase + gaussianRand() * (0.14 * (1.0 - u * 0.5));
+      }
+
+      positions[idx * 3] = Math.cos(angle) * r;
+      positions[idx * 3 + 1] = y;
+      positions[idx * 3 + 2] = Math.sin(angle) * r;
+
+      // Subtle golden core warmth near base & summit, crisp sapphire-white + rose knots along arms
+      const warmBias = arm === 0 ? 0.55 : u > 0.78 ? 0.45 : 0.18;
+      const col = pickAstrophysicalStarColor(warmBias, true);
+      colors[idx * 3] = col.r;
+      colors[idx * 3 + 1] = col.g;
+      colors[idx * 3 + 2] = col.b;
+
+      const mag = Math.random();
+      if (mag > 0.982) {
+        sizes[idx] = 6.8 + Math.random() * 4.4;
+        brightFlags[idx] = 1.0;
+      } else if (mag > 0.84) {
+        sizes[idx] = 2.8 + Math.random() * 2.2;
+        brightFlags[idx] = 0.3;
+      } else {
+        sizes[idx] = 1.0 + Math.random() * 1.65;
+        brightFlags[idx] = 0.0;
+      }
+
+      speeds[idx] = 0.058 + u * 0.068;
+      phases[idx] = Math.random() * Math.PI * 2;
+      idx++;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+    geo.setAttribute('aBright', new THREE.BufferAttribute(brightFlags, 1));
+
+    this.galaxyStarUniforms = {
+      uTime: { value: 0 },
+      uPixelRatio: { value: this.pixelRatio },
+      uEnergy: { value: 1.0 },
+    };
+
+    const mat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true,
+      uniforms: this.galaxyStarUniforms,
+      vertexShader: /* glsl */ `
+        attribute float aSize;
+        attribute float aSpeed;
+        attribute float aPhase;
+        attribute float aBright;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        uniform float uEnergy;
+
+        varying vec3 vColor;
+        varying float vTwinkle;
+        varying float vBright;
+
+        void main() {
+          vColor = color;
+          vBright = aBright;
+
+          // Smooth Keplerian orbital rotation directly on the GPU
+          vec3 p = position;
+          float ang = uTime * aSpeed;
+          float c = cos(ang);
+          float s = sin(ang);
+          p.xz = mat2(c, -s, s, c) * p.xz;
+
+          // Subtle natural astronomical scintillation
+          float scin = sin(uTime * (1.8 + aBright * 2.2) + aPhase * 5.0) * 0.5 + 0.5;
+          vTwinkle = mix(0.68, 1.08, scin);
+
+          vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
+          float perspectiveScale = 14.5 / max(2.5, -mvPos.z);
+          gl_PointSize = max(1.15, aSize * uPixelRatio * perspectiveScale * uEnergy);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vColor;
+        varying float vTwinkle;
+        varying float vBright;
+
         void main() {
           vec2 uv = gl_PointCoord - 0.5;
           float d = length(uv);
           if (d > 0.5) discard;
-          float g = smoothstep(0.5, 0.0, d);
-          gl_FragColor = vec4(uColor, g * g * 0.48);
+
+          // Sharp telescope pinpoint core + soft optical airy falloff
+          float core = exp(-d * d * 42.0);
+          float halo = exp(-d * 6.5) * 0.45;
+
+          // Delicate 6-point JWST micro-diffraction glints ONLY on the top ~2% supergiant stars!
+          float spike = 0.0;
+          if (vBright > 0.8) {
+            float s1 = exp(-abs(uv.x) * 32.0) * exp(-abs(uv.y) * 5.0);
+            vec2 r60 = vec2(uv.x * 0.5 - uv.y * 0.866, uv.x * 0.866 + uv.y * 0.5);
+            vec2 r120 = vec2(uv.x * 0.5 + uv.y * 0.866, -uv.x * 0.866 + uv.y * 0.5);
+            float s2 = exp(-abs(r60.x) * 32.0) * exp(-abs(r60.y) * 5.5);
+            float s3 = exp(-abs(r120.x) * 32.0) * exp(-abs(r120.y) * 5.5);
+            spike = (s1 + s2 + s3) * 0.42;
+          }
+
+          float lum = (core + halo + spike) * vTwinkle;
+          vec3 finalCol = mix(vColor, vec3(1.0, 0.99, 0.97), core * 0.72);
+          float alpha = min(1.0, lum * (0.62 + vBright * 0.38));
+
+          gl_FragColor = vec4(finalCol, alpha);
         }
       `,
     });
-    this.scene.add(new THREE.Points(snowGeo, snowMat));
+
+    this.galaxyStarPoints = new THREE.Points(geo, mat);
+    this.galaxyGroup.add(this.galaxyStarPoints);
+  }
+
+  /**
+   * Summit Star: Authentic NASA James Webb Space Telescope (JWST) 6+2 Point Diffraction Primary Star.
+   * Zero plastic 3D shapes — pure optical telescope realism!
+   */
+  _initJWSTSummitStar() {
+    this.summitGroup = new THREE.Group();
+    this.summitGroup.position.set(0, 4.65, 0);
+    this.galaxyGroup.add(this.summitGroup);
+
+    // Primary crisp JWST 6+2 diffraction spike star sprite
+    this.summitSpikeSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.jwstSpikeTex,
+        color: 0xfff6e0,
+        transparent: true,
+        opacity: 1.0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.summitSpikeSprite.scale.set(3.25, 3.25, 1);
+    this.summitGroup.add(this.summitSpikeSprite);
+
+    // Subtle warm outer corona glow
+    this.summitCorona = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: this.glowTex,
+        color: 0xffd78a,
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.summitCorona.scale.set(1.9, 1.9, 1);
+    this.summitGroup.add(this.summitCorona);
   }
 
   _initCutsceneRig() {
     this.cutsceneGroup = new THREE.Group();
     this.scene.add(this.cutsceneGroup);
 
+    // Warp Hyperspace Star Streaks
     const streakCount = 260;
     const streakPos = new Float32Array(streakCount * 6);
     for (let i = 0; i < streakCount; i++) {
@@ -1037,23 +808,21 @@ export class AstralTreeScene {
     this.warpStreaks = new THREE.LineSegments(streakGeo, this.warpStreakMat);
     this.cutsceneGroup.add(this.warpStreaks);
 
+    // Shooting Star / Comet plunging into the JWST Summit Star
     this.cometGroup = new THREE.Group();
     this.cometGroup.visible = false;
     this.cutsceneGroup.add(this.cometGroup);
 
-    this.cometCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    this.cometGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), this.cometCoreMat));
-
     this.cometFlareMat = new THREE.SpriteMaterial({
-      map: this.starFlareTex,
-      color: 0x67e8f9,
+      map: this.jwstSpikeTex,
+      color: 0x8ad8ff,
       transparent: true,
       opacity: 1.0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.cometFlare = new THREE.Sprite(this.cometFlareMat);
-    this.cometFlare.scale.set(3.4, 3.4, 1);
+    this.cometFlare.scale.set(3.2, 3.2, 1);
     this.cometGroup.add(this.cometFlare);
 
     this.trailLength = 120;
@@ -1067,7 +836,7 @@ export class AstralTreeScene {
     trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
     trailGeo.setAttribute('aSize', new THREE.BufferAttribute(trailSizes, 1));
     this.trailUniforms = {
-      uColor: { value: new THREE.Color(0x67e8f9) },
+      uColor: { value: new THREE.Color(0x8ad8ff) },
       uOpacity: { value: 0.0 },
       uPixelRatio: { value: this.pixelRatio },
     };
@@ -1096,14 +865,15 @@ export class AstralTreeScene {
           float d = length(uv);
           if (d > 0.5) discard;
           float g = exp(-d * d * 18.0);
-          gl_FragColor = vec4(uColor + vec3(0.3 * g), g * vFade * uOpacity);
+          gl_FragColor = vec4(uColor + vec3(0.32 * g), g * vFade * uOpacity);
         }
       `,
     });
     this.cometTrail = new THREE.Points(trailGeo, trailMat);
     this.cutsceneGroup.add(this.cometTrail);
 
-    const shockGeo = new THREE.RingGeometry(0.3, 0.52, 48);
+    // Supernova Shockwave Rings
+    const shockGeo = new THREE.RingGeometry(0.3, 0.5, 48);
     this.shockMat1 = new THREE.MeshBasicMaterial({
       color: 0xffd770,
       transparent: true,
@@ -1122,7 +892,8 @@ export class AstralTreeScene {
     this.shockRing2.rotation.x = Math.PI / 2;
     this.cutsceneGroup.add(this.shockRing2);
 
-    const burstCount = 520;
+    // Supernova Spark Burst
+    const burstCount = 540;
     const bPos = new Float32Array(burstCount * 3);
     this.burstVelocities = new Float32Array(burstCount * 3);
     const burstGeo = new THREE.BufferGeometry();
@@ -1146,7 +917,7 @@ export class AstralTreeScene {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
-    // Half-resolution Bloom -> 4x faster GPU fillrate while keeping silky dreamy highlight bloom!
+    // Half-res subtle optical bloom for crisp JWST highlights at 60fps
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)),
       this.theme.three.bloomStrength,
@@ -1171,6 +942,10 @@ export class AstralTreeScene {
     });
   }
 
+  /**
+   * Embeds 42 classmate stars organically along the ascending galaxy spiral arms.
+   * Unlit = dormant sapphire star; Lit = radiant golden JWST 6-point diffraction star!
+   */
   rebuildStarNodes(roster, litIdSet = new Set()) {
     while (this.ornamentsGroup.children.length > 0) {
       this.ornamentsGroup.remove(this.ornamentsGroup.children[0]);
@@ -1178,60 +953,41 @@ export class AstralTreeScene {
     this.starNodes.clear();
 
     const total = Math.max(1, roster.length);
-    const goldenAngle = 2.399963229728653;
-    const treeBottom = -3.15;
-    const treeSpan = 6.75;
-    const maxRadius = 3.45;
-
-    const crystalGeo = new THREE.OctahedronGeometry(0.11, 0);
-    crystalGeo.scale(0.8, 1.48, 0.8);
+    const turns = 4.35;
 
     roster.forEach((member, idx) => {
       const u = total === 1 ? 0.5 : idx / (total - 1);
       const adjustedU = 0.04 + u * 0.88;
-      const y = treeBottom + adjustedU * treeSpan;
-      const radius = THREE.MathUtils.lerp(maxRadius, 0.58, Math.pow(adjustedU, 0.86)) + 0.16;
-      const theta = idx * goldenAngle;
+      const arm = idx % 3;
+      const y = -3.15 + adjustedU * 7.25;
+      const radius = Math.pow(1.0 - adjustedU, 0.92) * 3.6 + 0.16;
+      const theta = (arm * Math.PI * 2) / 3 + adjustedU * Math.PI * 2 * turns;
 
       const pos = new THREE.Vector3(Math.cos(theta) * radius, y, Math.sin(theta) * radius);
       const isLit = litIdSet.has(member.id);
       const colorHex = isLit ? this.theme.three.litNodeColor : this.theme.three.unlitNodeColor;
 
-      const mat = new THREE.MeshStandardMaterial({
-        color: isLit ? 0xfff8dc : 0xb8d4f0,
-        emissive: new THREE.Color(colorHex),
-        emissiveIntensity: isLit ? 1.7 : 0.35,
-        roughness: 0.18,
-        metalness: 0.72,
-      });
-
-      const mesh = new THREE.Mesh(crystalGeo, mat);
-      mesh.position.copy(pos);
-      const baseScale = isLit ? 1.28 : 0.7;
-      mesh.scale.setScalar(baseScale);
-      this.ornamentsGroup.add(mesh);
-
-      const haloMat = new THREE.SpriteMaterial({
-        map: this.starFlareTex,
+      const spriteMat = new THREE.SpriteMaterial({
+        map: isLit ? this.jwstSpikeTex : this.glowTex,
         color: colorHex,
         transparent: true,
-        opacity: isLit ? 0.82 : 0.2,
+        opacity: isLit ? 0.98 : 0.42,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
-      const halo = new THREE.Sprite(haloMat);
-      halo.position.copy(pos);
-      const haloScale = isLit ? 0.78 : 0.28;
-      halo.scale.set(haloScale, haloScale, 1);
-      this.ornamentsGroup.add(halo);
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.position.copy(pos);
+      const baseScale = isLit ? 1.18 : 0.34;
+      sprite.scale.set(baseScale, baseScale, 1);
+      this.ornamentsGroup.add(sprite);
 
       this.starNodes.set(member.id, {
         member,
-        mesh,
-        halo,
-        pos,
+        sprite,
+        basePos: pos.clone(),
         lit: isLit,
         baseScale,
+        speed: 0.058 + adjustedU * 0.068,
         phase: Math.random() * Math.PI * 2,
       });
     });
@@ -1244,23 +1000,22 @@ export class AstralTreeScene {
     const litHex = this.theme.three.litNodeColor;
     const c = new THREE.Color(litHex);
 
-    node.mesh.material.color.setHex(0xfff8dc);
-    gsap.to(node.mesh.material.emissive, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.mesh.material, { emissiveIntensity: 1.85, duration: 0.7 });
-    gsap.to(node.halo.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.halo.material, { opacity: 0.86, duration: 0.7 });
+    node.sprite.material.map = this.jwstSpikeTex;
+    node.sprite.material.needsUpdate = true;
+    gsap.to(node.sprite.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
+    gsap.to(node.sprite.material, { opacity: 0.98, duration: 0.7 });
 
-    const targetScale = 1.3;
+    const targetScale = 1.24;
     node.baseScale = targetScale;
     gsap.fromTo(
-      node.mesh.scale,
-      { x: targetScale * 2.1, y: targetScale * 2.1, z: targetScale * 2.1 },
-      { x: targetScale, y: targetScale, z: targetScale, duration: 1.0, ease: 'elastic.out(1, 0.5)' }
+      node.sprite.scale,
+      { x: targetScale * 2.2, y: targetScale * 2.2 },
+      { x: targetScale, y: targetScale, duration: 1.0, ease: 'elastic.out(1, 0.55)' }
     );
-    gsap.to(node.halo.scale, { x: 0.82, y: 0.82, duration: 0.9, ease: 'power2.out' });
 
     if (withBurst) {
-      this._triggerBurst(node.pos.clone().applyMatrix4(this.treeGroup.matrixWorld), litHex, 0.55);
+      const worldPos = node.sprite.position.clone().applyMatrix4(this.galaxyGroup.matrixWorld);
+      this._triggerBurst(worldPos, litHex, 0.55);
     }
   }
 
@@ -1272,7 +1027,7 @@ export class AstralTreeScene {
 
     this.starNodes.forEach((node) => {
       if (!node.lit) return;
-      temp.copy(node.pos).applyMatrix4(this.treeGroup.matrixWorld);
+      temp.copy(node.sprite.position).applyMatrix4(this.galaxyGroup.matrixWorld);
       temp.project(this.camera);
       if (temp.z > 1) return;
       results.push({
@@ -1317,16 +1072,15 @@ export class AstralTreeScene {
       elation: { tell: 0xffa066, peak: 0xffd59e, aberr: 0.021 },
     }[tier] || { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 };
 
-    const blue = new THREE.Color(0x67e8f9);
+    const blue = new THREE.Color(0x8ad8ff);
     const tellColor = new THREE.Color(palette.tell);
     const peakColor = new THREE.Color(palette.peak);
 
-    this.cometCoreMat.color.setHex(0xffffff);
     this.cometFlareMat.color.copy(blue);
     this.trailUniforms.uColor.value.copy(blue);
     this.trailUniforms.uOpacity.value = 0;
     this.cometGroup.visible = true;
-    this.cometFlare.scale.set(2.6, 2.6, 1);
+    this.cometFlare.scale.set(2.8, 2.8, 1);
 
     const cometCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-18, 12.5, -14),
@@ -1372,8 +1126,8 @@ export class AstralTreeScene {
       0
     );
     tl.to(this.warpStreakMat, { opacity: 0.72, duration: 0.7, ease: 'power2.in' }, 0.12);
-    tl.to(this.haloSharedUniforms.uEnergy, { value: 1.45, duration: 0.85 }, 0);
-    tl.to(this.ribbonUniforms.uEnergy, { value: 1.6, duration: 0.85 }, 0);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.38, duration: 0.85 }, 0);
+    tl.to(this.nebulaUniforms.uEnergy, { value: 1.45, duration: 0.85 }, 0);
 
     tl.to(this.trailUniforms.uOpacity, { value: 0.95, duration: 0.35 }, 0.65);
     tl.to(progressObj, { t: 1, duration: 1.72, ease: 'power2.in', onUpdate: updateCometPos }, 0.65);
@@ -1382,9 +1136,9 @@ export class AstralTreeScene {
     tl.to(this.cometFlareMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
     tl.to(this.trailUniforms.uColor.value, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
     tl.to(this.warpStreakMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
-    tl.to(this.cometFlare.scale, { x: 5.8, y: 5.8, duration: 0.45, ease: 'power2.out' }, 1.42);
+    tl.to(this.cometFlare.scale, { x: 6.0, y: 6.0, duration: 0.45, ease: 'power2.out' }, 1.42);
     tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.45, ease: 'power2.out' }, 1.42);
-    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.55, duration: 0.45 }, 1.42);
+    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.5, duration: 0.45 }, 1.42);
     tl.to(this.camera.position, { x: 0.25, y: 4.9, z: 12.2, duration: 0.9, ease: 'power2.in' }, 1.42);
     tl.to(this.controls.target, { x: 0, y: 4.65, z: 0, duration: 0.9, ease: 'power2.in' }, 1.42);
 
@@ -1393,7 +1147,7 @@ export class AstralTreeScene {
         this.cometGroup.visible = false;
         this.trailUniforms.uOpacity.value = 0;
         this.chromaticPass.uniforms.uGlowColor.value.copy(peakColor);
-        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), palette.peak, 1.2);
+        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), palette.peak, 1.25);
         if (hooks.onImpact) hooks.onImpact(tier);
       },
       null,
@@ -1411,17 +1165,17 @@ export class AstralTreeScene {
 
     tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.36);
     tl.to(this.warpStreakMat, { opacity: 0, duration: 0.45 }, 2.36);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.9, ease: 'power2.out' }, 2.48);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 0.9, ease: 'power2.out' }, 2.48);
     tl.to(
       this.bloomPass,
       { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.9 },
       2.48
     );
-    tl.to(this.haloSharedUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
-    tl.to(this.ribbonUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
+    tl.to(this.nebulaUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
 
-    tl.to(this.camera.position, { x: 0, y: 1.4, z: 15.6, duration: 1.05, ease: 'power3.out' }, 2.42);
-    tl.to(this.controls.target, { x: 0, y: 0.05, z: 0, duration: 1.05, ease: 'power3.out' }, 2.42);
+    tl.to(this.camera.position, { x: 0, y: 1.65, z: 15.8, duration: 1.05, ease: 'power3.out' }, 2.42);
+    tl.to(this.controls.target, { x: 0, y: 0.1, z: 0, duration: 1.05, ease: 'power3.out' }, 2.42);
     tl.to(
       this.camera,
       { fov: 44, duration: 1.05, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
@@ -1460,7 +1214,7 @@ export class AstralTreeScene {
     );
     tl.to(this.warpStreakMat, { opacity: 0.62, duration: 0.48 }, 0);
     tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.54, ease: 'power2.in' }, 0);
-    tl.to(this.bloomPass, { strength: 1.05, threshold: 0.58, duration: 0.54 }, 0);
+    tl.to(this.bloomPass, { strength: 1.05, threshold: 0.52, duration: 0.54 }, 0);
 
     tl.call(
       () => {
@@ -1473,7 +1227,7 @@ export class AstralTreeScene {
 
     tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0, duration: 0.78, ease: 'power2.out' }, 0.58);
     tl.to(this.warpStreakMat, { opacity: 0, duration: 0.48 }, 0.6);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.8, ease: 'power2.out' }, 0.62);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 0.8, ease: 'power2.out' }, 0.62);
     tl.to(
       this.bloomPass,
       { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.8 },
@@ -1497,7 +1251,7 @@ export class AstralTreeScene {
 
     setTimeout(() => {
       this._triggerBurst(new THREE.Vector3(0, 4.65, 0), 0xffe494, 1.6);
-      gsap.fromTo(this.bloomPass, { strength: 1.0 }, { strength: this.theme.three.bloomStrength, duration: 1.5 });
+      gsap.fromTo(this.bloomPass, { strength: 1.05 }, { strength: this.theme.three.bloomStrength, duration: 1.5 });
     }, ordered.length * 52 + 200);
   }
 
@@ -1542,12 +1296,12 @@ export class AstralTreeScene {
     this.cometGroup.visible = false;
     this.trailUniforms.uOpacity.value = 0;
     this.warpStreakMat.opacity = 0;
-    this.chromaticPass.uniforms.uAberration.value = 0.0005;
+    this.chromaticPass.uniforms.uAberration.value = 0.0004;
     this.chromaticPass.uniforms.uRadialGlow.value = 0;
     this.bloomPass.strength = this.theme.three.bloomStrength;
     this.bloomPass.threshold = this.theme.three.bloomThreshold;
-    this.haloSharedUniforms.uEnergy.value = 1.0;
-    this.ribbonUniforms.uEnergy.value = 1.0;
+    this.galaxyStarUniforms.uEnergy.value = 1.0;
+    this.nebulaUniforms.uEnergy.value = 1.0;
     this.controls.enabled = true;
     this.controls.autoRotate = true;
   }
@@ -1557,38 +1311,28 @@ export class AstralTreeScene {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
 
-    this.haloSharedUniforms.uTime.value = this.elapsed;
-    this.foliageUniforms.uTime.value = this.elapsed;
-    this.ribbonUniforms.uTime.value = this.elapsed;
-    this.auroraUniforms.uTime.value = this.elapsed;
-    this.coreBeamUniforms.uTime.value = this.elapsed;
-    this.snowUniforms.uTime.value = this.elapsed;
+    this.galaxyStarUniforms.uTime.value = this.elapsed;
+    this.nebulaUniforms.uTime.value = this.elapsed;
 
-    // Kinetic counter-rotating Halovian halo tiers
-    for (let i = 0; i < this.haloTiers.length; i++) {
-      const tier = this.haloTiers[i];
-      tier.group.rotation.y = this.elapsed * tier.speed;
-      tier.group.position.y = tier.baseY + Math.sin(this.elapsed * 1.1 + tier.phase) * 0.04;
-    }
+    // Gentle JWST summit star scintillation
+    const summitPulse = 3.2 + Math.sin(this.elapsed * 2.1) * 0.16;
+    this.summitSpikeSprite.scale.set(summitPulse, summitPulse, 1);
+    const coronaPulse = 1.85 + Math.sin(this.elapsed * 1.6 + 1.0) * 0.14;
+    this.summitCorona.scale.set(coronaPulse, coronaPulse, 1);
 
-    this.ribbonMeshA.rotation.y = this.elapsed * 0.085;
-    this.ribbonMeshB.rotation.y = -this.elapsed * 0.07;
-
-    this.summitStarCore.rotation.y = this.elapsed * 0.65;
-    this.crownGroup.rotation.z = -this.elapsed * 0.3;
-    this.crownGroup.rotation.y = Math.atan2(this.camera.position.x, this.camera.position.z);
-    this.summitHaloRing.rotation.z = this.elapsed * 0.85;
-    const summitPulse = 1.85 + Math.sin(this.elapsed * 2.2) * 0.16;
-    this.summitFlare.scale.set(summitPulse, summitPulse, 1);
-
-    this.astrolabeDisc.rotation.z = this.elapsed * 0.06;
-    this.astrolabeInner.rotation.z = -this.elapsed * 0.11;
-
+    // Orbit classmate stars seamlessly at the exact Keplerian speed of their spiral arm!
     this.starNodes.forEach((node) => {
-      node.mesh.rotation.y = this.elapsed * (node.lit ? 1.1 : 0.4) + node.phase;
+      const ang = this.elapsed * node.speed;
+      const c = Math.cos(ang);
+      const s = Math.sin(ang);
+      node.sprite.position.set(
+        node.basePos.x * c - node.basePos.z * s,
+        node.basePos.y,
+        node.basePos.x * s + node.basePos.z * c
+      );
       if (node.lit) {
-        const pulse = 1.0 + Math.sin(this.elapsed * 2.6 + node.phase) * 0.08;
-        node.mesh.scale.setScalar(node.baseScale * pulse);
+        const pulse = 1.0 + Math.sin(this.elapsed * 2.4 + node.phase) * 0.09;
+        node.sprite.scale.set(node.baseScale * pulse, node.baseScale * pulse, 1);
       }
     });
 
@@ -1627,7 +1371,8 @@ export class AstralTreeScene {
       this.burstMat.opacity = Math.pow(this.burstLife, 1.35);
     }
 
-    this.starField.rotation.y = this.elapsed * 0.01;
+    // Subtle real Milky Way drift
+    this.skyDome.rotation.y = 2.65 + this.elapsed * 0.004;
 
     this.controls.update();
     this.composer.render();
