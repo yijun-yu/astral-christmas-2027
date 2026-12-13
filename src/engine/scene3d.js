@@ -6,17 +6,21 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import gsap from 'gsap';
 import { MASTER_THEME } from '../data/themes.js';
+import { JupiterSystem } from './celestial/jupiter.js';
+import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
+import { FlightController } from './flightController.js';
 
 /**
- * Custom Post-Processing Shader: HoYoverse Chromatic Aberration Tell + Subtle Optical Vignette
+ * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Red Danger Pulse
  */
 const ChromaticVignetteShader = {
   uniforms: {
     tDiffuse: { value: null },
-    uAberration: { value: 0.0004 },
+    uAberration: { value: 0.0005 },
     uRadialGlow: { value: 0.0 },
     uGlowColor: { value: new THREE.Color(0xffd770) },
-    uVignette: { value: 0.2 },
+    uVignette: { value: 0.24 },
+    uDangerPulse: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -31,6 +35,7 @@ const ChromaticVignetteShader = {
     uniform float uRadialGlow;
     uniform vec3 uGlowColor;
     uniform float uVignette;
+    uniform float uDangerPulse;
     varying vec2 vUv;
 
     void main() {
@@ -38,9 +43,9 @@ const ChromaticVignetteShader = {
       float dist = length(centered);
 
       vec3 col;
-      if (uAberration > 0.001) {
+      if (uAberration > 0.0008) {
         vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
-        float shift = uAberration * (0.35 + dist * 1.4);
+        float shift = uAberration * (0.35 + dist * 1.45);
         col = vec3(
           texture2D(tDiffuse, vUv + dir * shift).r,
           texture2D(tDiffuse, vUv).g,
@@ -54,7 +59,13 @@ const ChromaticVignetteShader = {
         col += uGlowColor * exp(-dist * 2.4) * uRadialGlow;
       }
 
-      float vig = smoothstep(0.98, 0.3, dist);
+      // Sci-fi crimson edge warning vignette when taking damage or breaching Roche Limit
+      if (uDangerPulse > 0.005) {
+        float edge = smoothstep(0.24, 0.78, dist);
+        col += vec3(0.95, 0.12, 0.22) * edge * uDangerPulse * 0.65;
+      }
+
+      float vig = smoothstep(0.98, 0.28, dist);
       col *= mix(1.0 - uVignette, 1.0, vig);
 
       gl_FragColor = vec4(col, 1.0);
@@ -62,9 +73,6 @@ const ChromaticVignetteShader = {
   `,
 };
 
-/**
- * Authentic NASA James Webb Space Telescope (JWST) 6+2 Point Diffraction Spike Texture.
- */
 function createJWSTSpikeTexture() {
   const size = 512;
   const c = document.createElement('canvas');
@@ -73,7 +81,6 @@ function createJWSTSpikeTexture() {
   const ctx = c.getContext('2d');
   const cx = size / 2;
   const cy = size / 2;
-
   ctx.clearRect(0, 0, size, size);
 
   const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.24);
@@ -212,15 +219,8 @@ function pickAstrophysicalStarColor(warmBias = 0.0, allowHAlpha = true) {
   return new THREE.Color(0x74b0ff);
 }
 
-/**
- * Samples razor-sharp classical serif 3D star coordinates for the monumental constellation word "SHANNON",
- * returning:
- * - edgePts & fillPts (for 15,800 crisp serif stars + subtle 3D depth)
- * - letterBuckets[0..6] (per-letter coordinates so 42 classmates map to EXACTLY 6 constellation stars per letter!)
- */
 function sampleShannonWordGeometry() {
   const letters = ['S', 'H', 'A', 'N', 'N', 'O', 'N'];
-  // Optical proportional advance weights so S-H-A-N-N-O-N has museum-grade IMAX title kerning
   const weights = [0.84, 1.04, 1.02, 1.06, 1.06, 1.09, 1.06];
   const totalWeight = weights.reduce((a, b) => a + b, 0);
 
@@ -228,7 +228,7 @@ function sampleShannonWordGeometry() {
   const H = 420;
   const marginX = 56;
   const usableW = W - marginX * 2;
-  const worldSpanX = 15.6; // Heroic cinema span [-7.8, +7.8]
+  const worldSpanX = 15.6;
   const scale = worldSpanX / W;
 
   const edgePts = [];
@@ -240,7 +240,6 @@ function sampleShannonWordGeometry() {
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-
   const fontSpec = '700 264px "Cinzel", "Times New Roman", Georgia, serif';
 
   let cursorX = marginX;
@@ -254,9 +253,7 @@ function sampleShannonWordGeometry() {
     ctx.font = fontSpec;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-
-    const centerY = H * 0.52;
-    ctx.fillText(ch, centerX, centerY);
+    ctx.fillText(ch, centerX, H * 0.52);
 
     const imgData = ctx.getImageData(0, 0, W, H).data;
     letterMasks[lIdx] = imgData;
@@ -267,7 +264,6 @@ function sampleShannonWordGeometry() {
         const a = imgData[(y * W + x) * 4 + 3];
         if (a < 110) continue;
 
-        // Edge detection against 4 neighbors for razor-sharp serif contours!
         const aL = imgData[(y * W + (x - step)) * 4 + 3];
         const aR = imgData[(y * W + (x + step)) * 4 + 3];
         const aU = imgData[((y - step) * W + x) * 4 + 3];
@@ -288,7 +284,6 @@ function sampleShannonWordGeometry() {
     }
   });
 
-  // Helper to verify a constellation filament stays cleanly on the letter's strokes (no awkward crossing voids!)
   const isSegmentOnStroke = (lIdx, p1, p2) => {
     const mask = letterMasks[lIdx];
     if (!mask) return true;
@@ -317,16 +312,12 @@ function sampleShannonWordGeometry() {
   return { edgePts, fillPts, letterBuckets, isSegmentOnStroke };
 }
 
-/**
- * Selects K well-spaced constellation vertices along a letter using greedy farthest-point sampling.
- */
 function pickConstellationNodes(pts, k) {
   if (!pts || pts.length === 0) return [];
   const chosen = [pts[0]];
   while (chosen.length < k && chosen.length < pts.length) {
     let bestPt = pts[0];
     let bestMinDist = -1;
-    // Subsample candidates for instant execution
     const stride = Math.max(1, Math.floor(pts.length / 240));
     for (let i = 0; i < pts.length; i += stride) {
       const p = pts[i];
@@ -344,7 +335,6 @@ function pickConstellationNodes(pts, k) {
     }
     chosen.push(bestPt);
   }
-  // Order vertices along nearest-neighbor chain so constellation lines form graceful star-map strokes!
   const ordered = [chosen.shift()];
   while (chosen.length > 0) {
     const last = ordered[ordered.length - 1];
@@ -364,35 +354,53 @@ function pickConstellationNodes(pts, k) {
   return ordered;
 }
 
+/**
+ * Open-Universe Wandering Christmas Tree Ark Engine (Batch 1)
+ * - Seamless 3D starship flight through deep space (Option A attitude + Scheme B keyboard)
+ * - Cinema-grade procedural Jupiter with Newtonian gravity, Roche Limit & orbital debris
+ * - Preserves all 42 classmate star ornaments, Captain Warp summon anywhere in space, & SHANNON Finale!
+ */
 export class AstralTreeScene {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.theme = MASTER_THEME;
+    this.quality = options.quality === 'performance' ? 'performance' : 'cinematic';
+    this.onTelemetryTick = options.onTelemetryTick || null;
+
     this.clock = new THREE.Clock();
     this.elapsed = 0;
 
+    // Camera / interaction modes: 'flight' | 'cutscene' | 'shannon' | 'gameover'
+    this.cameraMode = 'flight';
     this.isCutscene = false;
     this.isShannonMode = false;
+    this.flightPaused = false;
     this.activeTimeline = null;
     this.cutsceneSkipCallback = null;
 
     this.starNodes = new Map();
     this.rosterCache = [];
     this.burstLife = 0;
+    this.dangerPulse = 0;
     this.constellationLines = null;
     this.constellationMat = null;
+
+    // Sun direction chosen so Jupiter spawns dramatically half-lit (Interstellar crescent angle!)
+    this.sunDir = new THREE.Vector3(0.76, 0.24, 0.6).normalize();
 
     this._initRenderer();
     this._initScene();
     this._initRealMilkyWaySkybox();
+    this._initSpaceWorld();
     this._initNebulaDustClouds();
     this._initGalacticStars();
     this._initJWSTSummitStar();
+    this._initArkPropulsion();
     this._initCutsceneRig();
     this._initPostProcessing();
     this._bindResize();
 
-    // Sample SHANNON 3D star coordinates immediately and re-sample crisply once Google Font 'Cinzel' finishes loading!
+    // Sample 3D SHANNON constellation targets
     this._assignShannonTargets();
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => {
@@ -408,39 +416,66 @@ export class AstralTreeScene {
   _initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: this.quality === 'cinematic',
       powerPreference: 'high-performance',
       alpha: false,
     });
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.35);
+    const cap = this.quality === 'performance' ? 0.9 : 1.22;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, cap);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(window.innerWidth, window.innerHeight);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
+  }
+
+  setQuality(quality) {
+    this.quality = quality === 'performance' ? 'performance' : 'cinematic';
+    const cap = this.quality === 'performance' ? 0.88 : 1.22;
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, cap);
+    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.composer.setSize(window.innerWidth, window.innerHeight);
+    const bloomScale = this.quality === 'performance' ? 0.35 : 0.5;
+    this.bloomPass.setSize(Math.floor(window.innerWidth * bloomScale), Math.floor(window.innerHeight * bloomScale));
+    this.bloomPass.strength = this.quality === 'performance' ? 0.32 : this.theme.three.bloomStrength;
+    if (this.galaxyStarUniforms) this.galaxyStarUniforms.uPixelRatio.value = this.pixelRatio;
+    if (this.nebulaUniforms) this.nebulaUniforms.uPixelRatio.value = this.pixelRatio;
+    if (this.spaceEnv?.dustUniforms) this.spaceEnv.dustUniforms.uPixelRatio.value = this.pixelRatio;
+    if (this.propulsion?.exhaustUniforms) this.propulsion.exhaustUniforms.uPixelRatio.value = this.pixelRatio;
   }
 
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.three.bgColor);
 
-    this.camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
-    this.defaultCamPos = new THREE.Vector3(0, 1.65, 15.8);
-    this.defaultTarget = new THREE.Vector3(0, 0.1, 0);
-    this.camera.position.copy(this.defaultCamPos);
+    // Huge far plane (6500) for monumental planetary vistas across open space!
+    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 6500);
 
-    // True quaternion TrackballControls: unlimited 360° x 360° free tumbling!
+    // TrackballControls kept solely for free 360° spinning in the SHANNON Grand Finale!
     this.controls = new TrackballControls(this.camera, this.canvas);
-    this.controls.target.copy(this.defaultTarget);
     this.controls.rotateSpeed = 2.6;
     this.controls.zoomSpeed = 1.15;
     this.controls.noPan = true;
     this.controls.staticMoving = false;
     this.controls.dynamicDampingFactor = 0.085;
-    this.controls.minDistance = 4.2;
-    this.controls.maxDistance = 28.0;
+    this.controls.minDistance = 4.5;
+    this.controls.maxDistance = 32.0;
+    this.controls.enabled = false;
+
+    // Flight Controller + Hierarchical Wandering Ark Rig:
+    // arkGroup (world pos & yaw/pitch heading) -> arkAttitudeGroup (Option A upright/warp pitch + bank roll) -> galaxyGroup (Christmas tree)
+    this.flight = new FlightController();
+
+    this.arkGroup = new THREE.Group();
+    this.arkGroup.position.copy(this.flight.position);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+    this.scene.add(this.arkGroup);
+
+    this.arkAttitudeGroup = new THREE.Group();
+    this.arkGroup.add(this.arkAttitudeGroup);
 
     this.galaxyGroup = new THREE.Group();
-    this.scene.add(this.galaxyGroup);
+    this.arkAttitudeGroup.add(this.galaxyGroup);
 
     this.ornamentsGroup = new THREE.Group();
     this.galaxyGroup.add(this.ornamentsGroup);
@@ -458,7 +493,8 @@ export class AstralTreeScene {
     skyTex.magFilter = THREE.LinearFilter;
     skyTex.anisotropy = 4;
 
-    const skyGeo = new THREE.SphereGeometry(115, 48, 32);
+    // Enlarged infinite skybox sphere that follows camera.position every frame
+    const skyGeo = new THREE.SphereGeometry(2800, 48, 32);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -477,17 +513,31 @@ export class AstralTreeScene {
         varying vec2 vUv;
         void main() {
           vec3 tex = texture2D(uMap, vUv).rgb;
-          vec3 contrasted = pow(max(tex, vec3(0.0)), vec3(1.22)) * 0.92;
-          vec3 graded = contrasted * vec3(0.82, 0.90, 1.14) + vec3(0.004, 0.007, 0.018);
+          vec3 contrasted = pow(max(tex, vec3(0.0)), vec3(1.26)) * 0.85;
+          vec3 graded = contrasted * vec3(0.80, 0.88, 1.14) + vec3(0.003, 0.005, 0.014);
           gl_FragColor = vec4(graded, 1.0);
         }
       `,
     });
 
     this.skyDome = new THREE.Mesh(skyGeo, skyMat);
-    this.skyDome.rotation.z = 0.45;
+    this.skyDome.rotation.z = 0.42;
     this.skyDome.rotation.y = 2.65;
+    this.skyDome.frustumCulled = false;
     this.scene.add(this.skyDome);
+  }
+
+  _initSpaceWorld() {
+    this.spaceEnv = new SpaceEnvironment(this.scene, this.sunDir, this.pixelRatio, this.quality);
+
+    // Modular celestial systems list — Batch 2 simply appends Saturn, Uranus, Neptune!
+    this.jupiter = new JupiterSystem(this.sunDir, this.quality);
+    this.celestialSystems = [this.jupiter];
+    this.celestialSystems.forEach((sys) => this.scene.add(sys.group));
+  }
+
+  _initArkPropulsion() {
+    this.propulsion = new ArkPropulsionRig(this.galaxyGroup, this.pixelRatio);
   }
 
   _initNebulaDustClouds() {
@@ -512,16 +562,15 @@ export class AstralTreeScene {
     const colHAlpha = new THREE.Color(0xd1527c);
 
     let idx = 0;
-
     for (let i = 0; i < diskClouds; i++) {
       const arm = i % 4;
       const rNorm = Math.pow(Math.random(), 0.72);
       const r = 0.25 + rNorm * 5.8;
       const spiralAngle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * 3.15 + gaussianRand() * 0.24;
       const y = -3.45 + gaussianRand() * (0.24 * (1.0 - rNorm * 0.55));
-
       const px = Math.cos(spiralAngle) * r;
       const pz = Math.sin(spiralAngle) * r;
+
       positions[idx * 3] = px;
       positions[idx * 3 + 1] = y;
       positions[idx * 3 + 2] = pz;
@@ -639,7 +688,6 @@ export class AstralTreeScene {
 
         void main() {
           vColor = color;
-          // Soften dust alpha gently in SHANNON mode so serif star-letters read crystal clear
           vAlpha = aAlpha * uEnergy * mix(1.0, 0.58, uMorph);
           vRot = aPhase + uTime * 0.06;
 
@@ -649,13 +697,10 @@ export class AstralTreeScene {
           float s = sin(ang);
           treeP.xz = mat2(c, -s, s, c) * treeP.xz;
 
-          // Act II Gravitational Pinch
           vec3 pinchAxis = vec3(0.0, treeP.y * 0.35 + 0.5, 0.0);
           treeP = mix(treeP, pinchAxis, uImplode * 0.72);
 
-          // Act III Morph to SHANNON nebula veil
           vec3 p = mix(treeP, aTargetPos, uMorph);
-          // Supernova explosion burst & spiral transition swirl
           p += aExplodeDir * uExplode;
           float midSwirl = sin(uMorph * 3.14159265) * 1.65;
           float sc = cos(midSwirl);
@@ -663,7 +708,7 @@ export class AstralTreeScene {
           p.xz = mat2(sc, -ss, ss, sc) * p.xz;
 
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * 330.0 * uPixelRatio / max(3.5, -mvPos.z);
+          gl_PointSize = aSize * 310.0 * uPixelRatio / max(4.0, -mvPos.z);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -708,7 +753,6 @@ export class AstralTreeScene {
 
     let idx = 0;
 
-    // Population A: Base Whirlpool Spiral Galaxy Disk
     for (let i = 0; i < diskCount; i++) {
       const isBulge = i < 1300;
       let x, y, z, rNorm;
@@ -727,7 +771,6 @@ export class AstralTreeScene {
         const armTightness = 3.2;
         const scatter = Math.pow(Math.random(), 1.8) * (Math.random() < 0.5 ? 1 : -1) * (0.55 + rNorm * 0.52);
         const angle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * armTightness + scatter;
-
         x = Math.cos(angle) * r;
         z = Math.sin(angle) * r;
         y = -3.45 + gaussianRand() * (0.12 + rNorm * 0.16);
@@ -768,7 +811,6 @@ export class AstralTreeScene {
       idx++;
     }
 
-    // Population B: Ascending Cosmic Spiral-Galaxy Christmas Tree
     for (let i = 0; i < treeCount; i++) {
       const u = Math.pow(Math.random(), 0.86);
       const yBase = -3.3 + u * 7.82;
@@ -880,29 +922,24 @@ export class AstralTreeScene {
           vColor = color;
           vBright = aBright;
 
-          // Tree state: smooth Keplerian orbital rotation
           vec3 treeP = position;
           float ang = uTime * aSpeed * uSpinScale;
           float c = cos(ang);
           float s = sin(ang);
           treeP.xz = mat2(c, -s, s, c) * treeP.xz;
 
-          // Act II: Interstellar Gravitational Pinch toward the central vertical axis
           vec3 pinchTarget = vec3(0.0, treeP.y * 0.25 + 0.65, 0.0);
           treeP = mix(treeP, pinchTarget, uImplode * 0.82);
 
-          // Per-star smooth staggered arrival into 3D SHANNON constellation
           float localMorph = clamp((uMorph * (1.0 + 0.28) - aDelay), 0.0, 1.0);
           float smoothM = localMorph * localMorph * (3.0 - 2.0 * localMorph);
 
-          // Gentle floating cosmic breath once settled inside SHANNON
           vec3 shannonP = aTargetPos;
           shannonP.y += sin(uTime * 0.85 + aPhase * 3.0) * 0.025 * smoothM;
           shannonP.z += cos(uTime * 0.65 + aPhase * 2.0) * 0.02 * smoothM;
 
           vec3 p = mix(treeP, shannonP, smoothM);
 
-          // Dramatic mid-flight galactic spiral swirl & supernova burst scatter!
           float swirl = sin(smoothM * 3.14159265) * 2.35;
           float sc = cos(swirl);
           float ss = sin(swirl);
@@ -913,8 +950,7 @@ export class AstralTreeScene {
           vTwinkle = mix(0.68, 1.08, scin);
 
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          float perspectiveScale = 14.5 / max(2.5, -mvPos.z);
-          // Slightly crisper star pinpoints once converged in SHANNON for razor-sharp readability
+          float perspectiveScale = 15.5 / max(2.8, -mvPos.z);
           float morphCrisp = mix(1.0, 0.92, smoothM);
           gl_PointSize = max(1.15, aSize * uPixelRatio * perspectiveScale * uEnergy * morphCrisp);
           gl_Position = projectionMatrix * mvPos;
@@ -946,7 +982,6 @@ export class AstralTreeScene {
           float lum = (core + halo + spike) * vTwinkle;
           vec3 finalCol = mix(vColor, vec3(1.0, 0.98, 0.93), core * 0.58);
           float alpha = min(1.0, lum * (0.76 + vBright * 0.36));
-
           gl_FragColor = vec4(finalCol, alpha);
         }
       `,
@@ -957,34 +992,22 @@ export class AstralTreeScene {
     this.galaxyGroup.add(this.galaxyStarPoints);
   }
 
-  /**
-   * Computes razor-sharp 3D SHANNON target coordinates for all 20,500 stars, 400 nebula clouds,
-   * and maps the 42 classmates to EXACTLY 6 constellation vertices per letter (6 x 7 = 42)!
-   */
   _assignShannonTargets() {
     const { edgePts, fillPts, letterBuckets, isSegmentOnStroke } = sampleShannonWordGeometry();
     if (edgePts.length === 0) return;
 
-    // 1) Assign 20,500 star targets: ~15,800 sculpt razor-sharp 3D SHANNON, ~4,700 form encircling galactic halo!
     const starTargetAttr = this.galaxyStarPoints.geometry.attributes.aTargetPos;
     const wordStarCount = Math.floor(this.starTotal * 0.77);
 
     for (let i = 0; i < this.starTotal; i++) {
       if (i < wordStarCount) {
-        // 56% crisp serif edges, 44% luminous stroke interior
         const useEdge = i % 9 < 5 || fillPts.length === 0;
         const pool = useEdge ? edgePts : fillPts;
         const pt = pool[Math.floor(Math.random() * pool.length)];
         const jitterXY = useEdge ? 0.03 : 0.052;
         const depthZ = useEdge ? gaussianRand() * 0.16 : gaussianRand() * 0.32;
-        starTargetAttr.setXYZ(
-          i,
-          pt.x + gaussianRand() * jitterXY,
-          pt.y + gaussianRand() * jitterXY,
-          depthZ
-        );
+        starTargetAttr.setXYZ(i, pt.x + gaussianRand() * jitterXY, pt.y + gaussianRand() * jitterXY, depthZ);
       } else {
-        // Encircling ethereal deep-space elliptical halo framing SHANNON in 3D space
         const a = Math.random() * Math.PI * 2;
         const rx = 8.8 + Math.pow(Math.random(), 0.7) * 5.2;
         const ry = 2.7 + Math.pow(Math.random(), 0.75) * 3.4;
@@ -994,7 +1017,6 @@ export class AstralTreeScene {
     }
     starTargetAttr.needsUpdate = true;
 
-    // 2) Assign 400 nebula dust cloud targets cradling the 7 glowing letters + subtle outer galactic band
     const nebTargetAttr = this.nebulaPoints.geometry.attributes.aTargetPos;
     for (let i = 0; i < this.nebulaTotal; i++) {
       if (i < Math.floor(this.nebulaTotal * 0.65)) {
@@ -1007,7 +1029,6 @@ export class AstralTreeScene {
     }
     nebTargetAttr.needsUpdate = true;
 
-    // 3) Compute exact per-letter constellation anchors for all roster members (42 / 7 = 6 per letter!)
     this.shannonLetterBuckets = letterBuckets;
     this.shannonStrokeCheck = isSegmentOnStroke;
     this._assignClassmateShannonAnchors();
@@ -1032,12 +1053,10 @@ export class AstralTreeScene {
       for (let k = 0; k < count && nodeCursor < total; k++) {
         const node = nodes[nodeCursor++];
         const v = verts[k % Math.max(1, verts.length)] || { x: (lIdx - 3) * 2.1, y: 0.25 };
-        // Place golden JWST classmate star slightly proud on front edge for sparkling 3D jewel parallax
         node.shannonPos = new THREE.Vector3(v.x, v.y, (k % 2 === 0 ? 0.14 : -0.1) + gaussianRand() * 0.05);
         letterNodes.push(node);
       }
 
-      // Connect pairs along the letter whose midpoints stay strictly on the letter stroke (no void chords!)
       for (let a = 0; a < letterNodes.length; a++) {
         for (let b = a + 1; b < letterNodes.length; b++) {
           const pA = letterNodes[a].shannonPos;
@@ -1050,7 +1069,6 @@ export class AstralTreeScene {
       }
     }
 
-    // Build ultra-delicate golden constellation filaments connecting the 6 classmate stars inside each letter
     if (this.constellationLines) {
       this.galaxyGroup.remove(this.constellationLines);
       this.constellationLines.geometry.dispose();
@@ -1101,10 +1119,11 @@ export class AstralTreeScene {
   }
 
   _initCutsceneRig() {
+    // Anchor cutscene rig INSIDE arkGroup so comet summons, shockwaves, and bursts happen seamlessly wherever the ship is in the universe!
     this.cutsceneGroup = new THREE.Group();
-    this.scene.add(this.cutsceneGroup);
+    this.arkGroup.add(this.cutsceneGroup);
 
-    const streakCount = 260;
+    const streakCount = 220;
     const streakPos = new Float32Array(streakCount * 6);
     for (let i = 0; i < streakCount; i++) {
       const r = 1.6 + Math.random() * 14;
@@ -1220,13 +1239,14 @@ export class AstralTreeScene {
     this.burstMat = new THREE.PointsMaterial({
       map: this.glowTex,
       color: 0xffdf80,
-      size: 0.36,
+      size: 0.42,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
     this.burstParticles = new THREE.Points(burstGeo, this.burstMat);
+    this.burstParticles.frustumCulled = false;
     this.cutsceneGroup.add(this.burstParticles);
   }
 
@@ -1236,9 +1256,10 @@ export class AstralTreeScene {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
+    const bloomScale = this.quality === 'performance' ? 0.35 : 0.5;
     this.bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)),
-      this.theme.three.bloomStrength,
+      new THREE.Vector2(Math.floor(w * bloomScale), Math.floor(h * bloomScale)),
+      this.quality === 'performance' ? 0.32 : this.theme.three.bloomStrength,
       this.theme.three.bloomRadius,
       this.theme.three.bloomThreshold
     );
@@ -1256,9 +1277,101 @@ export class AstralTreeScene {
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
       this.composer.setSize(w, h);
-      this.bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
+      const bloomScale = this.quality === 'performance' ? 0.35 : 0.5;
+      this.bloomPass.setSize(Math.floor(w * bloomScale), Math.floor(h * bloomScale));
       this.controls.handleResize();
     });
+  }
+
+  setFlightPaused(paused) {
+    this.flightPaused = paused;
+    this.flight.enabled = !paused && this.cameraMode === 'flight';
+    if (paused) this.flight.clearInputs();
+  }
+
+  resetShipForNewRun() {
+    this.cancelCutscene();
+    this.isShannonMode = false;
+    this.cameraMode = 'flight';
+    this.flightPaused = false;
+    this.flight.enabled = true;
+    this.controls.enabled = false;
+
+    // Restore Ark particle state cleanly after any hull breach or finale
+    this.galaxyStarUniforms.uExplode.value = 0;
+    this.galaxyStarUniforms.uImplode.value = 0;
+    this.galaxyStarUniforms.uMorph.value = 0;
+    this.galaxyStarUniforms.uSpinScale.value = 1.0;
+    this.galaxyStarUniforms.uEnergy.value = 1.0;
+    this.nebulaUniforms.uExplode.value = 0;
+    this.nebulaUniforms.uImplode.value = 0;
+    this.nebulaUniforms.uMorph.value = 0;
+    this.nebulaUniforms.uSpinScale.value = 1.0;
+    this.nebulaUniforms.uEnergy.value = 1.0;
+    this.summitSpikeMat.opacity = 1.0;
+    this.summitCoronaMat.opacity = 0.48;
+    if (this.constellationMat) this.constellationMat.opacity = 0;
+    this.propulsion.setVisible(true);
+    this.dangerPulse = 0;
+    this.chromaticPass.uniforms.uDangerPulse.value = 0;
+
+    this.flight.resetToSpawn();
+    this.arkGroup.position.copy(this.flight.position);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+    this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, 0);
+  }
+
+  triggerShieldHitFX(isHeavy = false, knockback = null) {
+    this.propulsion.triggerShieldImpact(isHeavy);
+    this.flight.addCameraShake(isHeavy ? 1.85 : 0.95);
+    if (knockback) this.flight.applyKnockback(knockback);
+    this.dangerPulse = 1.0;
+    this._triggerBurst(new THREE.Vector3(0, 0.5, 0), isHeavy ? 0xff4c66 : 0x7ce4ff, isHeavy ? 1.1 : 0.6);
+  }
+
+  /**
+   * Dramatic Cinema Hull Breach & Structural Disintegration for Game Over!
+   */
+  playHullBreachSequence() {
+    this.cancelCutscene();
+    this.cameraMode = 'gameover';
+    this.flight.enabled = false;
+    this.flight.clearInputs();
+    this.flight.addCameraShake(2.5);
+    this.propulsion.triggerShieldImpact(true);
+    this.propulsion.setVisible(false);
+
+    this._triggerBurst(new THREE.Vector3(0, 0.5, 0), 0xff4f5e, 1.9);
+
+    const tl = gsap.timeline();
+    this.activeTimeline = tl;
+
+    this.shockRing1.position.set(0, 0.5, 0);
+    this.shockRing2.position.set(0, 0.5, 0);
+    this.shockRing1.scale.set(0.4, 0.4, 0.4);
+    this.shockRing2.scale.set(0.4, 0.4, 0.4);
+    this.shockMat1.color.setHex(0xff4258);
+    this.shockMat2.color.setHex(0xffb86c);
+
+    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.4, ease: 'power2.out' }, 0);
+    tl.fromTo(this.shockMat2, { opacity: 0.85 }, { opacity: 0, duration: 1.6, ease: 'power2.out' }, 0);
+    tl.to(this.shockRing1.scale, { x: 28, y: 28, z: 28, duration: 1.4, ease: 'power3.out' }, 0);
+    tl.to(this.shockRing2.scale, { x: 22, y: 22, z: 22, duration: 1.6, ease: 'power3.out' }, 0);
+
+    // Scatter stars outward & dim power down
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.78, duration: 1.8, ease: 'power3.out' }, 0);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.9, duration: 1.8, ease: 'power3.out' }, 0);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 0.35, duration: 2.0, ease: 'power2.out' }, 0.25);
+    tl.to(this.nebulaUniforms.uEnergy, { value: 0.25, duration: 2.0, ease: 'power2.out' }, 0.25);
+    tl.to(this.summitSpikeMat, { opacity: 0.08, duration: 1.2 }, 0);
+    tl.to(this.summitCoronaMat, { opacity: 0.05, duration: 1.2 }, 0);
+
+    this.chromaticPass.uniforms.uGlowColor.value.setHex(0xff384c);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.95 }, { value: 0.0, duration: 1.15, ease: 'power2.out' }, 0);
+    tl.fromTo(this.chromaticPass.uniforms.uAberration, { value: 0.032 }, { value: 0.005, duration: 1.8, ease: 'power2.out' }, 0);
+    tl.to(this.chromaticPass.uniforms.uDangerPulse, { value: 0.72, duration: 0.45 }, 0);
+    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.48, duration: 0.25 }, 0);
+    tl.to(this.bloomPass, { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 1.8 }, 0.4);
   }
 
   rebuildStarNodes(roster, litIdSet = new Set()) {
@@ -1334,23 +1447,8 @@ export class AstralTreeScene {
     );
 
     if (withBurst) {
-      const worldPos = node.sprite.position.clone().applyMatrix4(this.galaxyGroup.matrixWorld);
-      this._triggerBurst(worldPos, litHex, 0.5);
+      this._triggerBurst(node.sprite.position.clone(), litHex, 0.5);
     }
-  }
-
-  getProjectedNode(memberId) {
-    const node = this.starNodes.get(memberId);
-    if (!node) return null;
-    const temp = node.sprite.position.clone().applyMatrix4(this.galaxyGroup.matrixWorld);
-    temp.project(this.camera);
-    if (temp.z > 1) return null;
-    return {
-      id: node.member.id,
-      name: node.member.name,
-      x: (temp.x * 0.5 + 0.5) * window.innerWidth,
-      y: (-temp.y * 0.5 + 0.5) * window.innerHeight,
-    };
   }
 
   getProjectedLitNodes() {
@@ -1375,11 +1473,60 @@ export class AstralTreeScene {
     return results;
   }
 
-  _triggerBurst(origin, colorHex, power = 1.0) {
+  /**
+   * Projects all celestial landmarks onto the 2D viewport (with off-screen edge clamping) for diegetic sci-fi HUD waypoints!
+   */
+  getProjectedWaypoints() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const margin = 64;
+    const shipPos = this.flight.position;
+    const results = [];
+
+    for (const sys of this.celestialSystems) {
+      const distUnits = shipPos.distanceTo(sys.position);
+      const altKm = Math.max(0, (distUnits - sys.radius) * 420);
+      const p = sys.position.clone().project(this.camera);
+      const isBehind = p.z > 1;
+
+      let sx = (p.x * 0.5 + 0.5) * w;
+      let sy = (-p.y * 0.5 + 0.5) * h;
+
+      if (isBehind) {
+        sx = w - sx;
+        sy = h - sy;
+      }
+
+      const offscreen = isBehind || sx < margin || sx > w - margin || sy < margin || sy > h - margin;
+      if (offscreen) {
+        const dx = sx - w * 0.5;
+        const dy = sy - h * 0.5;
+        const ang = Math.atan2(dy, dx);
+        const rx = w * 0.5 - margin;
+        const ry = h * 0.5 - margin;
+        const scale = Math.min(Math.abs(rx / (Math.cos(ang) || 0.0001)), Math.abs(ry / (Math.sin(ang) || 0.0001)));
+        sx = w * 0.5 + Math.cos(ang) * scale;
+        sy = h * 0.5 + Math.sin(ang) * scale;
+      }
+
+      results.push({
+        id: sys.id,
+        name: sys.name,
+        altKm,
+        x: sx,
+        y: sy,
+        offscreen,
+        angleRad: Math.atan2(sy - h * 0.5, sx - w * 0.5),
+      });
+    }
+    return results;
+  }
+
+  _triggerBurst(localOrigin, colorHex, power = 1.0) {
     const posAttr = this.burstParticles.geometry.attributes.position;
     const count = posAttr.count;
     for (let i = 0; i < count; i++) {
-      posAttr.setXYZ(i, origin.x, origin.y, origin.z);
+      posAttr.setXYZ(i, localOrigin.x, localOrigin.y, localOrigin.z);
       const speed = (2.8 + Math.random() * 8.6) * power;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
@@ -1394,259 +1541,29 @@ export class AstralTreeScene {
   }
 
   /**
-   * GRAND FINALE: 4-Act Pure-Cinema Sequence
-   * Act I  (0.0s - 3.4s): All 42 classmate stars cascade-ignite up the spiral galaxy tree
-   * Act II (3.4s - 4.9s): Gravitational vacuum implosion -> Supernova detonation scattering 20,500 stars
-   * Act III(4.9s - 10.6s): 20,500 GPU stars & 42 golden JWST nodes swirl & lock into monumental 3D "SHANNON"
-   * Act IV (10.6s+): Zero text, zero boxes — pure interactive 360° 3D starlight "SHANNON" in deep space!
+   * Computes a world-space camera offset relative to the Ark's current location & heading.
    */
-  playShannonFinale(unlitIds = [], hooks = {}) {
-    this.cancelCutscene();
-    this.isCutscene = true;
-    this.isShannonMode = true;
-    this.controls.enabled = false;
-
-    // Ensure SHANNON geometry is freshly sampled with loaded serif font
-    this._assignShannonTargets();
-
-    // Reset morph uniforms cleanly if already in tree mode
-    this.galaxyStarUniforms.uImplode.value = 0;
-    this.galaxyStarUniforms.uExplode.value = 0;
-    this.galaxyStarUniforms.uMorph.value = 0;
-    this.galaxyStarUniforms.uSpinScale.value = 1;
-    this.nebulaUniforms.uImplode.value = 0;
-    this.nebulaUniforms.uExplode.value = 0;
-    this.nebulaUniforms.uMorph.value = 0;
-    this.nebulaUniforms.uSpinScale.value = 1;
-    if (this.constellationMat) this.constellationMat.opacity = 0;
-    this.summitGroup.visible = true;
-    this.summitSpikeMat.opacity = 1.0;
-    this.summitCoronaMat.opacity = 0.48;
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        this.isCutscene = false;
-        this.controls.enabled = true;
-        if (hooks.onComplete) hooks.onComplete();
-      },
-    });
-    this.activeTimeline = tl;
-
-    // ========== ACT I (0.0s - 3.4s): Cascade-light all remaining classmates from base to summit ==========
-    tl.call(() => hooks.onAwakenStart && hooks.onAwakenStart(), null, 0.02);
-
-    // Smoothly right camera & orbit gently while pulling back
-    tl.to(this.camera.position, { x: 0, y: 1.5, z: 16.6, duration: 1.4, ease: 'power2.out' }, 0);
-    tl.to(
-      this.camera.up,
-      { x: 0, y: 1, z: 0, duration: 1.1, ease: 'power2.out', onUpdate: () => this.camera.up.normalize() },
-      0
-    );
-    tl.to(this.controls.target, { x: 0, y: 0.4, z: 0, duration: 1.4, ease: 'power2.out' }, 0);
-
-    const orderedUnlit = [...unlitIds];
-    if (orderedUnlit.length > 0) {
-      const spreadSpan = Math.min(3.0, Math.max(1.2, orderedUnlit.length * 0.072));
-      orderedUnlit.forEach((id, idx) => {
-        const tAt = 0.18 + (orderedUnlit.length > 1 ? (idx / (orderedUnlit.length - 1)) * spreadSpan : 0);
-        tl.call(
-          () => {
-            this.illuminateMember(id, idx % 7 === 0);
-            if (hooks.onStarLit) hooks.onStarLit(id);
-          },
-          null,
-          tAt
-        );
-      });
-    } else {
-      // All 42 stars already lit: send a celebratory golden pulse ripple up the spiral arms before collapse
-      const allIds = Array.from(this.starNodes.keys());
-      allIds.forEach((id, idx) => {
-        const tAt = 0.18 + (allIds.length > 1 ? (idx / (allIds.length - 1)) * 2.4 : 0);
-        tl.call(() => this.illuminateMember(id, idx % 10 === 0), null, tAt);
-      });
-    }
-
-    // Subtle energy buildup across the galaxy as 42/42 completes
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.28, duration: 3.1, ease: 'power1.in' }, 0.2);
-    tl.to(this.bloomPass, { strength: 0.65, threshold: 0.65, duration: 3.1 }, 0.2);
-
-    // ========== ACT II (3.4s - 4.9s): Gravitational Vacuum Implosion -> Supernova Detonation ==========
-    const implosionStart = 3.45;
-    const detonateAt = 4.23;
-
-    tl.call(() => hooks.onImplosionStart && hooks.onImplosionStart(), null, implosionStart);
-
-    // 0.78s Interstellar gravity pinch inward
-    tl.to(this.galaxyStarUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
-    tl.to(this.nebulaUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.016, duration: 0.76, ease: 'power2.in' }, implosionStart);
-    tl.to(
-      this.camera,
-      { fov: 38, duration: 0.76, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
-      implosionStart
-    );
-    tl.to(this.summitSpikeSprite.scale, { x: 5.2, y: 5.2, duration: 0.74, ease: 'power2.in' }, implosionStart);
-
-    // DETONATION AT 4.23s!
-    tl.call(
-      () => {
-        this.chromaticPass.uniforms.uGlowColor.value.setHex(0xffe6a0);
-        this._triggerBurst(new THREE.Vector3(0, 0.6, 0), 0xffe49c, 1.85);
-        if (hooks.onDetonate) hooks.onDetonate();
-      },
-      null,
-      detonateAt
-    );
-
-    // Twin 3D shockwave rings at center
-    tl.set(this.shockRing1.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
-    tl.set(this.shockRing2.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
-    tl.set(this.shockRing1.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
-    tl.set(this.shockRing2.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
-    tl.set(this.shockMat1.color, { r: 1, g: 0.9, b: 0.62 }, detonateAt);
-    tl.set(this.shockMat2.color, { r: 0.52, g: 0.85, b: 1 }, detonateAt);
-    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out' }, detonateAt);
-    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out' }, detonateAt);
-    tl.to(this.shockRing1.scale, { x: 32, y: 32, z: 32, duration: 1.35, ease: 'power3.out' }, detonateAt);
-    tl.to(this.shockRing2.scale, { x: 26, y: 26, z: 26, duration: 1.5, ease: 'power3.out' }, detonateAt);
-
-    // Blast all 20,500 stars outward into deep space & dissolve summit star smoothly
-    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
-    tl.to(this.nebulaUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
-    tl.to(this.galaxyStarUniforms.uExplode, { value: 1.0, duration: 0.85, ease: 'power3.out' }, detonateAt);
-    tl.to(this.nebulaUniforms.uExplode, { value: 0.85, duration: 0.85, ease: 'power3.out' }, detonateAt);
-    tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
-    tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out' }, detonateAt);
-    tl.to(this.bloomPass, { strength: 1.25, threshold: 0.5, duration: 0.25 }, detonateAt);
-    tl.to(
-      this.camera,
-      { fov: 50, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
-      detonateAt
-    );
-
-    // ========== ACT III (4.95s - 10.6s): 20,500 Stars & 42 JWST Nodes Gravitationally Form 3D "SHANNON"! ==========
-    const morphStart = 4.95;
-
-    tl.to(this.galaxyStarUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
-    tl.to(this.nebulaUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
-    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
-    tl.to(this.nebulaUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
-    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
-    tl.to(this.nebulaUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.22, duration: 3.0 }, morphStart + 1.0);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 2.0, ease: 'power2.out' }, morphStart);
-    tl.to(
-      this.bloomPass,
-      { strength: 0.48, threshold: 0.7, duration: 2.4, ease: 'power2.out' },
-      morphStart + 0.6
-    );
-
-    // Majestic panoramic camera arc revealing the 3D parallax thickness of SHANNON in real space!
-    tl.to(this.controls.target, { x: 0, y: 0.25, z: 0, duration: 2.2, ease: 'power2.inOut' }, morphStart);
-    tl.to(this.camera.position, { x: -3.0, y: 0.7, z: 17.2, duration: 2.8, ease: 'power2.inOut' }, morphStart);
-    tl.to(this.camera.position, { x: 2.1, y: -0.22, z: 16.6, duration: 2.4, ease: 'sine.inOut' }, morphStart + 2.8);
-    tl.to(this.camera.position, { x: 0, y: 0.25, z: 16.2, duration: 1.6, ease: 'power3.out' }, morphStart + 5.2);
-    tl.to(
-      this.camera,
-      { fov: 44, duration: 3.0, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() },
-      morphStart + 1.5
-    );
-
-    // Majestic symphonic chord blooms right as SHANNON locks cleanly into constellation form!
-    tl.call(() => hooks.onShannonFormed && hooks.onShannonFormed(), null, morphStart + 3.45);
-
-    // Subtle golden constellation lines softly appear along the letter strokes connecting the 6 classmate stars per letter!
-    if (this.constellationMat) {
-      tl.to(this.constellationMat, { opacity: 0.28, duration: 1.6, ease: 'power2.out' }, morphStart + 3.8);
-    }
-
-    // Refine all 42 golden classmate JWST star scales cleanly for constellation jewel clarity
-    tl.call(
-      () => {
-        this.starNodes.forEach((node) => {
-          node.baseScale = 0.86;
-          gsap.to(node.sprite.scale, { x: 0.86, y: 0.86, duration: 1.2, ease: 'power2.out' });
-        });
-      },
-      null,
-      morphStart + 2.5
-    );
+  _arkLocalToWorld(x, y, z) {
+    return new THREE.Vector3(x, y, z).applyQuaternion(this.arkGroup.quaternion).add(this.arkGroup.position);
   }
 
   /**
-   * Smoothly morphs the 3D SHANNON constellation back into the Spiral Galaxy Christmas Tree!
+   * Captain Summon Warp Cutscene — runs seamlessly AT THE SHIP'S CURRENT 3D SPACE COORDINATES!
    */
-  morphBackToTree(onDone) {
-    if (!this.isShannonMode) {
-      if (onDone) onDone();
-      return;
-    }
-    this.cancelCutscene();
-    this.isCutscene = true;
-    this.controls.enabled = false;
-
-    const tl = gsap.timeline({
-      onComplete: () => {
-        this.isShannonMode = false;
-        this.isCutscene = false;
-        this.controls.enabled = true;
-        if (onDone) onDone();
-      },
-    });
-    this.activeTimeline = tl;
-
-    if (this.constellationMat) {
-      tl.to(this.constellationMat, { opacity: 0, duration: 0.5 }, 0);
-    }
-    tl.to(this.galaxyStarUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
-    tl.to(this.nebulaUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
-    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
-    tl.to(this.nebulaUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 1.8 }, 0.3);
-    tl.to(this.summitSpikeMat, { opacity: 1.0, duration: 1.2, ease: 'power2.out' }, 1.1);
-    tl.to(this.summitCoronaMat, { opacity: 0.48, duration: 1.2, ease: 'power2.out' }, 1.1);
-    tl.set(this.summitSpikeSprite.scale, { x: 3.25, y: 3.25 }, 0);
-    tl.set(this.shockRing1.position, { x: 0, y: 4.65, z: 0 }, 0);
-    tl.set(this.shockRing2.position, { x: 0, y: 4.65, z: 0 }, 0);
-
-    tl.to(this.camera.position, { x: this.defaultCamPos.x, y: this.defaultCamPos.y, z: this.defaultCamPos.z, duration: 2.0, ease: 'power3.inOut' }, 0.2);
-    tl.to(
-      this.camera.up,
-      { x: 0, y: 1, z: 0, duration: 1.4, ease: 'power2.out', onUpdate: () => this.camera.up.normalize() },
-      0.2
-    );
-    tl.to(this.controls.target, { x: this.defaultTarget.x, y: this.defaultTarget.y, z: this.defaultTarget.z, duration: 2.0, ease: 'power3.inOut' }, 0.2);
-
-    this.starNodes.forEach((node) => {
-      node.baseScale = node.lit ? 1.24 : 0.34;
-    });
-  }
-
-  /**
-   * Captures a pure, zero-UI 16:9 PNG snapshot straight from the WebGL composer!
-   */
-  captureSnapshotDataURL() {
-    this.composer.render();
-    return this.renderer.domElement.toDataURL('image/png');
-  }
-
   playPersonWarpCutscene(tier = 'wealth', hooks = {}) {
     this.cancelCutscene();
     this.isCutscene = true;
+    this.cameraMode = 'cutscene';
+    this.flight.enabled = false;
+    this.flight.clearInputs();
     this.controls.enabled = false;
 
-    const palette = {
-      wisdom: { tell: 0x7ce4ff, peak: 0xdff7ff, aberr: 0.017 },
-      wealth: { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 },
-      romance: { tell: 0xff9ec7, peak: 0xffe0ef, aberr: 0.019 },
-      elation: { tell: 0xffa066, peak: 0xffd59e, aberr: 0.021 },
-    }[tier] || { tell: 0xffd566, peak: 0xffe89e, aberr: 0.019 };
+    // Upright the tree gracefully for the heroic starlight summon!
+    gsap.to(this.arkAttitudeGroup.rotation, { x: 0, z: 0, duration: 0.75, ease: 'power2.out' });
 
+    const tellColor = new THREE.Color(0xffd566);
+    const peakColor = new THREE.Color(0xffe89e);
     const blue = new THREE.Color(0x8ad8ff);
-    const tellColor = new THREE.Color(palette.tell);
-    const peakColor = new THREE.Color(palette.peak);
 
     this.cometFlareMat.color.copy(blue);
     this.trailUniforms.uColor.value.copy(blue);
@@ -1682,166 +1599,271 @@ export class AstralTreeScene {
       attr.needsUpdate = true;
     };
 
+    const camHigh = this._arkLocalToWorld(0, 5.4, 17.5);
+    const camClose = this._arkLocalToWorld(0.4, 4.9, 13.0);
+    const camReveal = this._arkLocalToWorld(0, 3.2, 20.5);
+    const lookSummit = this._arkLocalToWorld(0, 5.2, 0);
+    const lookCenter = this._arkLocalToWorld(0, 0.8, 0);
+    this.cutsceneLookTarget = lookCenter.clone();
+
     const tl = gsap.timeline({
       onComplete: () => {
-        this._finishCutsceneState();
+        this._finishCutsceneState(true);
         if (hooks.onComplete) hooks.onComplete();
       },
     });
     this.activeTimeline = tl;
-
     this.cutsceneSkipCallback = () => tl.progress(1);
 
-    tl.to(this.camera.position, { x: 0, y: 5.4, z: 16.5, duration: 0.95, ease: 'power3.inOut' }, 0);
-    tl.to(
-      this.camera.up,
-      { x: 0, y: 1, z: 0, duration: 0.85, ease: 'power3.out', onUpdate: () => this.camera.up.normalize() },
-      0
-    );
-    tl.to(this.controls.target, { x: 0, y: 6.2, z: 0, duration: 0.95, ease: 'power3.inOut' }, 0);
-    tl.to(
-      this.camera,
-      { fov: 66, duration: 0.95, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
-      0
-    );
-    tl.to(this.warpStreakMat, { opacity: 0.72, duration: 0.7, ease: 'power2.in' }, 0.12);
+    tl.to(this.camera.position, { x: camHigh.x, y: camHigh.y, z: camHigh.z, duration: 0.9, ease: 'power3.inOut' }, 0);
+    tl.to(this.cutsceneLookTarget, { x: lookSummit.x, y: lookSummit.y, z: lookSummit.z, duration: 0.9, ease: 'power3.inOut' }, 0);
+    tl.to(this.camera, { fov: 64, duration: 0.9, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() }, 0);
+    tl.to(this.warpStreakMat, { opacity: 0.68, duration: 0.65 }, 0.12);
     tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.38, duration: 0.85 }, 0);
     tl.to(this.nebulaUniforms.uEnergy, { value: 1.45, duration: 0.85 }, 0);
 
-    tl.to(this.trailUniforms.uOpacity, { value: 0.95, duration: 0.35 }, 0.65);
-    tl.to(progressObj, { t: 1, duration: 1.72, ease: 'power2.in', onUpdate: updateCometPos }, 0.65);
+    tl.to(this.trailUniforms.uOpacity, { value: 0.95, duration: 0.35 }, 0.62);
+    tl.to(progressObj, { t: 1, duration: 1.65, ease: 'power2.in', onUpdate: updateCometPos }, 0.62);
 
-    tl.call(() => hooks.onTell && hooks.onTell(tier), null, 1.42);
-    tl.to(this.cometFlareMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
-    tl.to(this.trailUniforms.uColor.value, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
-    tl.to(this.warpStreakMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.42);
-    tl.to(this.cometFlare.scale, { x: 6.0, y: 6.0, duration: 0.45, ease: 'power2.out' }, 1.42);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.45, ease: 'power2.out' }, 1.42);
-    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.5, duration: 0.45 }, 1.42);
-    tl.to(this.camera.position, { x: 0.25, y: 4.9, z: 12.2, duration: 0.9, ease: 'power2.in' }, 1.42);
-    tl.to(this.controls.target, { x: 0, y: 4.65, z: 0, duration: 0.9, ease: 'power2.in' }, 1.42);
+    tl.call(() => hooks.onTell && hooks.onTell(tier), null, 1.38);
+    tl.to(this.cometFlareMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.38);
+    tl.to(this.trailUniforms.uColor.value, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.38);
+    tl.to(this.warpStreakMat.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b, duration: 0.32 }, 1.38);
+    tl.to(this.cometFlare.scale, { x: 6.0, y: 6.0, duration: 0.45, ease: 'power2.out' }, 1.38);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.019, duration: 0.45, ease: 'power2.out' }, 1.38);
+    tl.to(this.bloomPass, { strength: 1.12, threshold: 0.5, duration: 0.45 }, 1.38);
+    tl.to(this.camera.position, { x: camClose.x, y: camClose.y, z: camClose.z, duration: 0.88, ease: 'power2.in' }, 1.38);
 
     tl.call(
       () => {
         this.cometGroup.visible = false;
         this.trailUniforms.uOpacity.value = 0;
         this.chromaticPass.uniforms.uGlowColor.value.copy(peakColor);
-        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), palette.peak, 1.25);
+        this._triggerBurst(new THREE.Vector3(0, 4.65, 0), 0xffe89e, 1.25);
         if (hooks.onImpact) hooks.onImpact(tier);
       },
       null,
-      2.36
+      2.28
     );
 
-    tl.set(this.shockRing1.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.36);
-    tl.set(this.shockRing2.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.36);
-    tl.set(this.shockMat1.color, { r: peakColor.r, g: peakColor.g, b: peakColor.b }, 2.36);
-    tl.set(this.shockMat2.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b }, 2.36);
-    tl.fromTo(this.shockMat1, { opacity: 0.9 }, { opacity: 0, duration: 0.95, ease: 'power2.out' }, 2.36);
-    tl.fromTo(this.shockMat2, { opacity: 0.8 }, { opacity: 0, duration: 1.05, ease: 'power2.out' }, 2.36);
-    tl.to(this.shockRing1.scale, { x: 22, y: 22, z: 22, duration: 0.95, ease: 'power3.out' }, 2.36);
-    tl.to(this.shockRing2.scale, { x: 18, y: 18, z: 18, duration: 1.05, ease: 'power3.out' }, 2.36);
+    tl.set(this.shockRing1.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.28);
+    tl.set(this.shockRing2.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.28);
+    tl.set(this.shockMat1.color, { r: peakColor.r, g: peakColor.g, b: peakColor.b }, 2.28);
+    tl.set(this.shockMat2.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b }, 2.28);
+    tl.fromTo(this.shockMat1, { opacity: 0.9 }, { opacity: 0, duration: 0.95, ease: 'power2.out' }, 2.28);
+    tl.fromTo(this.shockMat2, { opacity: 0.8 }, { opacity: 0, duration: 1.05, ease: 'power2.out' }, 2.28);
+    tl.to(this.shockRing1.scale, { x: 22, y: 22, z: 22, duration: 0.95, ease: 'power3.out' }, 2.28);
+    tl.to(this.shockRing2.scale, { x: 18, y: 18, z: 18, duration: 1.05, ease: 'power3.out' }, 2.28);
 
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.36);
-    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.45 }, 2.36);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 0.9, ease: 'power2.out' }, 2.48);
-    tl.to(
-      this.bloomPass,
-      { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.9 },
-      2.48
-    );
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
-    tl.to(this.nebulaUniforms.uEnergy, { value: 1.0, duration: 0.9 }, 2.48);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.28);
+    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.45 }, 2.28);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.85, ease: 'power2.out' }, 2.4);
+    tl.to(this.bloomPass, { strength: this.quality === 'performance' ? 0.32 : this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.85 }, 2.4);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 0.85 }, 2.4);
+    tl.to(this.nebulaUniforms.uEnergy, { value: 1.0, duration: 0.85 }, 2.4);
 
-    tl.to(this.camera.position, { x: 0, y: 1.65, z: 15.8, duration: 1.05, ease: 'power3.out' }, 2.42);
-    tl.to(this.controls.target, { x: 0, y: 0.1, z: 0, duration: 1.05, ease: 'power3.out' }, 2.42);
-    tl.to(
-      this.camera,
-      { fov: 44, duration: 1.05, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
-      2.42
-    );
+    tl.to(this.camera.position, { x: camReveal.x, y: camReveal.y, z: camReveal.z, duration: 0.95, ease: 'power3.out' }, 2.34);
+    tl.to(this.cutsceneLookTarget, { x: lookCenter.x, y: lookCenter.y, z: lookCenter.z, duration: 0.95, ease: 'power3.out' }, 2.34);
+    tl.to(this.camera, { fov: 46, duration: 0.95, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() }, 2.34);
   }
 
-  playCardBurstCutscene(tier = 'wealth', hooks = {}) {
+  resumeFlightFromCutscene() {
+    this.isCutscene = false;
+    this.cameraMode = 'flight';
+    this.flightPaused = false;
+    this.flight.enabled = true;
+    this.controls.enabled = false;
+    this.flight.camPos.copy(this.camera.position);
+    this.flight.currentFov = this.camera.fov;
+  }
+
+  /**
+   * GRAND FINALE: 4-Act Pure-Cinema Sequence -> 3D "SHANNON" right in deep space!
+   */
+  playShannonFinale(unlitIds = [], hooks = {}) {
     this.cancelCutscene();
     this.isCutscene = true;
+    this.isShannonMode = true;
+    this.cameraMode = 'cutscene';
+    this.flight.enabled = false;
+    this.flight.clearInputs();
     this.controls.enabled = false;
+    this.propulsion.setVisible(false);
 
-    const palette = {
-      wisdom: { color: 0x7ce4ff, aberr: 0.018 },
-      wealth: { color: 0xffd766, aberr: 0.022 },
-      romance: { color: 0xff9ec7, aberr: 0.021 },
-      elation: { color: 0xff9660, aberr: 0.023 },
-    }[tier] || { color: 0xffd766, aberr: 0.022 };
+    // Level out the Ark gently so SHANNON reads straight & monumental
+    gsap.to(this.arkAttitudeGroup.rotation, { x: 0, y: 0, z: 0, duration: 0.9, ease: 'power2.out' });
+    this._assignShannonTargets();
 
-    const c = new THREE.Color(palette.color);
-    this.warpStreakMat.color.copy(c);
-    this.chromaticPass.uniforms.uGlowColor.value.copy(c);
+    this.galaxyStarUniforms.uImplode.value = 0;
+    this.galaxyStarUniforms.uExplode.value = 0;
+    this.galaxyStarUniforms.uMorph.value = 0;
+    this.galaxyStarUniforms.uSpinScale.value = 1;
+    this.nebulaUniforms.uImplode.value = 0;
+    this.nebulaUniforms.uExplode.value = 0;
+    this.nebulaUniforms.uMorph.value = 0;
+    this.nebulaUniforms.uSpinScale.value = 1;
+    if (this.constellationMat) this.constellationMat.opacity = 0;
+    this.summitGroup.visible = true;
+    this.summitSpikeMat.opacity = 1.0;
+    this.summitCoronaMat.opacity = 0.48;
+
+    const pAct1 = this._arkLocalToWorld(0, 1.5, 16.6);
+    const pArc1 = this._arkLocalToWorld(-3.0, 0.7, 17.2);
+    const pArc2 = this._arkLocalToWorld(2.1, -0.22, 16.6);
+    const pFinal = this._arkLocalToWorld(0, 0.25, 16.2);
+    const lookC = this._arkLocalToWorld(0, 0.35, 0);
+    this.cutsceneLookTarget = lookC.clone();
 
     const tl = gsap.timeline({
       onComplete: () => {
-        this._finishCutsceneState();
+        this.isCutscene = false;
+        this.cameraMode = 'shannon';
+        this.controls.target.copy(lookC);
+        this.controls.enabled = true;
         if (hooks.onComplete) hooks.onComplete();
       },
     });
     this.activeTimeline = tl;
 
-    tl.to(
-      this.camera,
-      { fov: 58, duration: 0.56, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
-      0
-    );
-    tl.to(this.warpStreakMat, { opacity: 0.62, duration: 0.48 }, 0);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: palette.aberr, duration: 0.54, ease: 'power2.in' }, 0);
-    tl.to(this.bloomPass, { strength: 1.05, threshold: 0.52, duration: 0.54 }, 0);
+    tl.call(() => hooks.onAwakenStart && hooks.onAwakenStart(), null, 0.02);
+    tl.to(this.camera.position, { x: pAct1.x, y: pAct1.y, z: pAct1.z, duration: 1.4, ease: 'power2.out' }, 0);
+    tl.to(this.camera.up, { x: 0, y: 1, z: 0, duration: 1.1, ease: 'power2.out', onUpdate: () => this.camera.up.normalize() }, 0);
+
+    const orderedUnlit = [...unlitIds];
+    if (orderedUnlit.length > 0) {
+      const spreadSpan = Math.min(3.0, Math.max(1.2, orderedUnlit.length * 0.072));
+      orderedUnlit.forEach((id, idx) => {
+        const tAt = 0.18 + (orderedUnlit.length > 1 ? (idx / (orderedUnlit.length - 1)) * spreadSpan : 0);
+        tl.call(
+          () => {
+            this.illuminateMember(id, idx % 7 === 0);
+            if (hooks.onStarLit) hooks.onStarLit(id);
+          },
+          null,
+          tAt
+        );
+      });
+    } else {
+      const allIds = Array.from(this.starNodes.keys());
+      allIds.forEach((id, idx) => {
+        const tAt = 0.18 + (allIds.length > 1 ? (idx / (allIds.length - 1)) * 2.4 : 0);
+        tl.call(() => this.illuminateMember(id, idx % 10 === 0), null, tAt);
+      });
+    }
+
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.28, duration: 3.1, ease: 'power1.in' }, 0.2);
+    tl.to(this.bloomPass, { strength: 0.65, threshold: 0.65, duration: 3.1 }, 0.2);
+
+    const implosionStart = 3.45;
+    const detonateAt = 4.23;
+
+    tl.call(() => hooks.onImplosionStart && hooks.onImplosionStart(), null, implosionStart);
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
+    tl.to(this.nebulaUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.016, duration: 0.76, ease: 'power2.in' }, implosionStart);
+    tl.to(this.camera, { fov: 38, duration: 0.76, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() }, implosionStart);
+    tl.to(this.summitSpikeSprite.scale, { x: 5.2, y: 5.2, duration: 0.74, ease: 'power2.in' }, implosionStart);
 
     tl.call(
       () => {
-        this._triggerBurst(new THREE.Vector3(0, 1.2, 2.0), palette.color, 1.15);
-        if (hooks.onImpact) hooks.onImpact(tier);
+        this.chromaticPass.uniforms.uGlowColor.value.setHex(0xffe6a0);
+        this._triggerBurst(new THREE.Vector3(0, 0.6, 0), 0xffe49c, 1.85);
+        if (hooks.onDetonate) hooks.onDetonate();
       },
       null,
-      0.58
+      detonateAt
     );
 
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0, duration: 0.78, ease: 'power2.out' }, 0.58);
-    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.48 }, 0.6);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 0.8, ease: 'power2.out' }, 0.62);
-    tl.to(
-      this.bloomPass,
-      { strength: this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.8 },
-      0.62
-    );
-    tl.to(
-      this.camera,
-      { fov: 44, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
-      0.6
+    tl.set(this.shockRing1.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
+    tl.set(this.shockRing2.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
+    tl.set(this.shockRing1.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
+    tl.set(this.shockRing2.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
+    tl.set(this.shockMat1.color, { r: 1, g: 0.9, b: 0.62 }, detonateAt);
+    tl.set(this.shockMat2.color, { r: 0.52, g: 0.85, b: 1 }, detonateAt);
+    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out' }, detonateAt);
+    tl.to(this.shockRing1.scale, { x: 32, y: 32, z: 32, duration: 1.35, ease: 'power3.out' }, detonateAt);
+    tl.to(this.shockRing2.scale, { x: 26, y: 26, z: 26, duration: 1.5, ease: 'power3.out' }, detonateAt);
+
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
+    tl.to(this.nebulaUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 1.0, duration: 0.85, ease: 'power3.out' }, detonateAt);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.85, duration: 0.85, ease: 'power3.out' }, detonateAt);
+    tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
+    tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out' }, detonateAt);
+    tl.to(this.bloomPass, { strength: 1.25, threshold: 0.5, duration: 0.25 }, detonateAt);
+    tl.to(this.camera, { fov: 50, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() }, detonateAt);
+
+    const morphStart = 4.95;
+    tl.to(this.galaxyStarUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.nebulaUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
+    tl.to(this.nebulaUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.22, duration: 3.0 }, morphStart + 1.0);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 2.0, ease: 'power2.out' }, morphStart);
+    tl.to(this.bloomPass, { strength: 0.46, threshold: 0.7, duration: 2.4, ease: 'power2.out' }, morphStart + 0.6);
+
+    tl.to(this.camera.position, { x: pArc1.x, y: pArc1.y, z: pArc1.z, duration: 2.8, ease: 'power2.inOut' }, morphStart);
+    tl.to(this.camera.position, { x: pArc2.x, y: pArc2.y, z: pArc2.z, duration: 2.4, ease: 'sine.inOut' }, morphStart + 2.8);
+    tl.to(this.camera.position, { x: pFinal.x, y: pFinal.y, z: pFinal.z, duration: 1.6, ease: 'power3.out' }, morphStart + 5.2);
+    tl.to(this.camera, { fov: 44, duration: 3.0, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() }, morphStart + 1.5);
+
+    tl.call(() => hooks.onShannonFormed && hooks.onShannonFormed(), null, morphStart + 3.45);
+    if (this.constellationMat) {
+      tl.to(this.constellationMat, { opacity: 0.28, duration: 1.6, ease: 'power2.out' }, morphStart + 3.8);
+    }
+    tl.call(
+      () => {
+        this.starNodes.forEach((node) => {
+          node.baseScale = 0.86;
+          gsap.to(node.sprite.scale, { x: 0.86, y: 0.86, duration: 1.2, ease: 'power2.out' });
+        });
+      },
+      null,
+      morphStart + 2.5
     );
   }
 
-  resetCameraToIdle() {
-    this.controls.enabled = true;
-    gsap.to(this.camera.position, {
-      x: this.defaultCamPos.x,
-      y: this.defaultCamPos.y,
-      z: this.defaultCamPos.z,
-      duration: 1.0,
-      ease: 'power3.out',
+  morphBackToTree(onDone) {
+    if (!this.isShannonMode) {
+      if (onDone) onDone();
+      return;
+    }
+    this.cancelCutscene();
+    this.isCutscene = true;
+    this.cameraMode = 'cutscene';
+    this.controls.enabled = false;
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.isShannonMode = false;
+        this.isCutscene = false;
+        this.propulsion.setVisible(true);
+        this.resumeFlightFromCutscene();
+        if (onDone) onDone();
+      },
     });
-    gsap.to(this.camera.up, {
-      x: 0,
-      y: 1,
-      z: 0,
-      duration: 0.95,
-      ease: 'power3.out',
-      onUpdate: () => this.camera.up.normalize(),
-    });
-    gsap.to(this.controls.target, {
-      x: this.defaultTarget.x,
-      y: this.defaultTarget.y,
-      z: this.defaultTarget.z,
-      duration: 1.0,
-      ease: 'power3.out',
+    this.activeTimeline = tl;
+
+    if (this.constellationMat) tl.to(this.constellationMat, { opacity: 0, duration: 0.5 }, 0);
+    tl.to(this.galaxyStarUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
+    tl.to(this.nebulaUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
+    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
+    tl.to(this.nebulaUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 1.8 }, 0.3);
+    tl.to(this.summitSpikeMat, { opacity: 1.0, duration: 1.2, ease: 'power2.out' }, 1.1);
+    tl.to(this.summitCoronaMat, { opacity: 0.48, duration: 1.2, ease: 'power2.out' }, 1.1);
+    tl.set(this.summitSpikeSprite.scale, { x: 3.25, y: 3.25 }, 0);
+
+    const pBack = this._arkLocalToWorld(0, 4.8, 22.0);
+    tl.to(this.camera.position, { x: pBack.x, y: pBack.y, z: pBack.z, duration: 2.0, ease: 'power3.inOut' }, 0.2);
+    tl.to(this.camera, { fov: 46, duration: 1.8, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() }, 0.2);
+
+    this.starNodes.forEach((node) => {
+      node.baseScale = node.lit ? 1.24 : 0.34;
     });
   }
 
@@ -1859,21 +1881,29 @@ export class AstralTreeScene {
       this.activeTimeline = null;
     }
     this.cutsceneSkipCallback = null;
-    this._finishCutsceneState();
+    this._finishCutsceneState(false);
   }
 
-  _finishCutsceneState() {
+  _finishCutsceneState(keepCutsceneHold = false) {
     this.isCutscene = false;
     this.cometGroup.visible = false;
     this.trailUniforms.uOpacity.value = 0;
     this.warpStreakMat.opacity = 0;
-    this.chromaticPass.uniforms.uAberration.value = 0.0004;
+    this.shockMat1.opacity = 0;
+    this.shockMat2.opacity = 0;
+    this.chromaticPass.uniforms.uAberration.value = 0.0005;
     this.chromaticPass.uniforms.uRadialGlow.value = 0;
-    this.bloomPass.strength = this.theme.three.bloomStrength;
+    if (this.cameraMode !== 'gameover') {
+      this.chromaticPass.uniforms.uDangerPulse.value = 0;
+    }
+    this.bloomPass.strength = this.quality === 'performance' ? 0.32 : this.theme.three.bloomStrength;
     this.bloomPass.threshold = this.theme.three.bloomThreshold;
     this.galaxyStarUniforms.uEnergy.value = 1.0;
     this.nebulaUniforms.uEnergy.value = 1.0;
-    this.controls.enabled = true;
+    if (!keepCutsceneHold && !this.isShannonMode && this.cameraMode !== 'gameover') {
+      this.cameraMode = 'flight';
+      this.flight.enabled = !this.flightPaused;
+    }
   }
 
   _animate() {
@@ -1884,15 +1914,89 @@ export class AstralTreeScene {
     this.galaxyStarUniforms.uTime.value = this.elapsed;
     this.nebulaUniforms.uTime.value = this.elapsed;
 
-    // Gentle JWST summit star scintillation (visible in tree mode)
-    if (!this.isShannonMode) {
-      const summitPulse = 3.2 + Math.sin(this.elapsed * 2.1) * 0.16;
+    // 1) Update all celestial bodies in open space
+    for (const sys of this.celestialSystems) {
+      sys.update(dt, this.elapsed, this.flight.position);
+    }
+
+    // 2) Active Starship Flight + Real Physics Evaluation
+    let flightStats = {
+      speed: 0,
+      stepDistance: 0,
+      warpFactor: 0,
+      throttle: 0.2,
+      isWarping: false,
+      isBraking: false,
+      isSlingshot: false,
+    };
+    let primaryHazard = null;
+
+    if (this.cameraMode === 'flight' && !this.flightPaused) {
+      // Sum Newtonian gravitational acceleration from all planets & select closest/highest-priority hazard
+      const totalGravity = new THREE.Vector3();
+      for (const sys of this.celestialSystems) {
+        const rep = sys.evaluatePhysics(this.flight.position, this.flight.velocity, 3.6);
+        totalGravity.add(rep.gravityForce);
+        if (!primaryHazard || rep.warningLevel > primaryHazard.warningLevel || rep.dist < primaryHazard.dist) {
+          primaryHazard = rep;
+        }
+      }
+
+      if (primaryHazard?.inSlingshotZone) {
+        this.flight.triggerSlingshotBoost();
+      }
+
+      const rocheDepth = primaryHazard?.rocheDepth || 0;
+      flightStats = this.flight.update(dt, totalGravity, rocheDepth, this.camera);
+
+      // Sync Ark world transform & Option A upright-to-spearhead warp attitude!
+      this.arkGroup.position.copy(this.flight.position);
+      this.arkGroup.quaternion.copy(this.flight.headingQuat);
+      this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, this.flight.bankAngle);
+
+      // Dynamic post-processing for speed & Roche limit stress
+      const warpAberr = 0.0005 + flightStats.warpFactor * 0.0095 + (flightStats.isSlingshot ? 0.004 : 0) + rocheDepth * 0.011;
+      this.chromaticPass.uniforms.uAberration.value = THREE.MathUtils.lerp(
+        this.chromaticPass.uniforms.uAberration.value,
+        warpAberr,
+        Math.min(1, dt * 6)
+      );
+
+      this.dangerPulse = Math.max(rocheDepth * 0.85, Math.max(0, this.dangerPulse - dt * 2.2));
+      this.chromaticPass.uniforms.uDangerPulse.value = this.dangerPulse;
+
+      this.propulsion.update(dt, this.elapsed, flightStats.throttle, flightStats.warpFactor, rocheDepth);
+    } else if (this.cameraMode === 'gameover') {
+      // Slow tragic camera pull-back orbit around the shattered Ark
+      this.camera.position.addScaledVector(this.flight.forwardDir, -3.5 * dt);
+      this.camera.lookAt(this.arkGroup.position);
+    } else {
+      // Cutscene or SHANNON finale
+      this.propulsion.update(dt, this.elapsed, 0.25, 0.0, 0.0);
+    }
+
+    // 3) Keep Milky Way skybox & infinite parallax space dust centered on camera
+    this.skyDome.position.copy(this.camera.position);
+    this.skyDome.rotation.y = 2.65 + this.elapsed * 0.0015;
+    this.spaceEnv.update(
+      dt,
+      this.elapsed,
+      this.camera,
+      this.arkGroup.quaternion,
+      flightStats.speed,
+      flightStats.warpFactor,
+      flightStats.isSlingshot
+    );
+
+    // 4) JWST summit star scintillation
+    if (!this.isShannonMode && this.cameraMode !== 'gameover') {
+      const summitPulse = (3.2 + Math.sin(this.elapsed * 2.1) * 0.16) * (1 + flightStats.warpFactor * 0.35);
       this.summitSpikeSprite.scale.set(summitPulse, summitPulse, 1);
       const coronaPulse = 1.85 + Math.sin(this.elapsed * 1.6 + 1.0) * 0.14;
       this.summitCorona.scale.set(coronaPulse, coronaPulse, 1);
     }
 
-    // Synchronize all 42 classmate stars smoothly with the exact GPU morph state (Tree -> Implosion -> Supernova -> SHANNON!)
+    // 5) Synchronize 42 classmate stars with exact tree/SHANNON GPU shader morph
     const uImplode = this.galaxyStarUniforms.uImplode.value;
     const uExplode = this.galaxyStarUniforms.uExplode.value;
     const uMorph = this.galaxyStarUniforms.uMorph.value;
@@ -1946,6 +2050,7 @@ export class AstralTreeScene {
       }
     });
 
+    // 6) Cutscene warp streaks & particle bursts
     if (this.warpStreakMat.opacity > 0.01) {
       const sAttr = this.warpStreaks.geometry.attributes.position;
       const speed = 42 * dt;
@@ -1968,7 +2073,7 @@ export class AstralTreeScene {
       const drag = Math.pow(0.955, dt * 60);
       for (let i = 0; i < bAttr.count; i++) {
         this.burstVelocities[i * 3] *= drag;
-        this.burstVelocities[i * 3 + 1] = this.burstVelocities[i * 3 + 1] * drag - 1.15 * dt;
+        this.burstVelocities[i * 3 + 1] *= drag;
         this.burstVelocities[i * 3 + 2] *= drag;
         bAttr.setXYZ(
           i,
@@ -1981,13 +2086,24 @@ export class AstralTreeScene {
       this.burstMat.opacity = Math.pow(this.burstLife, 1.35);
     }
 
-    this.skyDome.rotation.y = 2.65 + this.elapsed * 0.004;
-
-    if (this.isCutscene) {
-      this.camera.lookAt(this.controls.target);
-    } else {
+    // 7) Camera control handoff
+    if (this.cameraMode === 'cutscene' && this.cutsceneLookTarget) {
+      this.camera.lookAt(this.cutsceneLookTarget);
+    } else if (this.cameraMode === 'shannon') {
       this.controls.update();
     }
+
+    // 8) Notify App Orchestrator for Game State, HUD Telemetry, and Spatial Audio
+    if (this.onTelemetryTick) {
+      this.onTelemetryTick({
+        dt,
+        flightStats,
+        hazardReport: primaryHazard,
+        waypoints: this.cameraMode === 'flight' ? this.getProjectedWaypoints() : [],
+        activeFlight: this.cameraMode === 'flight' && !this.flightPaused,
+      });
+    }
+
     this.composer.render();
   }
 }

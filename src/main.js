@@ -1,4 +1,3 @@
-import { MASTER_THEME } from './data/themes.js';
 import {
   loadRoster,
   parseRosterText,
@@ -6,29 +5,31 @@ import {
   loadSessionState,
   saveSessionState,
 } from './data/roster.js';
-import { rollThreeFateCards } from './data/cards.js';
 import { AstralTreeScene } from './engine/scene3d.js';
 import { AstralAudioEngine } from './engine/audio.js';
-import { exportFortuneCardPNG } from './engine/exporter.js';
-import { DrawStageUI } from './ui/drawStage.js';
+import { ExpeditionGameState, DIFFICULTY_PRESETS } from './engine/gameState.js';
+import { FlightHudUI } from './ui/flightHud.js';
 import { HostPanelUI, DEFAULT_FINALE_HOTKEY, matchesHotkey } from './ui/hostPanel.js';
 
 /**
- * Main Application Orchestrator — ASTRAL EVE · 2027 Christmas Star-Wish Showcase
+ * Main Application Orchestrator — SHANNON ARK · 2027 Open-Universe Starship Expedition (Batch 1)
  */
-class AstralChristmasApp {
+class AstralExpeditionApp {
   constructor() {
     this.roster = loadRoster();
     this.session = loadSessionState();
     this.litIdSet = new Set(this.session.litIds || []);
     this.finaleHotkey = this.session.finaleHotkey || { ...DEFAULT_FINALE_HOTKEY };
-    this.stage = 'idle'; // 'idle' | 'cutscene' | 'person-reveal' | 'tri-select' | 'fortune-reveal' | 'finale-cutscene' | 'shannon'
+    this.quality = this.session.quality || 'cinematic';
+    const savedDifficulty = this.session.difficulty || 'realistic';
+
+    // Unified live universe states: 'flight' | 'cutscene' | 'captain-reveal' | 'gameover' | 'finale-cutscene' | 'shannon'
+    this.stage = 'flight';
     this.showStarLabels = false;
     this.toastTimer = null;
 
-    // DOM references
+    // Core DOM references
     this.canvas = document.getElementById('webgl-canvas');
-    this.idleStage = document.getElementById('idle-stage');
     this.topHud = document.getElementById('top-hud');
     this.classTitleDisplay = document.getElementById('class-title-display');
     this.litCountEl = document.getElementById('lit-count');
@@ -41,32 +42,40 @@ class AstralChristmasApp {
     this.iconAudioOff = document.getElementById('icon-audio-off');
     this.btnFullscreen = document.getElementById('btn-fullscreen');
     this.btnHostPanel = document.getElementById('btn-host-panel');
+    this.diffButtons = Array.from(document.querySelectorAll('.diff-pill-btn'));
     this.starLabelsLayer = document.getElementById('star-labels-layer');
     this.toastBar = document.getElementById('toast-bar');
 
-    // Initialize Engines with Unified Signature Master Theme (方案 A)
+    // Engines
     this.audio = new AstralAudioEngine();
-    this.scene = new AstralTreeScene(this.canvas, MASTER_THEME.id);
-    this.scene.rebuildStarNodes(this.roster, this.litIdSet);
+    this.gameState = new ExpeditionGameState(savedDifficulty);
 
-    // Initialize Draw Stages UI
-    this.drawUI = new DrawStageUI({
+    // Unified Flight HUD + Captain Reveal + Game Over UI
+    this.hud = new FlightHudUI({
       audio: this.audio,
-      scene: this.scene,
-      onSummonThree: (member) => this.enterTriSelectStage(member),
-      onCardChosen: (member, card) => this.recordCardDrawn(member, card),
-      onReturnToTree: () => this.returnToIdleTree(),
-      onExportCard: (member, card) => this.handleExportCard(member, card),
+      onLaunchCaptain: () => this.resumeFlightAfterCaptainReveal(),
+      onGameOverNextCaptain: () => this.summonNextCaptain(true),
+      onGameOverRetry: () => this.respawnCurrentCaptain(),
     });
 
-    // Initialize Discreet Director Console
+    // 3D Open-Universe Scene
+    this.scene = new AstralTreeScene(this.canvas, {
+      quality: this.quality,
+      onTelemetryTick: (frame) => this._handleTelemetryFrame(frame),
+    });
+    this.scene.rebuildStarNodes(this.roster, this.litIdSet);
+
+    // Director Console (Shift + H)
     this.hostUI = new HostPanelUI({
       onSaveTitle: (title) => {
         this.session.classTitle = title;
         this.classTitleDisplay.textContent = title;
         this._persist();
-        this.showToast(`班级标题已更新为「${title}」`);
+        this.showToast(`标题已更新为「${title}」`);
       },
+      onSelectDifficulty: (diffId) => this.setDifficulty(diffId),
+      onSelectQuality: (q) => this.setQuality(q),
+      onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
         if (parsed.length === 0) {
@@ -84,7 +93,6 @@ class AstralChristmasApp {
       },
       onFinaleLightAll: () => this.triggerFinaleCelebration(),
       onMorphToTree: () => this.morphBackToTree(),
-      onCaptureSnapshot: () => this.captureSnapshot(),
       onUpdateFinaleHotkey: (hk) => {
         this.finaleHotkey = hk;
         this.session.finaleHotkey = hk;
@@ -94,7 +102,8 @@ class AstralChristmasApp {
       onResetSession: () => {
         this.litIdSet.clear();
         this.session.litIds = [];
-        this.session.history = [];
+        this.gameState.setCaptain(null);
+        this.hud.updateCaptainDisplay(null);
         if (this.scene.isShannonMode) {
           this.morphBackToTree(() => {
             this.scene.rebuildStarNodes(this.roster, this.litIdSet);
@@ -103,36 +112,222 @@ class AstralChristmasApp {
           this.scene.rebuildStarNodes(this.roster, this.litIdSet);
         }
         this._updateCounts();
-        this.hostUI.renderGallery([]);
         this._persist();
-        this.showToast('本场抽卡记录已重置，全班星饰回归待点亮状态');
+        this.showToast('全班点亮记录已重置，星饰回归待点亮状态');
       },
-      onDownloadHistoryItem: (item) => this.handleExportCard(item.member, item.card),
+      onOpenChange: (isOpen) => {
+        if (this.stage === 'flight') {
+          this.scene.setFlightPaused(isOpen);
+        }
+      },
     });
 
-    this.classTitleDisplay.textContent = this.session.classTitle || '星海圣诞树 · 2027';
+    this.classTitleDisplay.textContent = this.session.classTitle || '流浪星海圣诞树 · 2027';
+    this._syncDifficultyButtons(this.gameState.difficultyId);
+    this.hud.updateCaptainDisplay(null);
     this._updateCounts();
     this._syncHostPanel();
 
     this._bindControls();
     this._startStarLabelLoop();
+
+    // Unlock Web Audio cleanly on first user interaction so continuous flight thrusters come alive
+    const unlockOnce = () => {
+      this.audio.unlock();
+      window.removeEventListener('keydown', unlockOnce);
+      window.removeEventListener('pointerdown', unlockOnce);
+    };
+    window.addEventListener('keydown', unlockOnce);
+    window.addEventListener('pointerdown', unlockOnce);
   }
 
   _syncHostPanel() {
     this.hostUI.syncState({
       classTitle: this.classTitleDisplay.textContent,
       roster: this.roster,
-      history: this.session.history || [],
+      difficulty: this.gameState.difficultyId,
+      quality: this.quality,
       finaleHotkey: this.finaleHotkey,
       isShannonMode: this.stage === 'shannon' || this.scene.isShannonMode,
     });
   }
 
-  _bindControls() {
-    this.btnWishPerson.addEventListener('click', () => this.startPersonWish());
-    this.btnWishPerson.addEventListener('mouseenter', () => {
-      if (this.stage === 'idle') this.audio.playHover(1);
+  _syncDifficultyButtons(diffId) {
+    this.diffButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.diff === diffId);
     });
+  }
+
+  setDifficulty(diffId) {
+    if (!DIFFICULTY_PRESETS[diffId]) return;
+    this.audio.playClick();
+    this.gameState.setDifficulty(diffId);
+    this.session.difficulty = diffId;
+    this._syncDifficultyButtons(diffId);
+    this._syncHostPanel();
+    this._persist();
+    const p = DIFFICULTY_PRESETS[diffId];
+    this.showToast(`已切换为「${p.label}」· ${p.oneHitKill ? '一击致命' : `护盾 ${p.maxHp} HP`}`);
+  }
+
+  setQuality(q) {
+    this.quality = q === 'performance' ? 'performance' : 'cinematic';
+    this.session.quality = this.quality;
+    this.scene.setQuality(this.quality);
+    this._syncHostPanel();
+    this._persist();
+    this.showToast(this.quality === 'performance' ? '已切换至大屏极速流畅模式' : '已切换至电影高画质模式');
+  }
+
+  _handleTelemetryFrame({ dt, flightStats, hazardReport, waypoints, activeFlight }) {
+    if (activeFlight && this.stage === 'flight') {
+      const stepEvents = this.gameState.step(dt, flightStats, hazardReport);
+
+      if (stepEvents.slingshotTriggered) {
+        this.audio.playSlingshotBoost();
+        this.hud.triggerSlingshotBanner();
+      }
+
+      if (stepEvents.hitTriggered && !stepEvents.gameOverTriggered) {
+        this.audio.playHullHit(stepEvents.damageTaken > 65);
+        this.hud.triggerScreenFlash('crimson');
+        this.hud.pulseHullHit();
+        this.scene.triggerShieldHitFX(
+          stepEvents.damageTaken > 65,
+          hazardReport?.collisionHit?.knockback || null
+        );
+      }
+
+      if (stepEvents.gameOverTriggered) {
+        this._triggerGameOver();
+        return;
+      }
+
+      this.hud.updateTelemetry({
+        dt,
+        gameState: this.gameState,
+        flightStats,
+        hazardReport,
+        stepEvents,
+        waypoints,
+      });
+
+      const speedNorm = flightStats.speed / 120;
+      this.audio.updateFlightAudio(speedNorm, flightStats.warpFactor, hazardReport?.rocheDepth || 0, true);
+    } else {
+      this.audio.updateFlightAudio(0, 0, 0, false);
+    }
+  }
+
+  _triggerGameOver() {
+    this.stage = 'gameover';
+    this.hud.setHudVisible(false);
+    this.hud.triggerScreenFlash('crimson');
+    this.audio.updateFlightAudio(0, 0, 0, false);
+    this.audio.playGameOverBreach();
+    this.scene.playHullBreachSequence();
+
+    // Slight dramatic beat so the hull disintegration shockwave shines before Game Over telemetry appears
+    setTimeout(() => {
+      if (this.stage === 'gameover') {
+        this.hud.showGameOver(this.gameState);
+      }
+    }, 680);
+  }
+
+  respawnCurrentCaptain() {
+    this.audio.playClick();
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.gameState.resetRun();
+    this.scene.resetShipForNewRun();
+    this.hud.setHudVisible(true);
+    this.topHud.classList.remove('is-dimmed', 'is-shannon-minimal');
+    this.showToast(
+      this.gameState.captain
+        ? `舰长 ${this.gameState.captain.name} 重新出航 · 护盾已满载 ✦`
+        : '星舰已复位至木星初始航线 ✦'
+    );
+  }
+
+  _pickNextMember() {
+    const unlit = this.roster.filter((m) => !this.litIdSet.has(m.id));
+    const pool = unlit.length > 0 ? unlit : this.roster;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  /**
+   * Independent Captain Summon — callable at ANY moment during flight or right from Game Over!
+   */
+  summonNextCaptain(resetPositionFirst = false) {
+    if (this.stage === 'cutscene' || this.stage === 'finale-cutscene') return;
+    if (this.roster.length === 0) {
+      this.showToast('名单为空，请先按 Shift + H 添加班级成员');
+      return;
+    }
+
+    this.hostUI.close();
+    this.hud.hideOverlays();
+    this.hud.setHudVisible(false);
+
+    // If summoning from Game Over or SHANNON finale, cleanly repair & reposition ship to scenic Jupiter spawn first!
+    if (resetPositionFirst || this.stage === 'gameover' || this.scene.isShannonMode) {
+      this.scene.resetShipForNewRun();
+    }
+
+    const member = this._pickNextMember();
+    if (this.litIdSet.size >= this.roster.length) {
+      this.showToast('全班星饰已全部点亮！本轮开启返场自由接力 ✦');
+    }
+
+    this.stage = 'cutscene';
+    this.topHud.classList.add('is-dimmed');
+    this.btnSkipCutscene.classList.remove('hidden');
+
+    this.audio.playClick();
+    this.audio.playWarpLaunch();
+
+    this.scene.playPersonWarpCutscene('wealth', {
+      onTell: (tier) => this.audio.playRarityTell(tier),
+      onImpact: (tier) => {
+        this.audio.playImpactReveal(tier);
+        this.hud.triggerScreenFlash('gold');
+        this.litIdSet.add(member.id);
+        this.scene.illuminateMember(member.id, true);
+        this.gameState.setCaptain(member);
+        this.gameState.resetRun();
+        this.hud.updateCaptainDisplay(member);
+        this._updateCounts();
+        this._persist();
+      },
+      onComplete: () => {
+        this.btnSkipCutscene.classList.add('hidden');
+        this.topHud.classList.remove('is-dimmed');
+        this.stage = 'captain-reveal';
+        this.hud.showCaptainReveal(member, this.gameState.difficultyId);
+      },
+    });
+  }
+
+  resumeFlightAfterCaptainReveal() {
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.hud.setHudVisible(true);
+    this.scene.resumeFlightFromCutscene();
+    if (this.gameState.captain) {
+      this.showToast(`舰长 ${this.gameState.captain.name} 已接管星舰 · 祝航行顺利 ✦`);
+    }
+  }
+
+  _bindControls() {
+    this.btnWishPerson.addEventListener('click', () => {
+      this.summonNextCaptain(this.stage === 'gameover');
+    });
+
+    this.diffButtons.forEach((btn) => {
+      btn.addEventListener('click', () => this.setDifficulty(btn.dataset.diff));
+    });
+
     this.btnSkipCutscene.addEventListener('click', () => this.scene.skipCutscene());
 
     this.btnToggleLabels.addEventListener('click', () => {
@@ -170,11 +365,9 @@ class AstralChristmasApp {
       this.hostUI.toggle();
     });
 
-    // Presentation-friendly keyboard shortcuts (works cleanly with classroom clickers too!)
     window.addEventListener('keydown', (e) => {
       if (this.hostUI.isRecordingHotkey()) return;
 
-      // Ignore shortcuts while typing in inputs/textareas
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
         if (e.key === 'Escape') this.hostUI.close();
@@ -193,16 +386,15 @@ class AstralChristmasApp {
           this.hostUI.close();
         } else if (this.stage === 'cutscene') {
           this.scene.skipCutscene();
-        } else if (this.stage === 'person-reveal' || this.stage === 'fortune-reveal') {
-          this.drawUI.hideAll();
-          this.returnToIdleTree();
+        } else if (this.stage === 'captain-reveal') {
+          this.resumeFlightAfterCaptainReveal();
         }
         return;
       }
 
       if (this.hostUI.isOpen()) return;
 
-      // Customizable Grand Finale Hotkey (default Shift + F) — triggers anytime!
+      // Grand Finale Hotkey (default Shift + F)
       if (matchesHotkey(e, this.finaleHotkey)) {
         e.preventDefault();
         this.triggerFinaleCelebration();
@@ -210,18 +402,34 @@ class AstralChristmasApp {
       }
 
       const noMods = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
-      if (noMods && e.code === 'Space') {
+      if (!noMods) return;
+
+      if (e.code === 'KeyG') {
         e.preventDefault();
-        if (this.stage === 'idle') {
-          this.startPersonWish();
+        if (this.stage === 'flight' || this.stage === 'gameover' || this.stage === 'captain-reveal') {
+          this.summonNextCaptain(this.stage === 'gameover');
+        }
+      } else if (e.code === 'Enter') {
+        if (this.stage === 'captain-reveal') {
+          e.preventDefault();
+          this.resumeFlightAfterCaptainReveal();
+        } else if (this.stage === 'gameover') {
+          e.preventDefault();
+          this.summonNextCaptain(true);
         } else if (this.stage === 'cutscene') {
+          e.preventDefault();
           this.scene.skipCutscene();
         }
-      } else if (noMods && e.code === 'KeyM') {
+      } else if (e.code === 'KeyR') {
+        if (this.stage === 'flight' || this.stage === 'gameover') {
+          e.preventDefault();
+          this.respawnCurrentCaptain();
+        }
+      } else if (e.code === 'KeyM') {
         this.btnAudio.click();
-      } else if (noMods && e.code === 'KeyN') {
+      } else if (e.code === 'KeyN') {
         this.btnToggleLabels.click();
-      } else if (noMods && e.code === 'KeyF') {
+      } else if (e.code === 'KeyF') {
         this.btnFullscreen.click();
       }
     });
@@ -235,118 +443,24 @@ class AstralChristmasApp {
   _persist() {
     this.session.litIds = [...this.litIdSet];
     this.session.finaleHotkey = this.finaleHotkey;
+    this.session.difficulty = this.gameState.difficultyId;
+    this.session.quality = this.quality;
     saveSessionState(this.session);
   }
 
-  _pickNextMember() {
-    const unlit = this.roster.filter((m) => !this.litIdSet.has(m.id));
-    const pool = unlit.length > 0 ? unlit : this.roster;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
   /**
-   * STAGE 1: Single-Pull Student Warp Cutscene!
-   */
-  startPersonWish() {
-    if (this.stage !== 'idle') return;
-    if (this.roster.length === 0) {
-      this.showToast('名单为空，请先按 Shift + H 添加班级成员');
-      return;
-    }
-
-    const member = this._pickNextMember();
-    const isAllAlreadyLit = this.litIdSet.size >= this.roster.length;
-    if (isAllAlreadyLit) {
-      this.showToast('全班星饰已全部点亮！本轮开启返场自由祈愿 ✦');
-    }
-
-    this.stage = 'cutscene';
-    this.idleStage.classList.add('hidden');
-    this.topHud.classList.add('is-dimmed');
-    this.btnSkipCutscene.classList.remove('hidden');
-
-    this.audio.playClick();
-    this.audio.playWarpLaunch();
-
-    const warpTier = 'wealth';
-
-    this.scene.playPersonWarpCutscene(warpTier, {
-      onTell: (tier) => {
-        this.audio.playRarityTell(tier);
-      },
-      onImpact: (tier) => {
-        this.audio.playImpactReveal(tier);
-        this.drawUI.triggerScreenFlash(tier);
-        this.litIdSet.add(member.id);
-        this.scene.illuminateMember(member.id, true);
-        this._updateCounts();
-        this._persist();
-      },
-      onComplete: () => {
-        this.btnSkipCutscene.classList.add('hidden');
-        this.topHud.classList.remove('is-dimmed');
-        this.stage = 'person-reveal';
-        this.drawUI.showPersonReveal(member);
-      },
-    });
-  }
-
-  /**
-   * STAGE 2-A: Invite chosen classmate to stage -> Deal 3 Mystery Fate Cards
-   */
-  enterTriSelectStage(member) {
-    this.stage = 'tri-select';
-    const usedCardIds = new Set((this.session.history || []).map((h) => h.card?.id).filter(Boolean));
-    const trio = rollThreeFateCards(usedCardIds);
-    this.drawUI.showTriSummonStage(member, trio);
-  }
-
-  recordCardDrawn(member, card) {
-    this.stage = 'fortune-reveal';
-    this.session.history = this.session.history || [];
-    this.session.history.push({
-      member,
-      card,
-      timestamp: Date.now(),
-    });
-    this._persist();
-    this.hostUI.renderGallery(this.session.history);
-  }
-
-  returnToIdleTree() {
-    this.stage = 'idle';
-    this.idleStage.classList.remove('hidden');
-    this.topHud.classList.remove('is-dimmed');
-    this.topHud.classList.remove('is-shannon-minimal');
-    this.scene.resetCameraToIdle();
-  }
-
-  async handleExportCard(member, card) {
-    try {
-      await exportFortuneCardPNG({
-        member,
-        card,
-        classTitle: this.classTitleDisplay.textContent,
-      });
-      this.showToast(`已保存《${member.name} · ${card.title}》高清星卡 ✦`);
-    } catch {
-      this.showToast('保存星卡失败，请稍后重试');
-    }
-  }
-
-  /**
-   * GRAND FINALE: Light all 42 classmates -> Collapse & Supernova -> Pure 3D "SHANNON" (Zero captions/text!)
+   * GRAND FINALE: Light all 42 classmates -> Collapse & Supernova -> Pure 3D "SHANNON" in deep space!
    */
   triggerFinaleCelebration() {
     if (this.stage === 'finale-cutscene') return;
 
-    this.drawUI.hideAll();
+    this.hud.hideOverlays();
+    this.hud.setHudVisible(false);
     this.hostUI.close();
     this.toastBar.classList.remove('visible');
     clearTimeout(this.toastTimer);
 
     this.stage = 'finale-cutscene';
-    this.idleStage.classList.add('hidden');
     this.btnSkipCutscene.classList.add('hidden');
     this.topHud.classList.add('is-dimmed');
     this.topHud.classList.remove('is-shannon-minimal');
@@ -354,23 +468,15 @@ class AstralChristmasApp {
     const unlitIds = this.roster.filter((m) => !this.litIdSet.has(m.id)).map((m) => m.id);
 
     this.scene.playShannonFinale(unlitIds, {
-      onAwakenStart: () => {
-        this.audio.playFinaleAwaken();
-      },
+      onAwakenStart: () => this.audio.playFinaleAwaken(),
       onStarLit: (id) => {
         this.litIdSet.add(id);
         this._updateCounts();
         this._persist();
       },
-      onImplosionStart: () => {
-        this.audio.playFinaleImplosion();
-      },
-      onDetonate: () => {
-        this.drawUI.triggerScreenFlash('wealth');
-      },
-      onShannonFormed: () => {
-        this.audio.playFinaleShannonChord();
-      },
+      onImplosionStart: () => this.audio.playFinaleImplosion(),
+      onDetonate: () => this.hud.triggerScreenFlash('gold'),
+      onShannonFormed: () => this.audio.playFinaleShannonChord(),
       onComplete: () => {
         this.stage = 'shannon';
         this.topHud.classList.remove('is-dimmed');
@@ -384,31 +490,13 @@ class AstralChristmasApp {
     if (this.stage === 'finale-cutscene') return;
     this.hostUI.close();
     this.stage = 'cutscene';
-    this.topHud.classList.remove('is-shannon-minimal');
-    this.topHud.classList.remove('is-dimmed');
+    this.topHud.classList.remove('is-shannon-minimal', 'is-dimmed');
 
     this.scene.morphBackToTree(() => {
-      this.stage = 'idle';
-      this.idleStage.classList.remove('hidden');
+      this.stage = 'flight';
+      this.hud.setHudVisible(true);
       this.hostUI.setShannonMode(false);
       if (onAfter) onAfter();
-    });
-  }
-
-  captureSnapshot() {
-    requestAnimationFrame(() => {
-      try {
-        const dataUrl = this.scene.captureSnapshotDataURL();
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = this.stage === 'shannon' ? 'SHANNON_2027_星海纪念.png' : '星海圣诞树_2027.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        this.showToast('已导出 16:9 纯净星海高清 PNG ✦');
-      } catch {
-        this.showToast('导出画面失败，请稍后重试');
-      }
     });
   }
 
@@ -424,25 +512,24 @@ class AstralChristmasApp {
   _startStarLabelLoop() {
     const tick = () => {
       requestAnimationFrame(tick);
-      if (!this.showStarLabels || (this.stage !== 'idle' && this.stage !== 'shannon')) {
+      if (!this.showStarLabels || (this.stage !== 'flight' && this.stage !== 'shannon')) {
         if (this.starLabelsLayer.childElementCount > 0) {
           this.starLabelsLayer.innerHTML = '';
         }
         return;
       }
       const projected = this.scene.getProjectedLitNodes();
-      const html = projected
+      this.starLabelsLayer.innerHTML = projected
         .map(
           (p) =>
             `<div class="star-tag" style="transform: translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)">✦ ${p.name}</div>`
         )
         .join('');
-      this.starLabelsLayer.innerHTML = html;
     };
     tick();
   }
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  window.__astralApp = new AstralChristmasApp();
+  window.__astralApp = new AstralExpeditionApp();
 });

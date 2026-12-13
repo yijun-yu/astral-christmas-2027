@@ -3,23 +3,23 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>星海圣诞树 · 2027 | STARLIGHT EVE</title>
+  <title>流浪星海圣诞树 · 2027 | SHANNON ARK</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&family=Noto+Serif+SC:wght@500;600;700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/styles/main.css" />
 </head>
 <body>
-  <!-- Real-time Three.js WebGL Stage -->
+  <!-- Real-time Three.js Open-Universe WebGL Stage -->
   <canvas id="webgl-canvas"></canvas>
 
-  <!-- Subtle Vignette + Cutscene Flash Layer -->
+  <!-- Impact / Cutscene Flash Layer -->
   <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
 
-  <!-- Projected 3D Lit Star Nameplates Overlay (Toggleable) -->
+  <!-- Projected 3D Lit Classmate Star Nameplates Overlay (Toggleable via N) -->
   <div id="star-labels-layer" class="star-labels-layer" aria-hidden="true"></div>
 
-  <!-- Top Minimalist HoYoverse HUD -->
+  <!-- Top Minimalist Starship Command HUD -->
   <header id="top-hud" class="top-hud">
     <div class="brand-cluster">
       <div class="brand-crest" aria-hidden="true">
@@ -30,20 +30,39 @@
         </svg>
       </div>
       <div class="brand-text">
-        <div class="brand-en">STARLIGHT EVE · 2027</div>
-        <div class="brand-cn" id="class-title-display">星海圣诞树 · 2027</div>
+        <div class="brand-en">SHANNON ARK · 2027</div>
+        <div class="brand-cn" id="class-title-display">流浪星海圣诞树 · 2027</div>
       </div>
+
       <div class="lit-counter-pill" id="lit-counter-pill" title="已点亮的班级星饰">
         <span class="lit-dot"></span>
-        <span>已点亮</span>
         <strong id="lit-count">0</strong>
         <span class="lit-sep">/</span>
         <span id="total-count">42</span>
       </div>
+
+      <div class="captain-pill" title="当前执掌星舰的同学">
+        <span class="captain-tag">舰长</span>
+        <strong id="captain-name-top">自由试飞</strong>
+      </div>
     </div>
 
     <div class="hud-controls">
-      <button id="btn-toggle-labels" class="icon-pill-btn" title="在树上显示已点亮姓名 (N)">
+      <!-- Quick 3-Tier Difficulty Switcher (简单 / 困难 / 真实) -->
+      <div class="diff-switcher" role="group" aria-label="航行难度切换">
+        <button class="diff-pill-btn" data-diff="easy" title="简单模式：超厚护盾 (500 HP)">简单</button>
+        <button class="diff-pill-btn" data-diff="hard" title="困难模式：薄护盾 (150 HP)">困难</button>
+        <button class="diff-pill-btn active" data-diff="realistic" title="真实模式：一击致命（班会接力推荐）">真实</button>
+      </div>
+
+      <!-- Independent Anytime Captain Summon Button -->
+      <button id="btn-wish-person" class="captain-draw-btn" title="随时抽取一位同学上台接管星舰 (G)">
+        <span class="draw-star-icon">✦</span>
+        <span>抽舰长</span>
+        <kbd class="mini-kbd">G</kbd>
+      </button>
+
+      <button id="btn-toggle-labels" class="icon-pill-btn" title="显示树上已点亮姓名 (N)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>
         <span>星名</span>
       </button>
@@ -63,113 +82,84 @@
     </div>
   </header>
 
-  <!-- Main Idle Tree Controls (Floating Non-Rectangular Astronomical Orrery Trigger) -->
-  <section id="idle-stage" class="idle-stage">
-    <div class="wish-trigger-wrap">
-      <button id="btn-wish-person" class="orrery-trigger" aria-label="抽一位幸运同学">
-        <!-- Sweeping Left Tapered Astronomical Sightline Wing -->
-        <svg class="orrery-wing orrery-wing-left" viewBox="0 0 180 48" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="wingGradL" x1="180" y1="24" x2="0" y2="24" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#f5d58a" stop-opacity="0.92"/>
-              <stop offset="55%" stop-color="#e3bc68" stop-opacity="0.48"/>
-              <stop offset="100%" stop-color="#e3bc68" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-          <path d="M178 24 H22" stroke="url(#wingGradL)" stroke-width="1"/>
-          <path d="M174 17 Q118 8 42 21" stroke="url(#wingGradL)" stroke-width="0.7" opacity="0.65"/>
-          <path d="M174 31 Q118 40 42 27" stroke="url(#wingGradL)" stroke-width="0.7" opacity="0.65"/>
-          <polygon points="154,24 158,20.5 162,24 158,27.5" fill="#fff0c4"/>
-          <circle cx="116" cy="24" r="2" fill="#e8c77a" opacity="0.8"/>
-          <circle cx="78" cy="24" r="1.2" fill="#8ad8ff" opacity="0.7"/>
-          <line x1="136" y1="19" x2="136" y2="29" stroke="#f5d58a" stroke-width="0.8" opacity="0.65"/>
-        </svg>
+  <!-- Unified Cinema Sci-Fi Flight HUD Layer -->
+  <section id="flight-hud-layer" class="flight-hud-layer" aria-label="星舰飞行遥测界面">
+    <!-- 3D Projected Celestial Waypoints -->
+    <div id="waypoints-layer" class="waypoints-layer" aria-hidden="true"></div>
 
-        <!-- Central Living Horological Astrolabe & JWST Hexagonal Bezel Core -->
-        <div class="orrery-center">
-          <div class="orrery-medallion" aria-hidden="true">
-            <div class="orrery-halo-glow"></div>
+    <!-- Center Hairline Flight Reticle -->
+    <div id="flight-reticle" class="flight-reticle" aria-hidden="true">
+      <span class="ret-bracket ret-l"></span>
+      <span class="ret-dot"></span>
+      <span class="ret-bracket ret-r"></span>
+    </div>
 
-            <!-- Outer 36-tick Astronomical Vernier Degree Ring (slow rotation) -->
-            <svg class="orrery-ring-outer" viewBox="0 0 120 120" fill="none">
-              <circle cx="60" cy="60" r="54" stroke="#e9c87c" stroke-width="0.8" stroke-dasharray="2 4.3" opacity="0.72"/>
-              <circle cx="60" cy="60" r="47" stroke="#f6dfa2" stroke-width="1" opacity="0.52"/>
-              <!-- 4 Cardinal Compass Needles -->
-              <polygon points="60,2 62.5,11 60,15 57.5,11" fill="#fff2c8"/>
-              <polygon points="60,118 62.5,109 60,105 57.5,109" fill="#fff2c8"/>
-              <polygon points="2,60 11,57.5 15,60 11,62.5" fill="#e9c87c"/>
-              <polygon points="118,60 109,57.5 105,60 109,62.5" fill="#e9c87c"/>
-              <!-- Delicate Orbital Crescent Arcs -->
-              <path d="M22 34 A46 46 0 0 1 98 34" stroke="#8ad8ff" stroke-width="0.9" opacity="0.55"/>
-              <path d="M98 86 A46 46 0 0 1 22 86" stroke="#f5d58a" stroke-width="0.9" opacity="0.65"/>
-            </svg>
+    <!-- Center Dynamic Alert / Slingshot Banner -->
+    <div id="flight-alert-banner" class="flight-alert-banner hidden" role="alert">
+      <div id="flight-alert-title" class="alert-title">⚠ 洛希极限告警 · ROCHE LIMIT BREACH</div>
+      <div id="flight-alert-sub" class="alert-sub">立即按 SHIFT 曲速拉升挣脱！</div>
+    </div>
 
-            <!-- Inner Counter-Rotating James Webb Hexagonal Gold Mirror Bezel -->
-            <svg class="orrery-hex-bezel" viewBox="0 0 120 120" fill="none">
-              <polygon points="60,20 94.6,40 94.6,80 60,100 25.4,80 25.4,40" stroke="#f7dc96" stroke-width="1.25" opacity="0.9"/>
-              <polygon points="60,26 89.4,43 89.4,77 60,94 30.6,77 30.6,43" stroke="#9cd8ff" stroke-width="0.7" opacity="0.55"/>
-              <!-- 6 Fine Hexagonal Vertex Pips -->
-              <circle cx="60" cy="20" r="2.2" fill="#fff5d6"/>
-              <circle cx="94.6" cy="40" r="1.8" fill="#f7dc96"/>
-              <circle cx="94.6" cy="80" r="1.8" fill="#f7dc96"/>
-              <circle cx="60" cy="100" r="2.2" fill="#fff5d6"/>
-              <circle cx="25.4" cy="80" r="1.8" fill="#f7dc96"/>
-              <circle cx="25.4" cy="40" r="1.8" fill="#f7dc96"/>
-            </svg>
+    <!-- Bottom-Left: Hull Integrity / Shield HP & Roche Countdown -->
+    <div id="hull-panel" class="hull-panel" data-tier="nominal">
+      <div class="hull-header">
+        <span class="hull-label">HULL INTEGRITY · 船体护盾</span>
+        <span id="hull-mode-badge" class="hull-mode-badge">真实模式 · 一击致命</span>
+      </div>
+      <div class="hull-bar-track">
+        <div id="hull-bar-fill" class="hull-bar-fill" style="width: 100%"></div>
+        <div class="hull-bar-ticks" aria-hidden="true"></div>
+      </div>
+      <div class="hull-footer">
+        <span id="hull-value" class="hull-value">ONE-HIT LETHAL</span>
+        <span class="hull-hint">R 重置航线</span>
+      </div>
 
-            <!-- Central Luminous Faceted Star-Crystal Core -->
-            <svg class="orrery-star-jewel" viewBox="0 0 64 64" fill="none">
-              <defs>
-                <radialGradient id="jewelCore" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#ffffff"/>
-                  <stop offset="38%" stop-color="#ffe9a8"/>
-                  <stop offset="75%" stop-color="#d89e3c" stop-opacity="0.75"/>
-                  <stop offset="100%" stop-color="#d89e3c" stop-opacity="0"/>
-                </radialGradient>
-              </defs>
-              <circle cx="32" cy="32" r="20" fill="url(#jewelCore)" opacity="0.62"/>
-              <!-- JWST 6-point delicate golden-white crystal star -->
-              <path d="M32 6 L34.6 28.4 L54 32 L34.6 35.6 L32 58 L29.4 35.6 L10 32 L29.4 28.4 Z" fill="#fff8e3"/>
-              <path d="M18 18 L31 29.8 L46 46 L33 34.2 Z" fill="#bfe6ff" opacity="0.75"/>
-              <path d="M46 18 L33 29.8 L18 46 L31 34.2 Z" fill="#bfe6ff" opacity="0.75"/>
-            </svg>
-          </div>
+      <!-- Realistic Mode Roche Limit Tidal Breakup Countdown -->
+      <div id="roche-meter-wrap" class="roche-meter-wrap hidden">
+        <div id="roche-meter-text" class="roche-meter-text">结构解体倒计时 1.8s · 按 SHIFT 挣脱！</div>
+        <div class="roche-meter-track">
+          <div id="roche-meter-fill" class="roche-meter-fill" style="width: 100%"></div>
+        </div>
+      </div>
+    </div>
 
-          <div class="orrery-label-wrap">
-            <span class="orrery-title">抽一位幸运同学</span>
-            <span class="orrery-meta">
-              <span class="meta-dot"></span>
-              <span>STARLIGHT WISH · 2027</span>
-              <span class="meta-dot"></span>
-            </span>
+    <!-- Bottom-Right: Minimalist Cinema Flight Telemetry + Keyboard Strip -->
+    <div class="telemetry-panel">
+      <div class="telemetry-grid">
+        <div class="tel-cell">
+          <span class="tel-k">航速 · VELOCITY</span>
+          <div class="tel-v-row">
+            <strong id="tel-speed" class="tel-v">520</strong>
+            <span class="tel-unit">km/s</span>
           </div>
         </div>
+        <div class="tel-cell">
+          <span class="tel-k">引力过载 · GRAV</span>
+          <strong id="tel-gravity" class="tel-v">0.00 G</strong>
+        </div>
+        <div class="tel-cell">
+          <span class="tel-k">距天体表面 · ALT</span>
+          <strong id="tel-altitude" class="tel-v">—</strong>
+        </div>
+      </div>
 
-        <!-- Sweeping Right Tapered Astronomical Sightline Wing -->
-        <svg class="orrery-wing orrery-wing-right" viewBox="0 0 180 48" fill="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="wingGradR" x1="0" y1="24" x2="180" y2="24" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#f5d58a" stop-opacity="0.92"/>
-              <stop offset="55%" stop-color="#e3bc68" stop-opacity="0.48"/>
-              <stop offset="100%" stop-color="#e3bc68" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-          <path d="M2 24 H158" stroke="url(#wingGradR)" stroke-width="1"/>
-          <path d="M6 17 Q62 8 138 21" stroke="url(#wingGradR)" stroke-width="0.7" opacity="0.65"/>
-          <path d="M6 31 Q62 40 138 27" stroke="url(#wingGradR)" stroke-width="0.7" opacity="0.65"/>
-          <polygon points="18,24 22,20.5 26,24 22,27.5" fill="#fff0c4"/>
-          <circle cx="64" cy="24" r="2" fill="#e8c77a" opacity="0.8"/>
-          <circle cx="102" cy="24" r="1.2" fill="#8ad8ff" opacity="0.7"/>
-          <line x1="44" y1="19" x2="44" y2="29" stroke="#f5d58a" stroke-width="0.8" opacity="0.65"/>
-        </svg>
-      </button>
+      <div class="telemetry-footer">
+        <span id="tel-attitude" class="attitude-chip" data-state="cruise">方舟巡航 · CRUISE</span>
+        <div class="keybind-strip">
+          <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> 转向</span>
+          <span><kbd>SHIFT</kbd> 曲速平冲</span>
+          <span><kbd>SPACE</kbd> 悬停</span>
+          <span><kbd>G</kbd> 抽舰长</span>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- Cutscene Skip Button -->
   <button id="btn-skip-cutscene" class="skip-btn hidden">跳过过场 ››</button>
 
-  <!-- STAGE 1 REVEAL: Picked Student Showcase -->
+  <!-- CAPTAIN REVEAL OVERLAY (Streamlined — Zero Fortune Cards!) -->
   <section id="person-reveal-overlay" class="stage-overlay hidden">
     <div class="astrolabe-backdrop" aria-hidden="true">
       <svg class="astrolabe-svg spin-slow" viewBox="0 0 600 600" fill="none">
@@ -181,13 +171,13 @@
     </div>
 
     <div class="person-reveal-card">
-      <div class="reveal-badge-row" id="person-role-badge">
+      <div class="reveal-badge-row">
         <span class="star-glyph">✦</span>
-        <span id="person-role-text">2027 幸运儿</span>
+        <span>本航段星舰指挥官 · COMMANDER</span>
         <span class="star-glyph">✦</span>
       </div>
 
-      <div class="person-stars-row" id="person-stars-row">✦ ✦ ✦ ✦ ✦</div>
+      <div class="person-stars-row">✦ ✦ ✦ ✦ ✦</div>
 
       <h1 class="person-name-hero" id="person-name-hero">林知夏</h1>
 
@@ -196,138 +186,59 @@
       </p>
 
       <div class="reveal-actions">
-        <button id="btn-summon-three" class="primary-celestial-btn">
+        <button id="btn-launch-captain" class="primary-celestial-btn">
           <span class="btn-glint"></span>
-          <span>请 TA 上台 · 抽 2027 运势牌</span>
+          <span>接管星舰 · 启航探索</span>
           <span class="btn-star">✦</span>
         </button>
-        <button id="btn-back-to-tree-1" class="ghost-celestial-btn">返回圣诞树</button>
       </div>
     </div>
   </section>
 
-  <!-- STAGE 2-A: Three-Card Summoning & Crowd Selection -->
-  <section id="tri-select-overlay" class="stage-overlay hidden">
-    <div class="tri-header">
-      <div class="tri-kicker">2027 LUCKY DRAW</div>
-      <h2 class="tri-title">
-        请 <span id="tri-student-name" class="gold-highlight">林知夏</span> 抽取你的 2027 运势牌
-      </h2>
-      <p class="tri-subtitle" id="tri-subtitle">
-        点击星盘，召唤三张神秘星牌
-      </p>
-    </div>
+  <!-- CINEMA GAME OVER OVERLAY -->
+  <section id="gameover-overlay" class="stage-overlay gameover-overlay hidden" role="dialog" aria-modal="true" aria-label="远征终止">
+    <div class="gameover-panel">
+      <div class="go-kicker">TELEMETRY TERMINATED // HULL INTEGRITY 0%</div>
+      <h1 class="go-title">GAME OVER</h1>
+      <div class="go-subtitle">星舰信号中断 · 本次深空远征终止</div>
 
-    <!-- Pre-summon sigil prompt -->
-    <div id="tri-ritual-prompt" class="tri-ritual-prompt">
-      <button id="btn-deal-three" class="deal-sigil-btn">
-        <span class="sigil-ring sigil-ring-outer"></span>
-        <span class="sigil-ring sigil-ring-inner"></span>
-        <span class="sigil-core">
-          <span class="sigil-star">✦</span>
-          <span class="sigil-label">点击抽牌</span>
-          <span class="sigil-en">DRAW THREE CARDS</span>
-        </span>
-      </button>
-    </div>
-
-    <!-- The 3 Floating Cards Arena -->
-    <div id="tri-cards-arena" class="tri-cards-arena hidden">
-      <div class="tri-card-slot" data-slot="0" tabindex="0" role="button" aria-label="选择一号星牌">
-        <div class="slot-numeral">Ⅰ</div>
-        <div class="tarot-shell">
-          <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="一号星牌卡背" />
-          <div class="tarot-foil-overlay"></div>
-          <div class="tarot-corner tc-tl"></div>
-          <div class="tarot-corner tc-tr"></div>
-          <div class="tarot-corner tc-bl"></div>
-          <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">翻开这张 ✦</div>
-        </div>
-        <div class="slot-label">一号星牌</div>
-        <div class="slot-en">CARD I</div>
+      <div class="go-cause-banner">
+        <span class="go-cause-label">解体原因</span>
+        <strong id="go-cause-text">深陷木星洛希极限 · 船体被极端潮汐引力撕裂解体</strong>
       </div>
 
-      <div class="tri-card-slot" data-slot="1" tabindex="0" role="button" aria-label="选择二号星牌">
-        <div class="slot-numeral">Ⅱ</div>
-        <div class="tarot-shell">
-          <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="二号星牌卡背" />
-          <div class="tarot-foil-overlay"></div>
-          <div class="tarot-corner tc-tl"></div>
-          <div class="tarot-corner tc-tr"></div>
-          <div class="tarot-corner tc-bl"></div>
-          <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">翻开这张 ✦</div>
+      <div class="go-stats-grid">
+        <div class="go-stat">
+          <span class="go-stat-k">执掌舰长</span>
+          <strong id="go-stat-captain" class="go-stat-v">自由试飞员</strong>
         </div>
-        <div class="slot-label">二号星牌</div>
-        <div class="slot-en">CARD II</div>
-      </div>
-
-      <div class="tri-card-slot" data-slot="2" tabindex="0" role="button" aria-label="选择三号星牌">
-        <div class="slot-numeral">Ⅲ</div>
-        <div class="tarot-shell">
-          <div class="tarot-aura"></div>
-          <img class="tarot-back-img" src="./art/card-back.jpg" alt="三号星牌卡背" />
-          <div class="tarot-foil-overlay"></div>
-          <div class="tarot-corner tc-tl"></div>
-          <div class="tarot-corner tc-tr"></div>
-          <div class="tarot-corner tc-bl"></div>
-          <div class="tarot-corner tc-br"></div>
-          <div class="tarot-hover-cta">翻开这张 ✦</div>
+        <div class="go-stat">
+          <span class="go-stat-k">挑战难度</span>
+          <strong id="go-stat-diff" class="go-stat-v">真实模式</strong>
         </div>
-        <div class="slot-label">三号星牌</div>
-        <div class="slot-en">CARD III</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- STAGE 2-B: 3D Holographic Light-Cone Card Reveal -->
-  <section id="fortune-reveal-overlay" class="stage-overlay hidden">
-    <div class="fortune-layout" id="fortune-layout">
-      <!-- Left: Interactive 3D Tilt Holographic Card -->
-      <div class="holo-card-stage">
-        <div class="holo-card-wrapper" id="holo-card">
-          <div class="holo-card-glow" id="holo-card-glow"></div>
-          <div class="holo-card-frame" id="holo-card-frame">
-            <img id="holo-card-art" class="holo-card-art" src="./art/art-gold-scholar.jpg" alt="2027 命定卡立绘" />
-            <div class="holo-foil-glare" id="holo-foil-glare"></div>
-            <div class="holo-vignette"></div>
-
-            <!-- Card Inlaid Frame Elements -->
-            <div class="card-inner-border"></div>
-            <div class="card-top-bar">
-              <span class="card-path-chip" id="card-path-chip">✦ 智识命途</span>
-              <span class="card-year-tag">2027</span>
-            </div>
-
-            <div class="card-bottom-plate">
-              <div class="card-rarity-stars" id="card-rarity-stars">★★★★★</div>
-              <div class="card-art-title" id="card-art-title">期末押题之神</div>
-              <div class="card-recipient-line">
-                <span>FOR</span>
-                <strong id="card-recipient-name">林知夏</strong>
-              </div>
-            </div>
-          </div>
+        <div class="go-stat">
+          <span class="go-stat-k">存活时长</span>
+          <strong id="go-stat-time" class="go-stat-v">00:00</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">最高航速</span>
+          <strong id="go-stat-speed" class="go-stat-v">0 km/s</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">最近抵近高度</span>
+          <strong id="go-stat-alt" class="go-stat-v">—</strong>
         </div>
       </div>
 
-      <!-- Right: Open-Space Editorial Showcase (Dynamically switches between 4 distinct PPT/Magazine layouts!) -->
-      <div class="fortune-editorial" id="fortune-editorial">
-        <div id="editorial-dynamic-body" class="editorial-dynamic-body"></div>
-
-        <!-- Clean Open Action Bar (No heavy outer box!) -->
-        <div class="fortune-actions">
-          <button id="btn-export-card" class="primary-celestial-btn">
-            <span class="btn-glint"></span>
-            <span>保存 TA 的 2027 星卡</span>
-          </button>
-          <button id="btn-finish-round" class="secondary-celestial-btn">
-            回到圣诞树 · 下一轮 ›
-          </button>
-        </div>
+      <div class="go-actions">
+        <button id="btn-go-next-captain" class="primary-celestial-btn">
+          <span class="btn-glint"></span>
+          <span>抽取下一位舰长接棒 (G)</span>
+          <span class="btn-star">✦</span>
+        </button>
+        <button id="btn-go-retry" class="ghost-celestial-btn">
+          ↺ 原舰长重整再战 (R)
+        </button>
       </div>
     </div>
   </section>
@@ -339,24 +250,54 @@
       <div class="host-header">
         <div>
           <div class="host-kicker">DIRECTOR CONSOLE · SHIFT + H</div>
-          <h3 class="host-title">星穹班会导演台</h3>
+          <h3 class="host-title">流浪香农号 · 导演台</h3>
         </div>
         <button id="btn-close-host" class="close-x-btn" aria-label="关闭导演台">✕</button>
       </div>
 
       <div class="host-tabs">
-        <button class="host-tab active" data-tab="director">现场控制</button>
+        <button class="host-tab active" data-tab="director">航行与现场控制</button>
         <button class="host-tab" data-tab="roster">班级名单管理</button>
-        <button class="host-tab" data-tab="gallery">已抽星卡 (<span id="gallery-count">0</span>)</button>
       </div>
 
-      <!-- Tab 1: Director Controls (Pure Natural Random Only) -->
+      <!-- Tab 1: Director Controls -->
       <div class="host-tab-pane active" data-pane="director">
         <div class="host-group">
           <label class="host-label">班级展示标题</label>
           <div class="host-inline">
-            <input type="text" id="input-class-title" class="host-input" value="星海圣诞树 · 2027" />
+            <input type="text" id="input-class-title" class="host-input" value="流浪星海圣诞树 · 2027" />
             <button id="btn-save-title" class="host-btn-sm">应用</button>
+          </div>
+        </div>
+
+        <div class="host-group">
+          <label class="host-label">挑战难度（三档随时切换）</label>
+          <div class="demo-mode-grid">
+            <button class="demo-chip host-diff-chip" data-diff="easy">
+              <strong>简单模式 · 护航</strong> — 500 HP 超厚护盾，适合漫游观星
+            </button>
+            <button class="demo-chip host-diff-chip" data-diff="hard">
+              <strong>困难模式 · 硬核</strong> — 150 HP 薄护盾，容错极低
+            </button>
+            <button class="demo-chip host-diff-chip active" data-diff="realistic">
+              <strong>真实模式 · 一命通关（班会推荐）</strong> — 撞击一击即毁，洛希极限 1.8s 未逃即死
+            </button>
+          </div>
+        </div>
+
+        <div class="host-group">
+          <label class="host-label">教室大屏画质性能挡位</label>
+          <div class="host-action-row">
+            <button class="demo-chip host-quality-chip active" data-quality="cinematic">电影高画质（默认）</button>
+            <button class="demo-chip host-quality-chip" data-quality="performance">大屏极速流畅（核显保 60 帧）</button>
+          </div>
+        </div>
+
+        <div class="host-group">
+          <label class="host-label">星舰紧急复位与记录</label>
+          <div class="host-action-row">
+            <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置星舰回木星初始航线 (R)</button>
+            <button id="btn-reset-session" class="host-btn-danger">重置全班点亮记录</button>
           </div>
         </div>
 
@@ -364,7 +305,7 @@
           <label class="host-label">终章 · 全班星海重塑 SHANNON</label>
           <div class="host-action-row">
             <button id="btn-finale-light-all" class="host-btn-gold">✦ 点亮全班并重塑 SHANNON</button>
-            <button id="btn-morph-to-tree" class="host-btn-sm hidden">重塑回圣诞树</button>
+            <button id="btn-morph-to-tree" class="host-btn-sm hidden">重塑回流浪圣诞树</button>
           </div>
           <div class="hotkey-setting-row">
             <span class="hotkey-setting-label">终章快捷键</span>
@@ -372,35 +313,19 @@
             <button id="btn-record-finale-key" class="host-btn-sm" type="button">设置快捷键</button>
             <button id="btn-reset-finale-key" class="host-btn-ghost" type="button" title="恢复默认 Shift + F">恢复默认</button>
           </div>
-          <p class="host-help">不限已抽人数，随时按快捷键或点击按钮即可触发：依次点亮全班 42 颗星，星海坍缩爆发后重塑为可 360° 自由旋转的 3D <code>SHANNON</code>。</p>
-        </div>
-
-        <div class="host-group">
-          <label class="host-label">画面保存与记录管理</label>
-          <div class="host-action-row">
-            <button id="btn-capture-snapshot" class="host-btn-sm">导出纯净星海 PNG</button>
-            <button id="btn-reset-session" class="host-btn-danger">重置本场抽卡记录</button>
-          </div>
-          <p class="host-help">快捷键：<code>Space</code> 抽人 · <code id="help-finale-key">Shift + F</code> 终章重塑 · <code>N</code> 显示星名 · <code>M</code> 静音 · <code>F</code> 全屏 · <code>Shift + H</code> 导演台</p>
+          <p class="host-help">快捷键：<code>WASD / ↑↓←→</code> 转向 · <code>Shift</code> 曲速平冲 · <code>Space / C</code> 悬停 · <code>G</code> 随时抽舰长 · <code>R</code> 重置航线 · <code id="help-finale-key">Shift + F</code> 终章重塑 · <code>N</code> 星名 · <code>M</code> 静音 · <code>F</code> 全屏</p>
         </div>
       </div>
 
       <!-- Tab 2: Roster Editor -->
       <div class="host-tab-pane" data-pane="roster">
         <div class="host-group">
-          <label class="host-label">全班名单（每行一人，全员平等参与星愿点名与 2027 命定卡抽取）</label>
+          <label class="host-label">全班名单（每行一人，随时按 G 抽取下一位舰长并点亮星饰）</label>
           <textarea id="textarea-roster" class="host-textarea" rows="12"></textarea>
           <div class="host-action-row">
             <button id="btn-apply-roster" class="host-btn-gold">保存并重新生成圣树星饰</button>
             <button id="btn-restore-default-roster" class="host-btn-sm">恢复默认班级名单 (42人)</button>
           </div>
-        </div>
-      </div>
-
-      <!-- Tab 3: Session History Gallery -->
-      <div class="host-tab-pane" data-pane="gallery">
-        <div id="gallery-list" class="gallery-list">
-          <div class="gallery-empty">尚未开启任何 2027 命定星卡，快去抽第一发吧 ✦</div>
         </div>
       </div>
     </div>

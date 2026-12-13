@@ -1,13 +1,23 @@
 /**
- * Procedural HoYoverse-inspired Web Audio Cinematic Soundscape.
- * Zero external audio files required — synthesizes crystalline harp chimes,
- * Astral Express warp bass swells, chromatic rarity tells, and golden supernova chords in real time!
+ * Procedural Sci-Fi Cinematic Web Audio Soundscape.
+ * Zero external audio files required — synthesizes continuous warp fusion engines,
+ * Roche Limit alarm pings, shield impact crunches, gravity slingshot harmonics,
+ * dramatic Game Over hull breaches, and golden supernova chords in real time!
  */
 export class AstralAudioEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
     this.masterGain = null;
+
+    // Continuous flight thruster nodes (created lazily on first gesture)
+    this.engineStarted = false;
+    this.engineSubOsc = null;
+    this.engineSubFilter = null;
+    this.engineSubGain = null;
+    this.engineNoiseGain = null;
+    this.engineNoiseFilter = null;
+    this._lastWarningTime = 0;
   }
 
   _ensureContext() {
@@ -26,10 +36,112 @@ export class AstralAudioEngine {
     return this.ctx;
   }
 
+  unlock() {
+    this._ensureContext();
+  }
+
   setMuted(muted) {
     this.muted = muted;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.55, this.ctx.currentTime, 0.06);
+    }
+  }
+
+  _ensureEngineRig() {
+    const ctx = this._ensureContext();
+    if (!ctx || this.engineStarted) return !!ctx;
+    this.engineStarted = true;
+
+    // 1) Deep heavy-fusion engine sub-bass drone
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.value = 44;
+
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 110;
+    lpf.Q.value = 1.4;
+
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.0001;
+
+    osc.connect(lpf);
+    lpf.connect(subGain);
+    subGain.connect(this.masterGain);
+    osc.start();
+
+    // 2) Looping filtered jet-roar noise buffer for Warp Overdrive
+    const length = ctx.sampleRate * 2;
+    const noiseBuf = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = noiseBuf.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    noiseSrc.loop = true;
+
+    const bpf = ctx.createBiquadFilter();
+    bpf.type = 'bandpass';
+    bpf.frequency.value = 260;
+    bpf.Q.value = 0.9;
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.value = 0.0001;
+
+    noiseSrc.connect(bpf);
+    bpf.connect(noiseGain);
+    noiseGain.connect(this.masterGain);
+    noiseSrc.start();
+
+    this.engineSubOsc = osc;
+    this.engineSubFilter = lpf;
+    this.engineSubGain = subGain;
+    this.engineNoiseFilter = bpf;
+    this.engineNoiseGain = noiseGain;
+    return true;
+  }
+
+  /**
+   * Smoothly modulates continuous fusion thruster & Roche gravity hum every frame.
+   */
+  updateFlightAudio(speedNorm, warpFactor, rocheDanger, active) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (!this.engineStarted) {
+      if (!active) return;
+      this._ensureEngineRig();
+    }
+    if (!this.engineSubOsc) return;
+
+    const t = this.ctx.currentTime;
+    if (!active) {
+      this.engineSubGain.gain.setTargetAtTime(0.0001, t, 0.14);
+      this.engineNoiseGain.gain.setTargetAtTime(0.0001, t, 0.14);
+      return;
+    }
+
+    const clampedSpeed = Math.min(1.5, Math.max(0, speedNorm));
+    const targetFreq = 38 + clampedSpeed * 28 + warpFactor * 36 + rocheDanger * 16;
+    const targetLpf = 95 + clampedSpeed * 120 + warpFactor * 320 + rocheDanger * 90;
+    const targetSubVol = 0.028 + clampedSpeed * 0.032 + warpFactor * 0.068 + rocheDanger * 0.055;
+
+    const targetNoiseFreq = 210 + warpFactor * 780 + rocheDanger * 220;
+    const targetNoiseVol = 0.006 + warpFactor * 0.055 + rocheDanger * 0.025;
+
+    this.engineSubOsc.frequency.setTargetAtTime(targetFreq, t, 0.08);
+    this.engineSubFilter.frequency.setTargetAtTime(targetLpf, t, 0.08);
+    this.engineSubGain.gain.setTargetAtTime(targetSubVol, t, 0.1);
+
+    this.engineNoiseFilter.frequency.setTargetAtTime(targetNoiseFreq, t, 0.08);
+    this.engineNoiseGain.gain.setTargetAtTime(targetNoiseVol, t, 0.1);
+
+    // Periodic sci-fi Roche Limit alarm klaxon when inside red tidal danger zone
+    if (rocheDanger > 0.06) {
+      const interval = Math.max(0.28, 0.72 - rocheDanger * 0.42);
+      if (t - this._lastWarningTime > interval) {
+        this._lastWarningTime = t;
+        this.playWarningPing(rocheDanger);
+      }
     }
   }
 
@@ -84,18 +196,107 @@ export class AstralAudioEngine {
     src.stop(startTime + duration + 0.05);
   }
 
+  /** Crisp sci-fi Roche Limit proximity klaxon ping */
+  playWarningPing(urgency = 0.5) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const freq = 640 + urgency * 240;
+    this._tone(freq, t, 0.14, 'triangle', 0.085);
+    this._tone(freq * 0.5, t + 0.02, 0.16, 'sine', 0.06);
+  }
+
+  /** Heavy shield impact / boulder collision crunch */
+  playHullHit(isHeavy = false) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(isHeavy ? 115 : 145, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 0.45);
+    gain.gain.setValueAtTime(isHeavy ? 0.34 : 0.22, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 340;
+    osc.connect(lpf);
+    lpf.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.55);
+
+    this._noiseSweep(t, 0.38, 1800, 160, isHeavy ? 0.16 : 0.11);
+  }
+
+  /** Euphoric Gravity Slingshot boost harmonic */
+  playSlingshotBoost() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.85, 320, 4200, 0.09);
+    const notes = [392.0, 587.33, 783.99, 1174.66];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.045, 0.95, 'sine', 0.075);
+    });
+  }
+
+  /** Catastrophic Hull Breach / Game Over explosion + radio signal lost drop */
+  playGameOverBreach() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Massive sub-bass structural explosion
+    const boom = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(110, t);
+    boom.frequency.exponentialRampToValueAtTime(22, t + 1.45);
+    boomGain.gain.setValueAtTime(0.45, t);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+    boom.connect(boomGain);
+    boomGain.connect(this.masterGain);
+    boom.start(t);
+    boom.stop(t + 1.75);
+
+    // Debris roar + telemetry static fade
+    this._noiseSweep(t, 1.4, 2400, 120, 0.2);
+    this._noiseSweep(t + 0.55, 0.9, 3200, 900, 0.07);
+
+    // Power-down falling sci-fi pitch sweep
+    const down = ctx.createOscillator();
+    const downGain = ctx.createGain();
+    down.type = 'sawtooth';
+    down.frequency.setValueAtTime(320, t + 0.15);
+    down.frequency.exponentialRampToValueAtTime(38, t + 1.25);
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.value = 600;
+    downGain.gain.setValueAtTime(0.11, t + 0.15);
+    downGain.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+    down.connect(lpf);
+    lpf.connect(downGain);
+    downGain.connect(this.masterGain);
+    down.start(t + 0.15);
+    down.stop(t + 1.4);
+  }
+
   /** Soft crystalline chime on UI hover */
   playHover(slotIdx = 0) {
     const ctx = this._ensureContext();
     if (!ctx) return;
-    const notes = [880, 1046.5, 1174.66]; // A5, C6, D6
+    const notes = [880, 1046.5, 1174.66];
     const t = ctx.currentTime;
     const f = notes[slotIdx % notes.length];
     this._tone(f, t, 0.35, 'sine', 0.06);
     this._tone(f * 2, t, 0.22, 'triangle', 0.025);
   }
 
-  /** Crisp golden ticket / button click */
+  /** Crisp golden button click */
   playClick() {
     const ctx = this._ensureContext();
     if (!ctx) return;
@@ -104,26 +305,12 @@ export class AstralAudioEngine {
     this._tone(1318.5, t + 0.03, 0.28, 'triangle', 0.06);
   }
 
-  /** Three-card ritual summon fan-out arpeggio */
-  playDealThree() {
-    const ctx = this._ensureContext();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    this._noiseSweep(t, 0.55, 350, 2600, 0.07);
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98];
-    notes.forEach((f, i) => {
-      this._tone(f, t + i * 0.065, 0.75, 'sine', 0.09);
-      this._tone(f * 1.5, t + i * 0.065 + 0.02, 0.5, 'triangle', 0.035);
-    });
-  }
-
-  /** Phase 1 of Warp Cutscene: Deep Astral Express engine hum + starlight ascent */
+  /** Phase 1 of Captain Warp Cutscene */
   playWarpLaunch() {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    // Sub-bass swell
     const sub = ctx.createOscillator();
     const subGain = ctx.createGain();
     sub.type = 'sawtooth';
@@ -146,7 +333,6 @@ export class AstralAudioEngine {
 
     this._noiseSweep(t + 0.1, 1.4, 240, 3200, 0.08);
 
-    // Ascending celestial harp motif (D minor / F major dreamlike arpeggio)
     const arp = [293.66, 349.23, 440, 523.25, 659.25, 783.99, 880, 1046.5];
     arp.forEach((f, idx) => {
       this._tone(f, t + 0.18 + idx * 0.11, 0.85, 'sine', 0.075);
@@ -158,15 +344,7 @@ export class AstralAudioEngine {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
-
-    const bellMap = {
-      wisdom: [587.33, 880, 1174.66, 1396.91, 1760],
-      wealth: [523.25, 783.99, 1046.5, 1318.5, 1567.98],
-      romance: [523.25, 659.25, 987.77, 1318.5, 1661.22],
-      elation: [587.33, 739.99, 880, 1174.66, 1479.98],
-    };
-    const bellNotes = bellMap[tier] || bellMap.wealth;
-
+    const bellNotes = [523.25, 783.99, 1046.5, 1318.5, 1567.98];
     bellNotes.forEach((f, i) => {
       this._tone(f, t + i * 0.035, 1.1, 'sine', 0.105);
       this._tone(f * 2, t + i * 0.035, 0.6, 'triangle', 0.038, 6);
@@ -194,14 +372,7 @@ export class AstralAudioEngine {
 
     this._noiseSweep(t, 0.6, 2800, 320, 0.12);
 
-    const chords = {
-      wisdom: [293.66, 369.99, 440.0, 554.37, 659.25, 880.0], // Dmaj9 crystalline sapphire
-      wealth: [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 1046.5], // Cmaj9 luminous gold
-      romance: [329.63, 415.3, 493.88, 622.25, 739.99, 987.77], // Emaj9 warm aurora rose
-      elation: [293.66, 369.99, 440.0, 523.25, 659.25, 880.0], // D9 bright playful sparkle
-    };
-
-    const chord = chords[tier] || chords.wealth;
+    const chord = [261.63, 329.63, 392.0, 493.88, 587.33, 783.99, 1046.5];
     chord.forEach((f, idx) => {
       this._tone(f, t + 0.02 + idx * 0.022, 2.4, 'sine', 0.085);
       this._tone(f, t + 0.04 + idx * 0.022, 1.9, 'triangle', 0.035, idx % 2 === 0 ? 5 : -5);
@@ -221,19 +392,17 @@ export class AstralAudioEngine {
       this._tone(f, t + i * 0.21, 1.85, 'sine', 0.065 + i * 0.004);
       this._tone(f * 2, t + i * 0.21 + 0.03, 0.9, 'triangle', 0.022);
     });
-    // Rising warm orchestral pad underneath
     [130.81, 196.0, 261.63].forEach((f) => {
       this._tone(f, t + 0.1, 3.4, 'sine', 0.085);
     });
   }
 
-  /** Act II: Interstellar-style gravitational vacuum implosion -> Supernova detonation */
+  /** Act II: Gravitational vacuum implosion -> Supernova detonation */
   playFinaleImplosion() {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    // Deep rising gravity-well hum (0.0s -> 0.78s)
     const sub = ctx.createOscillator();
     const subGain = ctx.createGain();
     sub.type = 'sawtooth';
@@ -256,7 +425,6 @@ export class AstralAudioEngine {
 
     this._noiseSweep(t, 0.75, 220, 4200, 0.1);
 
-    // Supernova detonation boom right at +0.78s
     const boomT = t + 0.78;
     const boom = ctx.createOscillator();
     const boomGain = ctx.createGain();
@@ -279,14 +447,12 @@ export class AstralAudioEngine {
     if (!ctx) return;
     const t = ctx.currentTime;
 
-    // Rich Cmaj9(add13) wide symphonic swell
     const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33, 659.25, 783.99, 1046.5];
     chord.forEach((f, idx) => {
       this._tone(f, t + idx * 0.045, 4.6, 'sine', idx < 2 ? 0.11 : 0.068);
       this._tone(f, t + 0.06 + idx * 0.045, 3.8, 'triangle', 0.028, idx % 2 === 0 ? 6 : -6);
     });
 
-    // Distant shimmering stellar bells
     [1318.5, 1567.98, 2093.0, 2637.0].forEach((f, i) => {
       this._tone(f, t + 0.35 + i * 0.18, 2.6, 'sine', 0.045);
     });

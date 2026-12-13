@@ -1,4 +1,3 @@
-import { DOMAIN_META } from '../data/cards.js';
 import { DEFAULT_ROSTER_TEXT, formatRosterToText } from '../data/roster.js';
 
 export const DEFAULT_FINALE_HOTKEY = {
@@ -72,17 +71,20 @@ export function matchesHotkey(e, hk) {
 
 /**
  * Discreet Director / Host Control Panel (Shift + H or top-right gear button).
+ * Manages Difficulty Tiers, Classroom Big-Screen Quality Preset, Ship Respawn, Roster, and SHANNON Finale!
  */
 export class HostPanelUI {
   constructor({
     onSaveTitle,
+    onSelectDifficulty,
+    onSelectQuality,
+    onResetShip,
     onApplyRoster,
     onFinaleLightAll,
     onMorphToTree,
-    onCaptureSnapshot,
     onUpdateFinaleHotkey,
     onResetSession,
-    onDownloadHistoryItem,
+    onOpenChange,
   }) {
     this.modal = document.getElementById('host-modal');
     this.backdrop = document.getElementById('host-backdrop');
@@ -92,9 +94,11 @@ export class HostPanelUI {
 
     this.inputTitle = document.getElementById('input-class-title');
     this.btnSaveTitle = document.getElementById('btn-save-title');
+    this.diffChips = Array.from(document.querySelectorAll('.host-diff-chip'));
+    this.qualityChips = Array.from(document.querySelectorAll('.host-quality-chip'));
+    this.btnResetShip = document.getElementById('btn-host-reset-ship');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
     this.btnMorphToTree = document.getElementById('btn-morph-to-tree');
-    this.btnCaptureSnapshot = document.getElementById('btn-capture-snapshot');
     this.btnResetSession = document.getElementById('btn-reset-session');
 
     this.finaleHotkeyDisplay = document.getElementById('finale-hotkey-display');
@@ -106,21 +110,20 @@ export class HostPanelUI {
     this.btnApplyRoster = document.getElementById('btn-apply-roster');
     this.btnRestoreRoster = document.getElementById('btn-restore-default-roster');
 
-    this.galleryCount = document.getElementById('gallery-count');
-    this.galleryList = document.getElementById('gallery-list');
-
     this.recordingHotkey = false;
     this._recordKeyHandler = null;
 
     this.callbacks = {
       onSaveTitle,
+      onSelectDifficulty,
+      onSelectQuality,
+      onResetShip,
       onApplyRoster,
       onFinaleLightAll,
       onMorphToTree,
-      onCaptureSnapshot,
       onUpdateFinaleHotkey,
       onResetSession,
-      onDownloadHistoryItem,
+      onOpenChange,
     };
 
     this._bindEvents();
@@ -139,8 +142,29 @@ export class HostPanelUI {
     });
 
     this.btnSaveTitle.addEventListener('click', () => {
-      const val = this.inputTitle.value.trim() || '星海圣诞树 · 2027';
+      const val = this.inputTitle.value.trim() || '流浪星海圣诞树 · 2027';
       if (this.callbacks.onSaveTitle) this.callbacks.onSaveTitle(val);
+    });
+
+    this.diffChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const diff = chip.dataset.diff;
+        this._highlightDifficulty(diff);
+        if (this.callbacks.onSelectDifficulty) this.callbacks.onSelectDifficulty(diff);
+      });
+    });
+
+    this.qualityChips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const q = chip.dataset.quality;
+        this._highlightQuality(q);
+        if (this.callbacks.onSelectQuality) this.callbacks.onSelectQuality(q);
+      });
+    });
+
+    this.btnResetShip?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onResetShip) this.callbacks.onResetShip();
     });
 
     this.btnFinaleLightAll.addEventListener('click', () => {
@@ -153,17 +177,9 @@ export class HostPanelUI {
       if (this.callbacks.onMorphToTree) this.callbacks.onMorphToTree();
     });
 
-    this.btnCaptureSnapshot?.addEventListener('click', () => {
-      this.close();
-      if (this.callbacks.onCaptureSnapshot) this.callbacks.onCaptureSnapshot();
-    });
-
     this.btnRecordFinaleKey?.addEventListener('click', () => {
-      if (this.recordingHotkey) {
-        this._stopRecordingHotkey();
-      } else {
-        this._startRecordingHotkey();
-      }
+      if (this.recordingHotkey) this._stopRecordingHotkey();
+      else this._startRecordingHotkey();
     });
 
     this.btnResetFinaleKey?.addEventListener('click', () => {
@@ -187,6 +203,14 @@ export class HostPanelUI {
     });
   }
 
+  _highlightDifficulty(diff) {
+    this.diffChips.forEach((c) => c.classList.toggle('active', c.dataset.diff === diff));
+  }
+
+  _highlightQuality(q) {
+    this.qualityChips.forEach((c) => c.classList.toggle('active', c.dataset.quality === q));
+  }
+
   _startRecordingHotkey() {
     this._stopRecordingHotkey();
     this.recordingHotkey = true;
@@ -205,7 +229,6 @@ export class HostPanelUI {
       const hk = hotkeyFromEvent(e);
       if (!hk) return;
 
-      // Reserve Shift + H for opening the Director Console
       if (hk.shiftKey && !hk.ctrlKey && !hk.altKey && hk.code === 'KeyH') {
         this.btnRecordFinaleKey.textContent = 'Shift+H 已保留，请换一键';
         return;
@@ -247,51 +270,13 @@ export class HostPanelUI {
     }
   }
 
-  syncState({ classTitle, roster, history, finaleHotkey, isShannonMode }) {
+  syncState({ classTitle, roster, difficulty, quality, finaleHotkey, isShannonMode }) {
     this.inputTitle.value = classTitle;
     this.textareaRoster.value = formatRosterToText(roster);
+    this._highlightDifficulty(difficulty);
+    this._highlightQuality(quality);
     this._renderHotkey(finaleHotkey || DEFAULT_FINALE_HOTKEY);
     this.setShannonMode(!!isShannonMode);
-    this.renderGallery(history);
-  }
-
-  renderGallery(history = []) {
-    this.galleryCount.textContent = String(history.length);
-    if (history.length === 0) {
-      this.galleryList.innerHTML =
-        '<div class="gallery-empty">尚未开启任何 2027 命定星卡，快去抽第一发吧 ✦</div>';
-      return;
-    }
-
-    this.galleryList.innerHTML = history
-      .slice()
-      .reverse()
-      .map((item, revIdx) => {
-        const origIdx = history.length - 1 - revIdx;
-        const meta = DOMAIN_META[item.card.domain] || DOMAIN_META.money;
-        return `
-          <div class="gallery-item ${meta.cssClass}">
-            <img class="gallery-thumb" src="${item.card.art}" alt="${item.card.title}" />
-            <div class="gallery-info">
-              <div class="gallery-name">${item.member.name}</div>
-              <div class="gallery-card-title">《${item.card.title}》</div>
-              <div class="gallery-meta">${meta.shortLabel} · ${item.card.pathCn}</div>
-            </div>
-            <button class="host-btn-sm gallery-dl-btn" data-idx="${origIdx}">导出 PNG</button>
-          </div>
-        `;
-      })
-      .join('');
-
-    this.galleryList.querySelectorAll('.gallery-dl-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.idx);
-        const item = history[idx];
-        if (item && this.callbacks.onDownloadHistoryItem) {
-          this.callbacks.onDownloadHistoryItem(item);
-        }
-      });
-    });
   }
 
   isOpen() {
@@ -300,11 +285,13 @@ export class HostPanelUI {
 
   open() {
     this.modal.classList.remove('hidden');
+    if (this.callbacks.onOpenChange) this.callbacks.onOpenChange(true);
   }
 
   close() {
     this._stopRecordingHotkey();
     this.modal.classList.add('hidden');
+    if (this.callbacks.onOpenChange) this.callbacks.onOpenChange(false);
   }
 
   toggle() {

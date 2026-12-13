@@ -2054,3 +2054,774 @@ body {
     width: 150px;
   }
 }
+
+
+/* ==========================================================================
+   BATCH 1 · SHANNON ARK SCI-FI FLIGHT HUD, DIFFICULTY SWITCHER & GAME OVER
+   Restrained aerospace hairlines · Tabular telemetry · Cinema-first legibility
+   ========================================================================== */
+:root {
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --danger-red: #ff445f;
+  --danger-glow: rgba(255, 68, 95, 0.45);
+  --cyan-plasma: #6ce8ff;
+}
+
+/* Top Bar Additions: Captain Pill, 3-Tier Difficulty Switcher & Captain Draw Button */
+.captain-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  background: rgba(10, 18, 40, 0.74);
+  border: 1px solid rgba(108, 232, 255, 0.34);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.captain-tag {
+  color: var(--cyan-plasma);
+  font-weight: 600;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.captain-pill strong {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: #ffffff;
+  letter-spacing: 0.08em;
+}
+
+.diff-switcher {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--surface-glass);
+  border: 1px solid var(--border-hairline);
+  backdrop-filter: blur(12px);
+}
+
+.diff-pill-btn {
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.diff-pill-btn:hover {
+  color: #ffffff;
+}
+
+.diff-pill-btn[data-diff='easy'].active {
+  color: #56f0c8;
+  background: rgba(86, 240, 200, 0.14);
+  border-color: rgba(86, 240, 200, 0.55);
+}
+
+.diff-pill-btn[data-diff='hard'].active {
+  color: #ffbf5e;
+  background: rgba(255, 191, 94, 0.15);
+  border-color: rgba(255, 191, 94, 0.6);
+}
+
+.diff-pill-btn[data-diff='realistic'].active {
+  color: #ff6b84;
+  background: rgba(255, 68, 95, 0.18);
+  border-color: rgba(255, 77, 106, 0.72);
+  box-shadow: 0 0 14px rgba(255, 68, 95, 0.25);
+}
+
+.captain-draw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  background: linear-gradient(135deg, rgba(232, 201, 130, 0.22), rgba(196, 148, 60, 0.14));
+  border: 1px solid var(--border-strong);
+  color: var(--gold-bright);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 0 20px rgba(232, 201, 130, 0.18);
+  transition: all 0.25s ease;
+}
+
+.captain-draw-btn:hover {
+  background: linear-gradient(135deg, rgba(246, 217, 146, 0.34), rgba(212, 165, 72, 0.24));
+  box-shadow: 0 0 28px rgba(246, 217, 146, 0.36);
+  transform: translateY(-1px);
+}
+
+.draw-star-icon {
+  color: var(--gold-bright);
+  font-size: 13px;
+}
+
+.mini-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--gold-primary);
+  background: rgba(6, 10, 24, 0.7);
+  border: 1px solid rgba(232, 201, 130, 0.42);
+}
+
+/* ==========================================================================
+   FLIGHT HUD LAYER (Diegetic Reticle, Waypoints, Hull HP, Telemetry)
+   ========================================================================== */
+.flight-hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.flight-hud-layer.is-hidden {
+  opacity: 0;
+}
+
+/* 3D Projected Celestial Waypoints */
+.waypoints-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.waypoint-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: -10px;
+  margin-top: -10px;
+  will-change: transform;
+}
+
+.wp-diamond {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid rgba(245, 213, 138, 0.85);
+  transform: rotate(45deg);
+  box-shadow: 0 0 14px rgba(245, 213, 138, 0.42);
+  background: rgba(245, 213, 138, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.waypoint-marker.is-offscreen .wp-diamond {
+  border-color: rgba(108, 232, 255, 0.88);
+  box-shadow: 0 0 14px rgba(108, 232, 255, 0.45);
+}
+
+.wp-arrow {
+  display: inline-block;
+  font-size: 9px;
+  color: var(--cyan-plasma);
+  transform-origin: center;
+}
+
+.wp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 9px;
+  background: rgba(5, 10, 24, 0.56);
+  border-left: 2px solid var(--gold-primary);
+  backdrop-filter: blur(4px);
+}
+
+.wp-name {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+
+.wp-dist {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(226, 238, 255, 0.86);
+  white-space: nowrap;
+}
+
+/* Minimalist Center Flight Reticle */
+.flight-reticle {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  opacity: 0.48;
+  transition: width 0.28s ease, opacity 0.25s ease;
+}
+
+.flight-reticle.is-warp {
+  width: 96px;
+  opacity: 0.82;
+}
+
+.flight-reticle.is-slingshot {
+  width: 112px;
+  opacity: 0.92;
+}
+
+.flight-reticle.is-danger {
+  opacity: 0.95;
+}
+
+.ret-bracket {
+  width: 9px;
+  height: 20px;
+  border-top: 1.5px solid rgba(190, 232, 255, 0.78);
+  border-bottom: 1.5px solid rgba(190, 232, 255, 0.78);
+  transition: border-color 0.22s ease;
+}
+
+.ret-l {
+  border-left: 1.5px solid rgba(190, 232, 255, 0.78);
+}
+
+.ret-r {
+  border-right: 1.5px solid rgba(190, 232, 255, 0.78);
+}
+
+.ret-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255, 245, 214, 0.9);
+  box-shadow: 0 0 8px rgba(108, 232, 255, 0.8);
+}
+
+.flight-reticle.is-warp .ret-bracket {
+  border-color: var(--cyan-plasma);
+}
+
+.flight-reticle.is-slingshot .ret-bracket {
+  border-color: #ffd770;
+}
+
+.flight-reticle.is-danger .ret-bracket {
+  border-color: var(--danger-red);
+}
+
+/* Center Alert / Slingshot Cinema Banner */
+.flight-alert-banner {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 28px;
+  background: rgba(12, 10, 22, 0.76);
+  border-top: 1.5px solid var(--gold-primary);
+  border-bottom: 1.5px solid var(--gold-primary);
+  backdrop-filter: blur(10px);
+  text-align: center;
+}
+
+.flight-alert-banner[data-level='critical'] {
+  background: rgba(42, 6, 14, 0.82);
+  border-color: var(--danger-red);
+  box-shadow: 0 0 36px rgba(255, 48, 78, 0.35);
+  animation: alertPulse 0.65s ease-in-out infinite alternate;
+}
+
+.flight-alert-banner[data-level='caution'] {
+  background: rgba(34, 22, 6, 0.76);
+  border-color: #ffbf5e;
+}
+
+.flight-alert-banner[data-level='slingshot'] {
+  background: rgba(18, 26, 48, 0.78);
+  border-color: #ffe082;
+  box-shadow: 0 0 34px rgba(255, 215, 112, 0.32);
+}
+
+.alert-title {
+  font-family: var(--font-display), var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ffffff;
+}
+
+.flight-alert-banner[data-level='critical'] .alert-title {
+  color: #ff8095;
+}
+
+.flight-alert-banner[data-level='slingshot'] .alert-title {
+  color: #ffe599;
+}
+
+.alert-sub {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: rgba(235, 242, 255, 0.85);
+}
+
+/* Bottom-Left: Hull Integrity / Shield HP Panel */
+.hull-panel {
+  position: fixed;
+  left: 32px;
+  bottom: 28px;
+  width: 376px;
+  padding: 14px 18px;
+  background: rgba(6, 11, 26, 0.72);
+  border: 1px solid rgba(108, 232, 255, 0.26);
+  border-left: 3px solid var(--cyan-plasma);
+  backdrop-filter: blur(12px);
+  transition: border-color 0.25s ease;
+}
+
+.hull-panel[data-tier='caution'] {
+  border-left-color: #ffbf5e;
+  border-color: rgba(255, 191, 94, 0.35);
+}
+
+.hull-panel[data-tier='critical'] {
+  border-left-color: var(--danger-red);
+  border-color: rgba(255, 68, 95, 0.55);
+  box-shadow: 0 0 28px rgba(255, 68, 95, 0.24);
+}
+
+.hull-panel.is-hit {
+  animation: hudHitShake 0.38s ease;
+}
+
+.hull-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.hull-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: rgba(206, 224, 248, 0.76);
+  white-space: nowrap;
+}
+
+.hull-mode-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.hull-bar-track {
+  position: relative;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hull-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2596f3 0%, #6ce8ff 100%);
+  box-shadow: 0 0 16px rgba(108, 232, 255, 0.65);
+  transition: width 0.14s ease, background 0.25s ease;
+}
+
+.hull-panel[data-tier='caution'] .hull-bar-fill {
+  background: linear-gradient(90deg, #d97706 0%, #ffd066 100%);
+  box-shadow: 0 0 16px rgba(255, 191, 94, 0.65);
+}
+
+.hull-panel[data-tier='critical'] .hull-bar-fill {
+  background: linear-gradient(90deg, #be123c 0%, #ff4d6a 100%);
+  box-shadow: 0 0 18px rgba(255, 68, 95, 0.8);
+}
+
+.hull-bar-ticks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    transparent,
+    transparent 19%,
+    rgba(4, 8, 20, 0.55) 19%,
+    rgba(4, 8, 20, 0.55) 20%
+  );
+  pointer-events: none;
+}
+
+.hull-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.hull-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+
+.hull-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+}
+
+/* Realistic Mode Roche Breakup Countdown Bar */
+.roche-meter-wrap {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 68, 95, 0.35);
+}
+
+.roche-meter-text {
+  font-family: var(--font-mono), var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ff8599;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+
+.roche-meter-track {
+  height: 6px;
+  background: rgba(255, 45, 78, 0.16);
+  overflow: hidden;
+}
+
+.roche-meter-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff1e42, #ff96a8);
+  box-shadow: 0 0 12px rgba(255, 45, 78, 0.85);
+}
+
+/* Bottom-Right: Minimalist Flight Telemetry & Keybind Strip */
+.telemetry-panel {
+  position: fixed;
+  right: 32px;
+  bottom: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.telemetry-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  padding: 12px 20px;
+  background: rgba(6, 11, 26, 0.72);
+  border: 1px solid var(--border-hairline);
+  border-right: 3px solid var(--gold-primary);
+  backdrop-filter: blur(12px);
+}
+
+.tel-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 96px;
+}
+
+.tel-k {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.tel-v-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.tel-v {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f4f8ff;
+  letter-spacing: 0.04em;
+  transition: color 0.2s ease;
+}
+
+.tel-v.is-warp {
+  color: var(--cyan-plasma);
+  text-shadow: 0 0 16px rgba(108, 232, 255, 0.65);
+}
+
+.tel-v.is-slingshot {
+  color: #ffe082;
+  text-shadow: 0 0 18px rgba(255, 215, 112, 0.72);
+}
+
+.tel-v.is-danger {
+  color: #ff6b84;
+  text-shadow: 0 0 14px rgba(255, 68, 95, 0.65);
+}
+
+.tel-unit {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.telemetry-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.attitude-chip {
+  padding: 4px 11px;
+  font-family: var(--font-mono), var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--gold-bright);
+  background: rgba(12, 18, 36, 0.75);
+  border: 1px solid var(--border-hairline);
+}
+
+.attitude-chip[data-state='warp'] {
+  color: var(--cyan-plasma);
+  border-color: rgba(108, 232, 255, 0.6);
+  box-shadow: 0 0 14px rgba(108, 232, 255, 0.25);
+}
+
+.attitude-chip[data-state='slingshot'] {
+  color: #ffe699;
+  border-color: #ffd770;
+  box-shadow: 0 0 16px rgba(255, 215, 112, 0.35);
+}
+
+.keybind-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px;
+  background: rgba(6, 10, 24, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+}
+
+.keybind-strip kbd {
+  padding: 1px 5px;
+  margin-right: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--gold-bright);
+  background: rgba(232, 201, 130, 0.14);
+  border: 1px solid rgba(232, 201, 130, 0.36);
+}
+
+/* Rich cinema scrim behind Captain Reveal so white/gold hero typography reads razor-sharp against bright planets */
+#person-reveal-overlay {
+  background: radial-gradient(circle at 50% 48%, rgba(6, 11, 28, 0.72) 0%, rgba(3, 6, 16, 0.88) 78%);
+  backdrop-filter: blur(8px);
+}
+
+.toast-bar {
+  top: 108px;
+}
+
+/* ==========================================================================
+   CINEMA GAME OVER OVERLAY (Zero cheap boxes · High-drama Interstellar tone)
+   ========================================================================== */
+.gameover-overlay {
+  background: radial-gradient(circle at 50% 45%, rgba(46, 8, 16, 0.68) 0%, rgba(4, 5, 12, 0.88) 78%);
+  backdrop-filter: blur(8px);
+}
+
+.gameover-panel {
+  width: min(780px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 36px 28px;
+  border-top: 1px solid rgba(255, 77, 106, 0.58);
+  border-bottom: 1px solid rgba(255, 77, 106, 0.42);
+}
+
+.go-kicker {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: #ff6b84;
+}
+
+.go-title {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: clamp(54px, 7vw, 88px);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  line-height: 1.05;
+  background: linear-gradient(180deg, #ffffff 10%, #ff9aa8 55%, #ff3b5c 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 34px rgba(255, 59, 92, 0.48));
+}
+
+.go-subtitle {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 224, 230, 0.82);
+}
+
+.go-cause-banner {
+  margin-top: 26px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 22px;
+  background: rgba(255, 45, 78, 0.14);
+  border-left: 3px solid var(--danger-red);
+  border-right: 1px solid rgba(255, 77, 106, 0.3);
+}
+
+.go-cause-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ff8599;
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 107, 132, 0.45);
+}
+
+.go-cause-banner strong {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #fff2f4;
+}
+
+.go-stats-grid {
+  margin-top: 28px;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  padding: 16px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.go-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.go-stat-k {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+
+.go-stat-v {
+  font-family: var(--font-mono), var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.go-actions {
+  margin-top: 30px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+@keyframes alertPulse {
+  from { box-shadow: 0 0 22px rgba(255, 48, 78, 0.28); }
+  to { box-shadow: 0 0 46px rgba(255, 48, 78, 0.62); }
+}
+
+@keyframes hudHitShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-4px); }
+}
+
+@media (max-width: 1120px) {
+  .keybind-strip {
+    display: none;
+  }
+  .go-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 920px) {
+  .hull-panel {
+    left: 16px;
+    bottom: 16px;
+    width: min(300px, 43vw);
+    padding: 10px 12px;
+  }
+  .telemetry-panel {
+    right: 16px;
+    bottom: 16px;
+  }
+  .telemetry-grid {
+    gap: 12px;
+    padding: 9px 12px;
+  }
+  .tel-cell {
+    min-width: 68px;
+  }
+  .tel-v {
+    font-size: 16px;
+  }
+}
