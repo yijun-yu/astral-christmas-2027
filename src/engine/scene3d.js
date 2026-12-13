@@ -290,12 +290,13 @@ export class AstralTreeScene {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.055;
     this.controls.enablePan = false;
-    this.controls.minDistance = 7.0;
-    this.controls.maxDistance = 23.0;
-    this.controls.minPolarAngle = Math.PI * 0.18;
-    this.controls.maxPolarAngle = Math.PI * 0.62;
+    // Full 360° spherical exploration: dive beneath the galaxy disk or soar over the summit star!
+    this.controls.minDistance = 4.5;
+    this.controls.maxDistance = 26.0;
+    this.controls.minPolarAngle = 0.02;
+    this.controls.maxPolarAngle = Math.PI - 0.02;
     this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.32;
+    this.controls.autoRotateSpeed = 0.3;
 
     this.galaxyGroup = new THREE.Group();
     this.scene.add(this.galaxyGroup);
@@ -339,11 +340,11 @@ export class AstralTreeScene {
         varying vec2 vUv;
         void main() {
           vec3 tex = texture2D(uMap, vUv).rgb;
-          // Preserve true ESO observatory contrast while lifting dark cosmic depth slightly for projectors
-          vec3 lifted = pow(tex, vec3(0.92)) * 1.18 + vec3(0.008, 0.014, 0.032);
-          // Subtle deep-space astrophotography sapphire-gold color balance
-          lifted *= vec3(0.96, 0.99, 1.08);
-          gl_FragColor = vec4(lifted, 1.0);
+          // Deepen faint background stars while keeping the Milky Way core ("深空之眼") dramatic & crisp,
+          // shifting slightly cooler slate-indigo so the warm golden-teal foreground galaxy tree pops cleanly!
+          vec3 contrasted = pow(max(tex, vec3(0.0)), vec3(1.22)) * 0.92;
+          vec3 graded = contrasted * vec3(0.82, 0.90, 1.14) + vec3(0.004, 0.007, 0.018);
+          gl_FragColor = vec4(graded, 1.0);
         }
       `,
     });
@@ -371,11 +372,11 @@ export class AstralTreeScene {
     const speeds = new Float32Array(total);
     const phases = new Float32Array(total);
 
-    const colGoldDust = new THREE.Color(0xc98a4b); // JWST Carina warm ochre-gold dust
-    const colAmberCore = new THREE.Color(0xe6b46e); // Galactic bulge warm cream-gold
-    const colO3Blue = new THREE.Color(0x2d74c4); // Ionized O-III cosmic sapphire gas
-    const colDeepCyan = new THREE.Color(0x3a9ad9); // Luminous nebula blue
-    const colHAlpha = new THREE.Color(0xb84a70); // H-alpha dusty rose star-forming nursery
+    const colGoldDust = new THREE.Color(0xe09a4a); // Rich JWST Carina warm golden-ochre dust
+    const colAmberCore = new THREE.Color(0xffc872); // Luminous warm champagne galactic core
+    const colO3Blue = new THREE.Color(0x2884c8); // Vivid ionized O-III cosmic teal-blue gas
+    const colDeepCyan = new THREE.Color(0x42b6e6); // Luminous nebula teal-cyan highlight
+    const colHAlpha = new THREE.Color(0xd1527c); // H-alpha dusty rose star-forming nursery
 
     let idx = 0;
 
@@ -384,53 +385,53 @@ export class AstralTreeScene {
       const arm = i % 4;
       const rNorm = Math.pow(Math.random(), 0.72);
       const r = 0.25 + rNorm * 5.8;
-      const spiralAngle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * 3.15 + gaussianRand() * 0.28;
-      const y = -3.45 + gaussianRand() * (0.28 * (1.0 - rNorm * 0.55));
+      const spiralAngle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * 3.15 + gaussianRand() * 0.24;
+      const y = -3.45 + gaussianRand() * (0.24 * (1.0 - rNorm * 0.55));
 
       positions[idx * 3] = Math.cos(spiralAngle) * r;
       positions[idx * 3 + 1] = y;
       positions[idx * 3 + 2] = Math.sin(spiralAngle) * r;
 
       const c = new THREE.Color();
-      if (rNorm < 0.28) {
-        c.copy(colAmberCore).lerp(colGoldDust, Math.random() * 0.5);
+      if (rNorm < 0.34) {
+        c.copy(colAmberCore).lerp(colGoldDust, Math.random() * 0.45);
       } else {
         const pick = Math.random();
-        if (pick < 0.45) c.copy(colO3Blue).lerp(colDeepCyan, Math.random());
-        else if (pick < 0.78) c.copy(colGoldDust);
+        if (pick < 0.48) c.copy(colGoldDust).lerp(colAmberCore, Math.random() * 0.4);
+        else if (pick < 0.84) c.copy(colO3Blue).lerp(colDeepCyan, Math.random());
         else c.copy(colHAlpha);
       }
       colors[idx * 3] = c.r;
       colors[idx * 3 + 1] = c.g;
       colors[idx * 3 + 2] = c.b;
 
-      sizes[idx] = (1.5 + Math.random() * 2.1) * (1.15 - rNorm * 0.35);
-      alphas[idx] = rNorm < 0.22 ? 0.11 : 0.055 + Math.random() * 0.04;
+      sizes[idx] = (1.6 + Math.random() * 2.1) * (1.15 - rNorm * 0.32);
+      alphas[idx] = rNorm < 0.26 ? 0.17 : 0.085 + Math.random() * 0.055;
       speeds[idx] = 0.055 + (1.0 - rNorm) * 0.075;
       phases[idx] = Math.random() * Math.PI * 2;
       idx++;
     }
 
-    // 2) Ascending Cosmic Spiral-Galaxy Christmas Tree Nebula Clouds
+    // 2) Ascending Cosmic Spiral-Galaxy Christmas Tree Nebula Clouds (stronger warm-gold vs cool-sky separation!)
     for (let i = 0; i < treeClouds; i++) {
       const arm = i % 3;
-      const u = Math.pow(Math.random(), 0.88); // 0 = base, 1 = apex
+      const u = Math.pow(Math.random(), 0.88);
       const y = -3.25 + u * 7.65;
       const baseR = Math.pow(1.0 - u, 0.9) * 3.55 + 0.08;
       const turns = 4.15;
-      const angle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns + gaussianRand() * 0.34;
-      const r = Math.max(0.05, baseR + gaussianRand() * (0.38 * (1.0 - u * 0.65)));
+      const angle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns + gaussianRand() * 0.26;
+      const r = Math.max(0.05, baseR + gaussianRand() * (0.3 * (1.0 - u * 0.65)));
 
       positions[idx * 3] = Math.cos(angle) * r;
-      positions[idx * 3 + 1] = y + gaussianRand() * 0.18;
+      positions[idx * 3 + 1] = y + gaussianRand() * 0.16;
       positions[idx * 3 + 2] = Math.sin(angle) * r;
 
       const c = new THREE.Color();
       const pick = Math.random();
-      if (pick < 0.44) {
-        c.copy(colO3Blue).lerp(colDeepCyan, u * 0.7);
-      } else if (pick < 0.82) {
-        c.copy(colGoldDust).lerp(colAmberCore, u * 0.65);
+      if (arm === 0 || pick < 0.56) {
+        c.copy(colGoldDust).lerp(colAmberCore, 0.3 + u * 0.55);
+      } else if (pick < 0.86) {
+        c.copy(colO3Blue).lerp(colDeepCyan, 0.25 + u * 0.65);
       } else {
         c.copy(colHAlpha);
       }
@@ -438,8 +439,8 @@ export class AstralTreeScene {
       colors[idx * 3 + 1] = c.g;
       colors[idx * 3 + 2] = c.b;
 
-      sizes[idx] = THREE.MathUtils.lerp(1.9, 0.75, u) * (0.75 + Math.random() * 0.65);
-      alphas[idx] = 0.048 + Math.random() * 0.042;
+      sizes[idx] = THREE.MathUtils.lerp(2.0, 0.82, u) * (0.78 + Math.random() * 0.6);
+      alphas[idx] = 0.088 + Math.random() * 0.062;
       speeds[idx] = 0.065 + u * 0.06;
       phases[idx] = Math.random() * Math.PI * 2;
       idx++;
@@ -599,46 +600,45 @@ export class AstralTreeScene {
       // 3 intertwined rising galactic spiral arms with organic astrophysical filament clustering
       const arm = i % 3;
       const turns = 4.35;
-      const isHaloDust = Math.random() < 0.22; // 22% fills organic interior/outer stellar halo
+      // Tighter spiral arm ridges + richer warm champagne-gold contrast against the cooler Milky Way!
+      const isHaloDust = Math.random() < 0.16;
       const treeRadiusAtU = Math.pow(1.0 - u, 0.92) * 3.75 + 0.06;
 
       let r, angle, y;
       if (isHaloDust) {
-        // Organic NGC 2264 starry cluster silhouette filling inside the arms
-        const fillR = Math.pow(Math.random(), 0.55) * treeRadiusAtU * 1.04;
+        const fillR = Math.pow(Math.random(), 0.55) * treeRadiusAtU * 1.02;
         angle = Math.random() * Math.PI * 2;
         r = fillR;
-        y = yBase + gaussianRand() * 0.14;
+        y = yBase + gaussianRand() * 0.12;
       } else {
-        // Tight dense galactic spiral arm spine with feathered Gaussian star-forming clouds
         const armAngle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns;
-        const angularSpread = gaussianRand() * (0.28 + (1.0 - u) * 0.14);
-        const radialSpread = gaussianRand() * (0.28 * (1.0 - u * 0.65));
+        const angularSpread = gaussianRand() * (0.21 + (1.0 - u) * 0.11);
+        const radialSpread = gaussianRand() * (0.22 * (1.0 - u * 0.65));
         angle = armAngle + angularSpread;
         r = Math.max(0.03, treeRadiusAtU + radialSpread);
-        y = yBase + gaussianRand() * (0.14 * (1.0 - u * 0.5));
+        y = yBase + gaussianRand() * (0.11 * (1.0 - u * 0.5));
       }
 
       positions[idx * 3] = Math.cos(angle) * r;
       positions[idx * 3 + 1] = y;
       positions[idx * 3 + 2] = Math.sin(angle) * r;
 
-      // Subtle golden core warmth near base & summit, crisp sapphire-white + rose knots along arms
-      const warmBias = arm === 0 ? 0.55 : u > 0.78 ? 0.45 : 0.18;
+      // Stronger warm golden-amber stellar dominance on arms 0 & 2 vs luminous ice-cyan on arm 1
+      const warmBias = arm === 1 ? 0.25 : 0.78;
       const col = pickAstrophysicalStarColor(warmBias, true);
       colors[idx * 3] = col.r;
       colors[idx * 3 + 1] = col.g;
       colors[idx * 3 + 2] = col.b;
 
       const mag = Math.random();
-      if (mag > 0.982) {
-        sizes[idx] = 6.8 + Math.random() * 4.4;
+      if (mag > 0.978) {
+        sizes[idx] = 7.4 + Math.random() * 4.6;
         brightFlags[idx] = 1.0;
-      } else if (mag > 0.84) {
-        sizes[idx] = 2.8 + Math.random() * 2.2;
-        brightFlags[idx] = 0.3;
+      } else if (mag > 0.8) {
+        sizes[idx] = 3.2 + Math.random() * 2.4;
+        brightFlags[idx] = 0.35;
       } else {
-        sizes[idx] = 1.0 + Math.random() * 1.65;
+        sizes[idx] = 1.25 + Math.random() * 1.75;
         brightFlags[idx] = 0.0;
       }
 
@@ -727,8 +727,8 @@ export class AstralTreeScene {
           }
 
           float lum = (core + halo + spike) * vTwinkle;
-          vec3 finalCol = mix(vColor, vec3(1.0, 0.99, 0.97), core * 0.72);
-          float alpha = min(1.0, lum * (0.62 + vBright * 0.38));
+          vec3 finalCol = mix(vColor, vec3(1.0, 0.98, 0.93), core * 0.58);
+          float alpha = min(1.0, lum * (0.76 + vBright * 0.36));
 
           gl_FragColor = vec4(finalCol, alpha);
         }
