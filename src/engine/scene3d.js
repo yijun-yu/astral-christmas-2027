@@ -1868,12 +1868,12 @@ export class AstralTreeScene {
     tl.set(this.shockRing2.scale, { x: 0.5, y: 0.5, z: 0.5 }, 2.28);
     tl.set(this.shockMat1.color, { r: peakColor.r, g: peakColor.g, b: peakColor.b }, 2.28);
     tl.set(this.shockMat2.color, { r: tellColor.r, g: tellColor.g, b: tellColor.b }, 2.28);
-    tl.fromTo(this.shockMat1, { opacity: 0.9 }, { opacity: 0, duration: 0.95, ease: 'power2.out' }, 2.28);
-    tl.fromTo(this.shockMat2, { opacity: 0.8 }, { opacity: 0, duration: 1.05, ease: 'power2.out' }, 2.28);
+    tl.fromTo(this.shockMat1, { opacity: 0.9 }, { opacity: 0, duration: 0.95, ease: 'power2.out', immediateRender: false }, 2.28);
+    tl.fromTo(this.shockMat2, { opacity: 0.8 }, { opacity: 0, duration: 1.05, ease: 'power2.out', immediateRender: false }, 2.28);
     tl.to(this.shockRing1.scale, { x: 22, y: 22, z: 22, duration: 0.95, ease: 'power3.out' }, 2.28);
     tl.to(this.shockRing2.scale, { x: 18, y: 18, z: 18, duration: 1.05, ease: 'power3.out' }, 2.28);
 
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out' }, 2.28);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 0.85 }, { value: 0.0, duration: 0.85, ease: 'power2.out', immediateRender: false }, 2.28);
     tl.to(this.warpStreakMat, { opacity: 0, duration: 0.45 }, 2.28);
     tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.85, ease: 'power2.out' }, 2.4);
     tl.to(this.bloomPass, { strength: this.quality === 'performance' ? 0.32 : this.theme.three.bloomStrength, threshold: this.theme.three.bloomThreshold, duration: 0.85 }, 2.4);
@@ -1979,6 +1979,11 @@ export class AstralTreeScene {
     this.summitGroup.visible = true;
     this.summitSpikeMat.opacity = 1.0;
     this.summitCoronaMat.opacity = 0.48;
+    this.summitSpikeSprite.scale.set(3.25, 3.25, 1);
+    this.shockMat1.opacity = 0;
+    this.shockMat2.opacity = 0;
+    this.shockRing1.scale.set(0.4, 0.4, 0.4);
+    this.shockRing2.scale.set(0.4, 0.4, 0.4);
 
     // Clean world-space sanctuary camera coordinates around (0, 8200, 0)
     const pStart = new THREE.Vector3(0, 8200 + 2.0, 19.2);
@@ -2098,8 +2103,8 @@ export class AstralTreeScene {
     tl.set(this.shockRing2.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
     tl.set(this.shockMat1.color, { r: 1, g: 0.9, b: 0.62 }, detonateAt);
     tl.set(this.shockMat2.color, { r: 0.52, g: 0.85, b: 1 }, detonateAt);
-    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out' }, detonateAt);
-    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out', immediateRender: false }, detonateAt);
+    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out', immediateRender: false }, detonateAt);
     tl.to(this.shockRing1.scale, { x: 32, y: 32, z: 32, duration: 1.35, ease: 'power3.out' }, detonateAt);
     tl.to(this.shockRing2.scale, { x: 26, y: 26, z: 26, duration: 1.5, ease: 'power3.out' }, detonateAt);
 
@@ -2109,7 +2114,7 @@ export class AstralTreeScene {
     tl.to(this.nebulaUniforms.uExplode, { value: 0.85, duration: 0.85, ease: 'power3.out' }, detonateAt);
     tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
     tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out', immediateRender: false }, detonateAt);
     tl.to(this.bloomPass, { strength: 1.15, threshold: 0.52, duration: 0.25 }, detonateAt);
     tl.to(this.camera, { fov: 50, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() }, detonateAt);
 
@@ -2381,6 +2386,8 @@ export class AstralTreeScene {
     this.warpStreakMat.opacity = 0;
     this.shockMat1.opacity = 0;
     this.shockMat2.opacity = 0;
+    this.shockRing1.scale.set(0.4, 0.4, 0.4);
+    this.shockRing2.scale.set(0.4, 0.4, 0.4);
     this.chromaticPass.uniforms.uAberration.value = 0.0005;
     this.chromaticPass.uniforms.uRadialGlow.value = 0;
     if (this.cameraMode !== 'gameover') {
