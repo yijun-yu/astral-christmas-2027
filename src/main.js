@@ -565,6 +565,7 @@ class AstralExpeditionApp {
     this.topHud.classList.remove('is-shannon-minimal');
 
     const unlitIds = this.roster.filter((m) => !this.litIdSet.has(m.id)).map((m) => m.id);
+    this.audio.playWarpLaunch();
 
     this.scene.playShannonFinale(unlitIds, {
       onAwakenStart: () => this.audio.playFinaleAwaken(),
