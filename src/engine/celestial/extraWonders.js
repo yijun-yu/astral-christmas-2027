@@ -726,9 +726,14 @@ export class RogueCryoWorldSystem {
       surfaceNormal: this.landingNormal.clone(),
       approachRadius: 76,
       surfaceRadius: this.radius,
+      overviewDist: 345,
       safeSpeedKmS: 760,
       isEasterEgg: false,
     };
+  }
+
+  setDockedMode(isDocked) {
+    this.beacon.setDockedMode(isDocked);
   }
 
   plantCaptainFlag(captainName) {

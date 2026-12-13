@@ -2195,9 +2195,10 @@ export class AstralTreeScene {
   }
 
   /**
-   * Cinema Conditional Orbital Touchdown Sequence (Expansion Batch 1):
-   * Gracefully uprights the Christmas Tree Ark onto the solid world's holographic landing pad,
-   * unfurls the Captain's glowing 3D Class Flag, and settles into a breathtaking low-angle planetary horizon vista!
+   * Cinema Conditional Orbital Touchdown Sequence:
+   * Settles the Christmas Tree Ark gracefully onto the planet's landing pad, unfurls the Captain's golden flag,
+   * hides the approach corridor beam to prevent glare, and pulls smoothly back into a majestic HIGH-ORBIT PANORAMA
+   * overlooking the ENTIRE planet, its rings/atmosphere/moons, and the glowing docked Ark!
    */
   playLandingSequence(sys, site, captainName = '', onTouchdown = null) {
     if (!sys || !site) return;
@@ -2212,8 +2213,13 @@ export class AstralTreeScene {
     this.landedSys = sys;
     this.landedSite = site;
 
+    // Hide the tall approach corridor beam & guide rings so the planet vista is 100% glare-free!
+    sys.setDockedMode?.(true);
+    this.propulsion.setVisible(false);
+
+    const planetCenter = sys.position.clone();
     const upN = site.surfaceNormal.clone().normalize();
-    const landPos = site.worldPos.clone().addScaledVector(upN, 4.4);
+    const landPos = site.worldPos.clone().addScaledVector(upN, 4.2);
     const startPos = this.arkGroup.position.clone();
     const startQuat = this.arkGroup.quaternion.clone();
     const targetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), upN);
@@ -2221,10 +2227,25 @@ export class AstralTreeScene {
     const refVec = Math.abs(upN.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
     const tangA = new THREE.Vector3().crossVectors(refVec, upN).normalize();
     const tangB = new THREE.Vector3().crossVectors(upN, tangA).normalize();
-    const lookTarget = landPos.clone().addScaledVector(upN, 2.2);
-    const camEndPos = landPos.clone().addScaledVector(tangA, 22.5).addScaledVector(upN, 5.6);
 
-    this._landedFrame = { landPos, upN, tangA, tangB, lookTarget };
+    // Start orbiting on the dramatic 3/4 Hollywood sunlit side so oceans, continents, clouds & night-side lights ALL shine!
+    const sunProjA = this.sunDir.dot(tangA);
+    const sunProjB = this.sunDir.dot(tangB);
+    const startAngle = Math.atan2(sunProjB, sunProjA) + 0.58;
+
+    const overviewDist = site.overviewDist || Math.max(140, site.surfaceRadius * 3.6);
+    const horizR = overviewDist * 0.84;
+    const vertH = overviewDist * 0.56;
+
+    // Shift lookTarget slightly below planet center so the entire majestic globe floats cleanly ABOVE the bottom docked bar!
+    const lookTarget = planetCenter.clone().addScaledVector(upN, -site.surfaceRadius * 0.16);
+    const camEndPos = planetCenter
+      .clone()
+      .addScaledVector(tangA, Math.cos(startAngle) * horizR)
+      .addScaledVector(tangB, Math.sin(startAngle) * horizR)
+      .addScaledVector(upN, vertH);
+
+    this._landedFrame = { planetCenter, landPos, upN, tangA, tangB, lookTarget, horizR, vertH };
     this.cutsceneLookTarget = lookTarget.clone();
 
     const startCamUp = this.camera.up.clone().normalize();
@@ -2234,7 +2255,7 @@ export class AstralTreeScene {
       onComplete: () => {
         this.isCutscene = false;
         this.cameraMode = 'landed';
-        this.landedOrbitAngle = 0;
+        this.landedOrbitAngle = startAngle;
         if (onTouchdown) onTouchdown(site);
       },
     });
@@ -2245,11 +2266,11 @@ export class AstralTreeScene {
       blend,
       {
         t: 1,
-        duration: 1.95,
+        duration: 2.15,
         ease: 'power3.inOut',
         onUpdate: () => {
-          this.arkGroup.position.lerpVectors(startPos, landPos, blend.t);
-          this.arkGroup.quaternion.copy(startQuat).slerp(targetQuat, blend.t);
+          this.arkGroup.position.lerpVectors(startPos, landPos, Math.min(1, blend.t * 1.18));
+          this.arkGroup.quaternion.copy(startQuat).slerp(targetQuat, Math.min(1, blend.t * 1.18));
           this.camera.up.copy(startCamUp).lerp(upN, blend.t).normalize();
         },
       },
@@ -2257,21 +2278,21 @@ export class AstralTreeScene {
     );
     tl.to(
       this.camera.position,
-      { x: camEndPos.x, y: camEndPos.y, z: camEndPos.z, duration: 2.0, ease: 'power3.inOut' },
+      { x: camEndPos.x, y: camEndPos.y, z: camEndPos.z, duration: 2.25, ease: 'power3.inOut' },
       0
     );
     tl.to(
       this.camera,
-      { fov: 44, duration: 1.8, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() },
+      { fov: 44, duration: 2.0, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() },
       0
     );
     tl.call(
       () => {
         sys.plantCaptainFlag?.(captainName);
-        this._triggerBurst(new THREE.Vector3(0, -1.5, 0), 0x76f5de, 0.85);
+        this._triggerBurst(new THREE.Vector3(0, -1.5, 0), 0xffe49c, 0.8);
       },
       null,
-      1.55
+      1.35
     );
   }
 
@@ -2281,6 +2302,9 @@ export class AstralTreeScene {
   launchFromLandedPlanet(onLaunched = null) {
     if (this.cameraMode !== 'landed' || !this._landedFrame) return false;
     const { landPos, upN } = this._landedFrame;
+
+    // Re-enable the orbital landing corridor beacon for future approaches!
+    this.landedSys?.setDockedMode?.(false);
 
     const launchPos = landPos.clone().addScaledVector(upN, 30);
     const launchQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), upN);
@@ -2668,17 +2692,15 @@ export class AstralTreeScene {
       this.chromaticPass.uniforms.uGammaGlitch.value = 0;
       this.chromaticPass.uniforms.uVoidFold.value = 0;
       this.chromaticPass.uniforms.uDangerPulse.value = 0;
-      this.landedOrbitAngle += dt * 0.14;
-      const { landPos, upN, tangA, tangB, lookTarget } = this._landedFrame;
-      const r = 22.5;
+      this.landedOrbitAngle += dt * 0.11;
+      const { planetCenter, upN, tangA, tangB, lookTarget, horizR, vertH } = this._landedFrame;
       this.camera.position
-        .copy(landPos)
-        .addScaledVector(tangA, Math.cos(this.landedOrbitAngle) * r)
-        .addScaledVector(tangB, Math.sin(this.landedOrbitAngle) * r)
-        .addScaledVector(upN, 5.6);
+        .copy(planetCenter)
+        .addScaledVector(tangA, Math.cos(this.landedOrbitAngle) * horizR)
+        .addScaledVector(tangB, Math.sin(this.landedOrbitAngle) * horizR)
+        .addScaledVector(upN, vertH);
       this.camera.up.copy(upN);
       this.camera.lookAt(lookTarget);
-      this.propulsion.update(dt, this.elapsed, 0.12, 0.0, 0.0);
     } else if (this.cameraMode === 'landing') {
       this.chromaticPass.uniforms.uSolarFlare.value = 0;
       this.chromaticPass.uniforms.uGammaGlitch.value = 0;

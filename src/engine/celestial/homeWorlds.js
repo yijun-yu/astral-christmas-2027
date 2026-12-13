@@ -23,7 +23,7 @@ export function createLandingBeaconRig({
   const padMat = new THREE.MeshBasicMaterial({
     color: colorHex,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.48,
     side: THREE.DoubleSide,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -33,17 +33,15 @@ export function createLandingBeaconRig({
 
   const innerPadGeo = new THREE.CircleGeometry(padRadius * 0.4, 32);
   innerPadGeo.rotateX(-Math.PI / 2);
-  const innerPad = new THREE.Mesh(
-    innerPadGeo,
-    new THREE.MeshBasicMaterial({
-      color: 0xffe49c,
-      transparent: true,
-      opacity: 0.34,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
+  const innerPadMat = new THREE.MeshBasicMaterial({
+    color: 0xd8be78,
+    transparent: true,
+    opacity: 0.2,
+    side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const innerPad = new THREE.Mesh(innerPadGeo, innerPadMat);
   rigGroup.add(innerPad);
 
   // 2) Tall Translucent Orbital Approach Corridor Beam (animated scan rings flowing toward surface!)
@@ -77,8 +75,8 @@ export function createLandingBeaconRig({
         float fadeBot = smoothstep(0.0, 0.08, vUv.y);
         float scan = sin(vUv.y * 28.0 + uTime * 3.8) * 0.5 + 0.5;
         float chevron = smoothstep(0.72, 0.98, scan);
-        vec3 baseCol = mix(uColor, vec3(1.0, 0.86, 0.42), uPlanted * 0.65);
-        float alpha = (0.09 + chevron * 0.24) * fadeTop * fadeBot;
+        vec3 baseCol = mix(uColor, vec3(0.88, 0.76, 0.42), uPlanted * 0.65);
+        float alpha = (0.045 + chevron * 0.135) * fadeTop * fadeBot;
         gl_FragColor = vec4(baseCol, alpha);
       }
     `,
@@ -91,11 +89,11 @@ export function createLandingBeaconRig({
   for (let i = 0; i < 3; i++) {
     const r = padRadius * (1.05 + i * 0.34);
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.24, 8, 40),
+      new THREE.TorusGeometry(r, 0.16, 8, 40),
       new THREE.MeshBasicMaterial({
-        color: i === 1 ? 0xffe08a : colorHex,
+        color: i === 1 ? 0xdcc278 : colorHex,
         transparent: true,
-        opacity: 0.55 - i * 0.11,
+        opacity: 0.34 - i * 0.07,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       })
@@ -113,17 +111,17 @@ export function createLandingBeaconRig({
 
   const pole = new THREE.Mesh(
     new THREE.CylinderGeometry(0.16, 0.22, 11.5, 10),
-    new THREE.MeshBasicMaterial({ color: 0xffe49e })
+    new THREE.MeshBasicMaterial({ color: 0xd8b86a })
   );
   pole.position.y = 5.75;
   flagGroup.add(pole);
 
   const starTop = new THREE.Mesh(
-    new THREE.OctahedronGeometry(1.15, 0),
+    new THREE.OctahedronGeometry(1.1, 0),
     new THREE.MeshBasicMaterial({
-      color: 0xfff2c2,
+      color: 0xffe49c,
       transparent: true,
-      opacity: 0.95,
+      opacity: 0.88,
       blending: THREE.AdditiveBlending,
     })
   );
@@ -138,7 +136,6 @@ export function createLandingBeaconRig({
     side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying vec2 vUv;
@@ -154,11 +151,11 @@ export function createLandingBeaconRig({
       varying vec2 vUv;
       void main() {
         float stripe = smoothstep(0.42, 0.5, abs(vUv.y - 0.5));
-        vec3 cGold = vec3(1.0, 0.84, 0.36);
-        vec3 cCyan = vec3(0.35, 0.92, 1.0);
+        vec3 cGold = vec3(0.88, 0.72, 0.28);
+        vec3 cCyan = vec3(0.26, 0.72, 0.86);
         vec3 col = mix(cCyan, cGold, smoothstep(0.15, 0.85, vUv.x) * 0.65 + stripe * 0.55);
-        float border = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-        gl_FragColor = vec4(col, (0.68 + stripe * 0.25) * border);
+        float border = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+        gl_FragColor = vec4(col, (0.76 + stripe * 0.16) * border);
       }
     `,
   });
@@ -190,6 +187,14 @@ export function createLandingBeaconRig({
         starTop.rotation.y = elapsed * 1.4;
       }
     },
+    setDockedMode(isDocked = false) {
+      beamMesh.visible = !isDocked;
+      guideRings.forEach((r) => {
+        r.visible = !isDocked;
+      });
+      padMat.opacity = isDocked ? 0.36 : 0.48;
+      innerPadMat.opacity = isDocked ? 0.14 : 0.2;
+    },
     plantFlag(captainName = '') {
       this.planted = true;
       this.plantedCaptain = captainName || '香农舰长';
@@ -201,6 +206,7 @@ export function createLandingBeaconRig({
       this.plantedCaptain = '';
       flagGroup.visible = false;
       beamUniforms.uPlanted.value = 0.0;
+      this.setDockedMode(false);
     },
   };
 }
@@ -552,9 +558,14 @@ export class EarthHomeworldSystem {
       surfaceNormal: this.landingNormal.clone(),
       approachRadius: 68,
       surfaceRadius: this.radius,
+      overviewDist: 215,
       safeSpeedKmS: 760,
       isEasterEgg: false,
     };
+  }
+
+  setDockedMode(isDocked) {
+    this.beacon.setDockedMode(isDocked);
   }
 
   plantCaptainFlag(captainName) {
@@ -778,9 +789,14 @@ export class MarsOutpostSystem {
       surfaceNormal: this.landingNormal.clone(),
       approachRadius: 64,
       surfaceRadius: this.radius,
+      overviewDist: 164,
       safeSpeedKmS: 760,
       isEasterEgg: false,
     };
+  }
+
+  setDockedMode(isDocked) {
+    this.beacon.setDockedMode(isDocked);
   }
 
   plantCaptainFlag(captainName) {
@@ -945,9 +961,14 @@ export class VoyagerMonumentSystem {
       surfaceNormal: this.landingNormal.clone(),
       approachRadius: 72,
       surfaceRadius: 16,
+      overviewDist: 120,
       safeSpeedKmS: 820,
       isEasterEgg: true,
     };
+  }
+
+  setDockedMode(isDocked) {
+    this.beacon.setDockedMode(isDocked);
   }
 
   plantCaptainFlag(captainName) {
