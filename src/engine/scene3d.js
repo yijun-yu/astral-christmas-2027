@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { TrackballControls } from 'three/examples/jsm/controls/TrackballControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -285,18 +285,16 @@ export class AstralTreeScene {
     this.defaultTarget = new THREE.Vector3(0, 0.1, 0);
     this.camera.position.copy(this.defaultCamPos);
 
-    this.controls = new OrbitControls(this.camera, this.canvas);
+    // True quaternion TrackballControls: unlimited 360° x 360° free tumbling with ZERO polar walls!
+    this.controls = new TrackballControls(this.camera, this.canvas);
     this.controls.target.copy(this.defaultTarget);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.055;
-    this.controls.enablePan = false;
-    // Full 360° spherical exploration: dive beneath the galaxy disk or soar over the summit star!
-    this.controls.minDistance = 4.5;
+    this.controls.rotateSpeed = 2.6;
+    this.controls.zoomSpeed = 1.15;
+    this.controls.noPan = true;
+    this.controls.staticMoving = false;
+    this.controls.dynamicDampingFactor = 0.085;
+    this.controls.minDistance = 4.2;
     this.controls.maxDistance = 26.0;
-    this.controls.minPolarAngle = 0.02;
-    this.controls.maxPolarAngle = Math.PI - 0.02;
-    this.controls.autoRotate = true;
-    this.controls.autoRotateSpeed = 0.3;
 
     this.galaxyGroup = new THREE.Group();
     this.scene.add(this.galaxyGroup);
@@ -939,6 +937,7 @@ export class AstralTreeScene {
       this.renderer.setSize(w, h);
       this.composer.setSize(w, h);
       this.bloomPass.setSize(Math.floor(w * 0.5), Math.floor(h * 0.5));
+      this.controls.handleResize();
     });
   }
 
@@ -1063,7 +1062,6 @@ export class AstralTreeScene {
     this.cancelCutscene();
     this.isCutscene = true;
     this.controls.enabled = false;
-    this.controls.autoRotate = false;
 
     const palette = {
       wisdom: { tell: 0x7ce4ff, peak: 0xdff7ff, aberr: 0.017 },
@@ -1119,6 +1117,11 @@ export class AstralTreeScene {
     this.cutsceneSkipCallback = () => tl.progress(1);
 
     tl.to(this.camera.position, { x: 0, y: 5.4, z: 16.5, duration: 0.95, ease: 'power3.inOut' }, 0);
+    tl.to(
+      this.camera.up,
+      { x: 0, y: 1, z: 0, duration: 0.85, ease: 'power3.out', onUpdate: () => this.camera.up.normalize() },
+      0
+    );
     tl.to(this.controls.target, { x: 0, y: 6.2, z: 0, duration: 0.95, ease: 'power3.inOut' }, 0);
     tl.to(
       this.camera,
@@ -1257,13 +1260,20 @@ export class AstralTreeScene {
 
   resetCameraToIdle() {
     this.controls.enabled = true;
-    this.controls.autoRotate = true;
     gsap.to(this.camera.position, {
       x: this.defaultCamPos.x,
       y: this.defaultCamPos.y,
       z: this.defaultCamPos.z,
       duration: 1.0,
       ease: 'power3.out',
+    });
+    gsap.to(this.camera.up, {
+      x: 0,
+      y: 1,
+      z: 0,
+      duration: 0.95,
+      ease: 'power3.out',
+      onUpdate: () => this.camera.up.normalize(),
     });
     gsap.to(this.controls.target, {
       x: this.defaultTarget.x,
@@ -1303,7 +1313,6 @@ export class AstralTreeScene {
     this.galaxyStarUniforms.uEnergy.value = 1.0;
     this.nebulaUniforms.uEnergy.value = 1.0;
     this.controls.enabled = true;
-    this.controls.autoRotate = true;
   }
 
   _animate() {
@@ -1374,7 +1383,11 @@ export class AstralTreeScene {
     // Subtle real Milky Way drift
     this.skyDome.rotation.y = 2.65 + this.elapsed * 0.004;
 
-    this.controls.update();
+    if (this.isCutscene) {
+      this.camera.lookAt(this.controls.target);
+    } else {
+      this.controls.update();
+    }
     this.composer.render();
   }
 }
