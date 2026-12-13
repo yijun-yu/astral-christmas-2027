@@ -281,6 +281,8 @@ export class FlightController {
     const hazardShake = envEffects.hazardShake || 0;
     const cryoSlow = envEffects.cryoSlow || 0;
     const nearestAlt = envEffects.nearestAltitude ?? Infinity;
+    const interdictHyper = !!envEffects.interdictHyperCruise;
+    const empTorque = envEffects.empTorque || 0;
 
     let yawInput = 0;
     let pitchInput = 0;
@@ -343,6 +345,13 @@ export class FlightController {
     this.rollVel = THREE.MathUtils.lerp(this.rollVel, rollInput * rollRate, angDamp);
 
     // Apply local-frame rotations via quaternion multiplication: unlimited 360° x 360° freedom!
+    // During an EMP Magnetar Storm, electromagnetic pulses violently buffet yaw/pitch unless counter-steered!
+    if (empTorque > 0.02) {
+      const tNow = performance.now() * 0.004;
+      this.yawVel += Math.sin(tNow * 3.7) * empTorque * 1.45 * dt * 4.0;
+      this.pitchVel += Math.cos(tNow * 2.9) * empTorque * 1.25 * dt * 4.0;
+    }
+
     if (Math.abs(this.yawVel) > 0.0001) {
       this._qYaw.setFromAxisAngle(this._axisY, this.yawVel * dt);
       this.headingQuat.multiply(this._qYaw);
@@ -367,22 +376,27 @@ export class FlightController {
     this.warpFactor = THREE.MathUtils.lerp(this.warpFactor, targetWarp, Math.min(1, dt * 4.0));
 
     // Elite-Dangerous-style Supercruise: holding Shift in open deep space accelerates seamlessly up to 780 u/s,
-    // and smoothly auto-brakes back to agile ~225 u/s as you approach any planet/wonder's gravity well!
-    if (wantWarp && !wantBrake) {
-      this.warpHoldSec = Math.min(4.0, this.warpHoldSec + dt);
+    // and smoothly auto-brakes near planets — OR drops abruptly when interdicted by Dark-Matter Rifts / EMP Storms!
+    if (interdictHyper) {
+      this.warpHoldSec = 0;
+      this.hyperCruiseFactor = THREE.MathUtils.lerp(this.hyperCruiseFactor, 0, Math.min(1, dt * 8.0));
     } else {
-      this.warpHoldSec = Math.max(0, this.warpHoldSec - dt * 3.5);
+      if (wantWarp && !wantBrake) {
+        this.warpHoldSec = Math.min(4.0, this.warpHoldSec + dt);
+      } else {
+        this.warpHoldSec = Math.max(0, this.warpHoldSec - dt * 3.5);
+      }
+      const openSpaceClearance = THREE.MathUtils.smoothstep(nearestAlt, 220, 680);
+      const desiredHyper =
+        wantWarp && !wantBrake && this.warpHoldSec > 0.75
+          ? THREE.MathUtils.clamp((this.warpHoldSec - 0.75) / 1.9, 0, 1) * openSpaceClearance
+          : 0;
+      this.hyperCruiseFactor = THREE.MathUtils.lerp(
+        this.hyperCruiseFactor,
+        desiredHyper,
+        Math.min(1, dt * (desiredHyper < this.hyperCruiseFactor ? 3.8 : 1.9))
+      );
     }
-    const openSpaceClearance = THREE.MathUtils.smoothstep(nearestAlt, 220, 680);
-    const desiredHyper =
-      wantWarp && !wantBrake && this.warpHoldSec > 0.75
-        ? THREE.MathUtils.clamp((this.warpHoldSec - 0.75) / 1.9, 0, 1) * openSpaceClearance
-        : 0;
-    this.hyperCruiseFactor = THREE.MathUtils.lerp(
-      this.hyperCruiseFactor,
-      desiredHyper,
-      Math.min(1, dt * (desiredHyper < this.hyperCruiseFactor ? 3.8 : 1.9))
-    );
 
     const targetTilt = wantBrake
       ? 0.02

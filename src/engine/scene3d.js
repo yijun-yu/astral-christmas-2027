@@ -40,6 +40,7 @@ const ChromaticVignetteShader = {
     uFrostIntensity: { value: 0.0 },
     uHeatIntensity: { value: 0.0 },
     uSolarFlare: { value: 0.0 },
+    uGammaGlitch: { value: 0.0 },
     uTime: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
@@ -59,6 +60,7 @@ const ChromaticVignetteShader = {
     uniform float uFrostIntensity;
     uniform float uHeatIntensity;
     uniform float uSolarFlare;
+    uniform float uGammaGlitch;
     uniform float uTime;
     varying vec2 vUv;
 
@@ -82,18 +84,19 @@ const ChromaticVignetteShader = {
     void main() {
       vec2 uv = vUv;
 
-      // Solar Flare CME electromagnetic scanline jitter!
-      if (uSolarFlare > 0.05) {
-        float band = floor(uv.y * 120.0);
-        float glitch = step(0.92 - uSolarFlare * 0.16, hash21(vec2(band, floor(uTime * 18.0))));
-        uv.x += (hash21(vec2(band, uTime)) - 0.5) * 0.018 * glitch * uSolarFlare;
+      // Solar Flare CME & Gamma/EMP Magnetar electromagnetic scanline jitter!
+      float emNoise = max(uSolarFlare, uGammaGlitch);
+      if (emNoise > 0.05) {
+        float band = floor(uv.y * (120.0 + uGammaGlitch * 45.0));
+        float glitch = step(0.92 - emNoise * 0.22, hash21(vec2(band, floor(uTime * 22.0))));
+        uv.x += (hash21(vec2(band, uTime)) - 0.5) * (0.018 + uGammaGlitch * 0.016) * glitch * emNoise;
       }
 
       vec2 centered = uv - 0.5;
       float dist = length(centered);
 
       vec3 col;
-      float effAberr = uAberration + uSolarFlare * 0.008;
+      float effAberr = uAberration + uSolarFlare * 0.008 + uGammaGlitch * 0.012;
       if (effAberr > 0.0008) {
         vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
         float shift = effAberr * (0.35 + dist * 1.45);
@@ -115,6 +118,14 @@ const ChromaticVignetteShader = {
         float grain = (hash21(uv * 320.0 + vec2(uTime * 37.0)) - 0.5) * 0.14 * uSolarFlare;
         float flareWash = (0.16 + smoothstep(0.2, 0.9, dist) * 0.34) * uSolarFlare;
         col += vec3(1.0, 0.68, 0.22) * flareWash + vec3(grain);
+      }
+
+      // Extreme Gamma-Ray Burst & Magnetar EMP violet-cyan ionizing interference!
+      if (uGammaGlitch > 0.01) {
+        float gGrain = (hash21(uv * 410.0 + vec2(uTime * 53.0)) - 0.5) * 0.20 * uGammaGlitch;
+        float edgePulse = smoothstep(0.22, 0.86, dist) * (0.65 + 0.35 * sin(uTime * 26.0 + uv.y * 40.0));
+        vec3 emTint = mix(vec3(0.68, 0.26, 1.0), vec3(0.32, 0.92, 1.0), sin(uTime * 12.0) * 0.5 + 0.5);
+        col += emTint * (0.10 + edgePulse * 0.42) * uGammaGlitch + vec3(gGrain);
       }
 
       // Uranus -224°C Cryogenic Screen Frost creeping organically inward from viewport edges!
@@ -653,14 +664,15 @@ export class AstralTreeScene {
     }
   }
 
-  triggerManualEncounter(preferredType = null) {
+  triggerManualEncounter(options = {}) {
     if (!this.encounters) return null;
+    const opts = typeof options === 'string' ? { preferredType: options } : options || {};
     return this.encounters.triggerRandomEncounter(
       this.flight.position,
       this.flight.forwardDir,
       this.flight.rightDir,
       this.flight.upDir,
-      preferredType
+      opts
     );
   }
 
@@ -1451,6 +1463,7 @@ export class AstralTreeScene {
     this.chromaticPass.uniforms.uFrostIntensity.value = 0;
     this.chromaticPass.uniforms.uHeatIntensity.value = 0;
     this.chromaticPass.uniforms.uSolarFlare.value = 0;
+    this.chromaticPass.uniforms.uGammaGlitch.value = 0;
     this.encounters?.reset();
     this.omegaGate?.resetCooldown();
     this._setSanctuaryBackdropMode(false);
@@ -1947,6 +1960,7 @@ export class AstralTreeScene {
     this.chromaticPass.uniforms.uFrostIntensity.value = 0;
     this.chromaticPass.uniforms.uHeatIntensity.value = 0;
     this.chromaticPass.uniforms.uSolarFlare.value = 0;
+    this.chromaticPass.uniforms.uGammaGlitch.value = 0;
 
     tl.to(this.warpStreakMat, { opacity: 0.92, duration: 0.45, ease: 'power2.in' }, 0);
     tl.to(this.camera, { fov: 84, duration: 0.58, ease: 'power3.in', onUpdate: () => this.camera.updateProjectionMatrix() }, 0);
@@ -2214,6 +2228,7 @@ export class AstralTreeScene {
     let corridorBoostLabel = null;
     let encounterReport = null;
     let solarFlareVisual = 0;
+    let gammaGlitchVisual = 0;
 
     if (this.cameraMode === 'flight' && !this.flightPaused) {
       // Sum real forces (gravity wells + Neptune supersonic crosswinds) & pick highest-priority / closest world
@@ -2222,6 +2237,8 @@ export class AstralTreeScene {
       let maxCryo = 0;
       let maxWind = 0;
       let nearestAltitude = Infinity;
+      let interdictHyperCruise = false;
+      let empTorque = 0;
 
       for (const sys of this.celestialSystems) {
         const rep = sys.evaluatePhysics(this.flight.position, this.flight.velocity, 3.6);
@@ -2260,25 +2277,49 @@ export class AstralTreeScene {
         );
         if (encounterReport.forceVector) totalForce.add(encounterReport.forceVector);
         solarFlareVisual = encounterReport.solarFlareVisual || 0;
+        gammaGlitchVisual = encounterReport.gammaGlitchVisual || 0;
         maxHazardShake = Math.max(maxHazardShake, encounterReport.hazardDepth || 0);
+        maxCryo = Math.max(maxCryo, encounterReport.cryoImpulse || 0);
+        if (encounterReport.interdictHyperCruise) interdictHyperCruise = true;
+        empTorque = Math.max(empTorque, encounterReport.empTorque || 0);
         if (encounterReport.triggerBoost) {
           this.flight.triggerSlingshotBoost();
         }
-        // Merge dynamic encounter crisis/warnings seamlessly into primaryHazard
+        // Merge dynamic encounter crisis/warnings & thermal surges seamlessly into primaryHazard
         if (primaryHazard) {
+          if (encounterReport.cryoImpulse > 0) {
+            primaryHazard = {
+              ...primaryHazard,
+              cryoIntensity: Math.max(primaryHazard.cryoIntensity || 0, encounterReport.cryoImpulse),
+            };
+          }
+          if (encounterReport.heatImpulse > 0) {
+            primaryHazard = {
+              ...primaryHazard,
+              heatIntensity: Math.max(primaryHazard.heatIntensity || 0, encounterReport.heatImpulse),
+            };
+          }
           if (encounterReport.instantFatalCause && !primaryHazard.instantFatalCause) {
             primaryHazard = { ...primaryHazard, instantFatalCause: encounterReport.instantFatalCause };
           }
           if (encounterReport.collisionHit && !primaryHazard.collisionHit) {
             primaryHazard = { ...primaryHazard, collisionHit: encounterReport.collisionHit };
           }
-          if (encounterReport.inCriticalZone && !primaryHazard.inCriticalZone) {
+          if (encounterReport.inCriticalZone) {
+            const tighterLimit = primaryHazard.inCriticalZone
+              ? Math.min(primaryHazard.criticalLimitSec || 9, encounterReport.criticalLimitSec || 9)
+              : encounterReport.criticalLimitSec;
+            const useEncounterCrit =
+              !primaryHazard.inCriticalZone ||
+              (encounterReport.criticalLimitSec || 9) <= (primaryHazard.criticalLimitSec || 9);
             primaryHazard = {
               ...primaryHazard,
               inCriticalZone: true,
-              criticalLimitSec: encounterReport.criticalLimitSec,
-              criticalFatalCause: encounterReport.criticalFatalCause,
-              criticalLabel: encounterReport.criticalLabel,
+              criticalLimitSec: tighterLimit,
+              criticalFatalCause: useEncounterCrit
+                ? encounterReport.criticalFatalCause
+                : primaryHazard.criticalFatalCause,
+              criticalLabel: useEncounterCrit ? encounterReport.criticalLabel : primaryHazard.criticalLabel,
               continuousDps: (primaryHazard.continuousDps || 0) + (encounterReport.continuousDps || 0),
               hazardDepth: Math.max(primaryHazard.hazardDepth || 0, encounterReport.hazardDepth || 0),
             };
@@ -2316,7 +2357,13 @@ export class AstralTreeScene {
       flightStats = this.flight.update(
         dt,
         totalForce,
-        { hazardShake: maxHazardShake, cryoSlow: maxCryo, nearestAltitude },
+        {
+          hazardShake: maxHazardShake,
+          cryoSlow: maxCryo,
+          nearestAltitude,
+          interdictHyperCruise,
+          empTorque,
+        },
         this.camera
       );
 
@@ -2325,7 +2372,7 @@ export class AstralTreeScene {
       this.arkGroup.quaternion.copy(this.flight.headingQuat);
       this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, this.flight.visualBank);
 
-      // Dynamic post-processing for warp speed, slingshot, solar flare & critical hazard stress
+      // Dynamic post-processing for warp speed, slingshot, solar flare, gamma/EMP & critical hazard stress
       const warpAberr =
         0.0005 +
         flightStats.warpFactor * 0.0095 +
@@ -2341,15 +2388,18 @@ export class AstralTreeScene {
       this.dangerPulse = Math.max(critPulse, Math.max(0, this.dangerPulse - dt * 2.2));
       this.chromaticPass.uniforms.uDangerPulse.value = this.dangerPulse;
       this.chromaticPass.uniforms.uSolarFlare.value = solarFlareVisual;
+      this.chromaticPass.uniforms.uGammaGlitch.value = gammaGlitchVisual;
 
       this.propulsion.update(dt, this.elapsed, flightStats.throttle, flightStats.warpFactor, critPulse);
       if (primaryHazard) primaryHazard.windIntensity = Math.max(primaryHazard.windIntensity || 0, maxWind);
     } else if (this.cameraMode === 'gameover') {
       this.chromaticPass.uniforms.uSolarFlare.value = 0;
+      this.chromaticPass.uniforms.uGammaGlitch.value = 0;
       this.camera.position.addScaledVector(this.flight.forwardDir, -3.5 * dt);
       this.camera.lookAt(this.arkGroup.position);
     } else {
       this.chromaticPass.uniforms.uSolarFlare.value = 0;
+      this.chromaticPass.uniforms.uGammaGlitch.value = 0;
       this.propulsion.update(dt, this.elapsed, 0.25, 0.0, 0.0);
     }
 

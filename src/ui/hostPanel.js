@@ -81,6 +81,7 @@ export class HostPanelUI {
     onSnapPostcard,
     onSnapRaw,
     onTriggerEncounter,
+    onTriggerExtreme,
     onResetShip,
     onApplyRoster,
     onFinaleLightAll,
@@ -102,6 +103,7 @@ export class HostPanelUI {
     this.btnSnapPostcard = document.getElementById('btn-host-snap-postcard');
     this.btnSnapRaw = document.getElementById('btn-host-snap-raw');
     this.btnTriggerEvent = document.getElementById('btn-host-trigger-event');
+    this.btnTriggerExtreme = document.getElementById('btn-host-trigger-extreme');
     this.btnResetShip = document.getElementById('btn-host-reset-ship');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
     this.btnMorphToTree = document.getElementById('btn-morph-to-tree');
@@ -126,6 +128,7 @@ export class HostPanelUI {
       onSnapPostcard,
       onSnapRaw,
       onTriggerEncounter,
+      onTriggerExtreme,
       onResetShip,
       onApplyRoster,
       onFinaleLightAll,
@@ -184,6 +187,11 @@ export class HostPanelUI {
     this.btnTriggerEvent?.addEventListener('click', () => {
       this.close();
       if (this.callbacks.onTriggerEncounter) this.callbacks.onTriggerEncounter();
+    });
+
+    this.btnTriggerExtreme?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onTriggerExtreme) this.callbacks.onTriggerExtreme();
     });
 
     this.btnResetShip?.addEventListener('click', () => {

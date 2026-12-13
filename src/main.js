@@ -86,7 +86,8 @@ class AstralExpeditionApp {
       onSelectQuality: (q) => this.setQuality(q),
       onSnapPostcard: () => this.captureSpaceSnapshot(false),
       onSnapRaw: () => this.captureSpaceSnapshot(true),
-      onTriggerEncounter: () => this.triggerImmediateEncounter(),
+      onTriggerEncounter: () => this.triggerImmediateEncounter(false),
+      onTriggerExtreme: () => this.triggerImmediateEncounter(true),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
@@ -191,10 +192,10 @@ class AstralExpeditionApp {
     this.showToast(this.quality === 'performance' ? '已切换至大屏极速流畅模式' : '已切换至电影高画质模式');
   }
 
-  triggerImmediateEncounter() {
+  triggerImmediateEncounter(extremeOnly = false) {
     if (this.stage !== 'flight') return;
     this.audio.playClick();
-    this.scene.triggerManualEncounter();
+    this.scene.triggerManualEncounter({ extremeOnly });
   }
 
   _handleTelemetryFrame({
@@ -215,6 +216,7 @@ class AstralExpeditionApp {
           this.hud.pushEventLog(item.kind, item.text);
           if (item.sound === 'radar') this.audio.playRadarPing();
           else if (item.sound === 'flare') this.audio.playSolarFlareSiren();
+          else if (item.sound === 'extreme') this.audio.playExtremeCrisisAlarm();
           else if (item.sound === 'success') this.audio.playEventSuccess();
         }
       }
@@ -572,7 +574,12 @@ class AstralExpeditionApp {
       } else if (e.code === 'KeyT') {
         if (this.stage === 'flight') {
           e.preventDefault();
-          this.triggerImmediateEncounter();
+          this.triggerImmediateEncounter(false);
+        }
+      } else if (e.code === 'KeyX') {
+        if (this.stage === 'flight') {
+          e.preventDefault();
+          this.triggerImmediateEncounter(true);
         }
       } else if (e.code === 'KeyV') {
         if (this.stage === 'flight') {

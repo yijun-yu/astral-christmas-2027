@@ -275,6 +275,37 @@ export class AstralAudioEngine {
     this._tone(311.13, t + 0.22, 0.9, 'triangle', 0.065);
   }
 
+  /** Heavy Dune/Interstellar deep brass horn + urgent klaxon for Extreme High-Difficulty Crises! */
+  playExtremeCrisisAlarm() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Deep ominous sub-brass blast
+    const horn = ctx.createOscillator();
+    const lpf = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+    horn.type = 'sawtooth';
+    horn.frequency.setValueAtTime(62, t);
+    horn.frequency.exponentialRampToValueAtTime(55, t + 1.25);
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(420, t);
+    lpf.frequency.exponentialRampToValueAtTime(160, t + 1.25);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+    horn.connect(lpf);
+    lpf.connect(g);
+    g.connect(this.masterGain);
+    horn.start(t);
+    horn.stop(t + 1.4);
+
+    // Urgent double sci-fi danger klaxon
+    this._tone(880, t + 0.06, 0.16, 'triangle', 0.09);
+    this._tone(660, t + 0.26, 0.2, 'triangle', 0.085);
+    this._tone(880, t + 0.52, 0.18, 'triangle', 0.09);
+  }
+
   /** Triumphant luminous sci-fi chime upon completing Comet Sampling / USS Decoding / Event Survival */
   playEventSuccess() {
     const ctx = this._ensureContext();
