@@ -3235,3 +3235,54 @@ body {
   color: #6ef7dc;
   opacity: 0.92;
 }
+
+/* ==========================================================================
+   MAKOTO SHINKAI ANIME FINALE SUBTITLES (Zero Box · Pure Cinema Poetic Typography)
+   ========================================================================== */
+.finale-subtitle-layer {
+  position: fixed;
+  left: 50%;
+  bottom: 42px;
+  transform: translateX(-50%);
+  z-index: 36;
+  width: min(860px, 90vw);
+  text-align: center;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.finale-subtitle-layer.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.finale-subtitle-layer.is-fading {
+  opacity: 0;
+  transform: translateX(-50%) translateY(8px);
+}
+
+.finale-sub-kicker {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  color: rgba(176, 232, 255, 0.82);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.85);
+}
+
+.finale-sub-line {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 2.15vw, 28px);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  line-height: 1.5;
+  color: rgba(255, 250, 240, 0.96);
+  text-shadow:
+    0 2px 18px rgba(0, 0, 0, 0.92),
+    0 0 26px rgba(154, 214, 255, 0.32);
+}

@@ -30,6 +30,7 @@ import { GalacticNebulaField } from './celestial/nebulaField.js';
 import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
 import { DynamicEncounterDirector } from './encounters/encounterDirector.js';
 import { FlightController } from './flightController.js';
+import { ShinkaiFinaleRig } from './finale/shinkaiFinaleRig.js';
 
 /**
  * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Danger Pulse + Cryogenic Frost + Solar Flare EM + Hypergiant Thermal Heat!
@@ -544,6 +545,7 @@ export class AstralTreeScene {
     if (this.spaceEnv?.dustUniforms) this.spaceEnv.dustUniforms.uPixelRatio.value = this.pixelRatio;
     if (this.propulsion?.exhaustUniforms) this.propulsion.exhaustUniforms.uPixelRatio.value = this.pixelRatio;
     if (this.galacticNebulaField) this.galacticNebulaField.setPixelRatio(this.pixelRatio);
+    if (this.shinkaiFinale) this.shinkaiFinale.setPixelRatio(this.pixelRatio);
   }
 
   _initScene() {
@@ -1430,6 +1432,9 @@ export class AstralTreeScene {
     this.burstParticles = new THREE.Points(burstGeo, this.burstMat);
     this.burstParticles.frustumCulled = false;
     this.cutsceneGroup.add(this.burstParticles);
+
+    // Makoto Shinkai Starlight Anime Finale Rig (Watercolor Aurora + Split Twin Comet + Shooting Stars + Wish Fireflies)
+    this.shinkaiFinale = new ShinkaiFinaleRig(this.cutsceneGroup, this.pixelRatio, this.quality);
   }
 
   _initPostProcessing() {
@@ -1509,6 +1514,7 @@ export class AstralTreeScene {
     this.landedSite = null;
     this._landedFrame = null;
     this.celestialSystems?.forEach((s) => s.resetLandingState?.());
+    this.shinkaiFinale?.reset();
     this.encounters?.reset();
     this.omegaGate?.resetCooldown();
     this._setSanctuaryBackdropMode(false);
@@ -1943,12 +1949,14 @@ export class AstralTreeScene {
   }
 
   /**
-   * GRAND FINALE (Scheme A):
-   * Prelude (0.0s - 1.15s): Blazing Wormhole Dimensional Leap into the Pure Deep-Space Sanctuary
-   *                         (distant wormhole gleams poetically far off in upper-left background; zero occlusion!)
-   * Act I   (1.15s - 4.4s): All 42 classmate stars cascade-ignite up the spiral tree
-   * Act II  (4.4s - 5.9s) : Gravitational vacuum implosion -> Supernova detonation
-   * Act III (5.9s - 11.6s): 20,500 stars + 42 golden JWST stars form razor-sharp 360° 3D "SHANNON"!
+   * MAKOTO SHINKAI STARLIGHT ANIME GRAND FINALE (方案 1 — Zero Blinding Rings, Crystal-Clear Tree & SHANNON!):
+   * Prelude (0.0s - 1.15s): Soft starlight dimensional leap into Pure Deep-Space Sanctuary + Wish Fireflies awaken
+   * Act I   (1.15s - 4.4s): Whisper-thin golden & cyan spiral starlight ribbons ascend around the sharp Christmas Tree
+   *                         as all 42 classmate stars cascade-ignite cleanly (zero bloom washout!)
+   * Act II  (4.4s - 7.8s) : Iconic Ice-Cyan & Sakura-Crimson Twin Split Comet sweeps behind the tree & splits into
+   *                         a 36-star shooting star shower + flowing watercolor silk aurora curtains!
+   * Act III (6.1s - 11.4s): 20,500 stars + 42 golden JWST stars weave gracefully into razor-sharp 3D "SHANNON"
+   *                         surrounded by living aurora silk & drifting wish fireflies!
    */
   playShannonFinale(unlitIds = [], hooks = {}) {
     this.cancelCutscene();
@@ -1971,26 +1979,31 @@ export class AstralTreeScene {
     this.galaxyStarUniforms.uExplode.value = 0;
     this.galaxyStarUniforms.uMorph.value = 0;
     this.galaxyStarUniforms.uSpinScale.value = 1;
+    this.galaxyStarUniforms.uEnergy.value = 1.0;
     this.nebulaUniforms.uImplode.value = 0;
     this.nebulaUniforms.uExplode.value = 0;
     this.nebulaUniforms.uMorph.value = 0;
     this.nebulaUniforms.uSpinScale.value = 1;
+    this.nebulaUniforms.uEnergy.value = 1.0;
     if (this.constellationMat) this.constellationMat.opacity = 0;
     this.summitGroup.visible = true;
     this.summitSpikeMat.opacity = 1.0;
-    this.summitCoronaMat.opacity = 0.48;
-    this.summitSpikeSprite.scale.set(3.25, 3.25, 1);
+    this.summitCoronaMat.opacity = 0.44;
+    this.summitSpikeSprite.scale.set(3.2, 3.2, 1);
+
+    // Explicitly keep geometric shockwave rings 100% OFF throughout the entire Makoto Shinkai finale!
     this.shockMat1.opacity = 0;
     this.shockMat2.opacity = 0;
     this.shockRing1.scale.set(0.4, 0.4, 0.4);
     this.shockRing2.scale.set(0.4, 0.4, 0.4);
+    this.shinkaiFinale?.reset();
 
     // Clean world-space sanctuary camera coordinates around (0, 8200, 0)
-    const pStart = new THREE.Vector3(0, 8200 + 2.0, 19.2);
-    const pAct1 = new THREE.Vector3(0, 8200 + 1.5, 16.6);
-    const pArc1 = new THREE.Vector3(-3.0, 8200 + 0.7, 17.2);
-    const pArc2 = new THREE.Vector3(2.1, 8200 - 0.22, 16.6);
-    const pFinal = new THREE.Vector3(0, 8200 + 0.25, 16.2);
+    const pStart = new THREE.Vector3(0, 8200 + 2.0, 19.6);
+    const pAct1 = new THREE.Vector3(0, 8200 + 1.4, 17.2);
+    const pArc1 = new THREE.Vector3(-2.6, 8200 + 0.8, 17.6);
+    const pArc2 = new THREE.Vector3(2.0, 8200 - 0.15, 16.9);
+    const pFinal = new THREE.Vector3(0, 8200 + 0.25, 16.4);
     const lookC = new THREE.Vector3(0, 8200 + 0.35, 0);
     this.cutsceneLookTarget = this.arkGroup.position.clone();
 
@@ -2005,9 +2018,9 @@ export class AstralTreeScene {
     });
     this.activeTimeline = tl;
 
-    // ========== PRELUDE (0.0s - 1.15s): Wormhole Dimensional Leap into Pure Sanctuary! ==========
-    this.warpStreakMat.color.setHex(0xb8f0ff);
-    this.chromaticPass.uniforms.uGlowColor.value.setHex(0xfff0c8);
+    // ========== PRELUDE (0.0s - 1.15s): Soft Starlight Leap into Pure Sanctuary ==========
+    this.warpStreakMat.color.setHex(0x9ee8ff);
+    this.chromaticPass.uniforms.uGlowColor.value.setHex(0xd8ecff);
     this.chromaticPass.uniforms.uDangerPulse.value = 0;
     this.chromaticPass.uniforms.uFrostIntensity.value = 0;
     this.chromaticPass.uniforms.uHeatIntensity.value = 0;
@@ -2015,12 +2028,12 @@ export class AstralTreeScene {
     this.chromaticPass.uniforms.uGammaGlitch.value = 0;
     this.chromaticPass.uniforms.uVoidFold.value = 0;
 
-    tl.to(this.warpStreakMat, { opacity: 0.92, duration: 0.45, ease: 'power2.in' }, 0);
-    tl.to(this.camera, { fov: 84, duration: 0.58, ease: 'power3.in', onUpdate: () => this.camera.updateProjectionMatrix() }, 0);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.024, duration: 0.55, ease: 'power2.in' }, 0);
-    tl.to(this.chromaticPass.uniforms.uRadialGlow, { value: 1.05, duration: 0.55, ease: 'power2.in' }, 0.08);
+    tl.to(this.warpStreakMat, { opacity: 0.72, duration: 0.42, ease: 'power2.in' }, 0);
+    tl.to(this.camera, { fov: 72, duration: 0.56, ease: 'power3.in', onUpdate: () => this.camera.updateProjectionMatrix() }, 0);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.014, duration: 0.52, ease: 'power2.in' }, 0);
+    tl.to(this.chromaticPass.uniforms.uRadialGlow, { value: 0.42, duration: 0.52, ease: 'power2.in' }, 0.08);
 
-    // At peak white-gold wormhole flash (0.62s), emerge cleanly into the velvet-pure Sanctuary!
+    // At 0.62s, emerge cleanly into the serene Makoto Shinkai Starlight Sanctuary!
     tl.call(
       () => {
         this.arkGroup.position.copy(sanctuaryOrigin);
@@ -2030,6 +2043,7 @@ export class AstralTreeScene {
         this.flight.headingQuat.identity();
 
         this._setSanctuaryBackdropMode(true, sanctuaryOrigin);
+        if (this.shinkaiFinale) this.shinkaiFinale.group.visible = true;
 
         this.camera.position.copy(pStart);
         this.camera.up.set(0, 1, 0);
@@ -2040,25 +2054,42 @@ export class AstralTreeScene {
       0.62
     );
 
-    // Emerge smoothly out of the leap flash into serene cosmic stillness
-    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.52, ease: 'power2.out' }, 0.64);
-    tl.to(this.chromaticPass.uniforms.uRadialGlow, { value: 0, duration: 0.65, ease: 'power2.out' }, 0.64);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.65, ease: 'power2.out' }, 0.64);
+    tl.to(this.warpStreakMat, { opacity: 0, duration: 0.5, ease: 'power2.out' }, 0.64);
+    tl.to(this.chromaticPass.uniforms.uRadialGlow, { value: 0, duration: 0.62, ease: 'power2.out' }, 0.64);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 0.62, ease: 'power2.out' }, 0.64);
     tl.to(this.camera, { fov: 44, duration: 0.85, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() }, 0.64);
 
-    // ========== ACT I (1.15s - 4.5s): Cascade-light all 42 classmate stars ==========
+    // Gently awaken drifting wish fireflies & subtle twilight watercolor aurora!
+    if (this.shinkaiFinale) {
+      tl.to(this.shinkaiFinale.state, { fireflyAlpha: 0.88, auroraAlpha: 0.48, duration: 1.6, ease: 'power2.out' }, 0.72);
+    }
+
+    // ========== ACT I (1.15s - 4.4s): 42 Classmate Stars + Delicate Spiral Starlight Ribbons ==========
     const act1 = 1.15;
-    tl.call(() => hooks.onAwakenStart && hooks.onAwakenStart(), null, act1);
-    tl.to(this.camera.position, { x: pAct1.x, y: pAct1.y, z: pAct1.z, duration: 1.4, ease: 'power2.out' }, act1);
+    tl.call(
+      () => {
+        hooks.onAwakenStart?.();
+        hooks.onActSubtitle?.(1);
+      },
+      null,
+      act1
+    );
+    tl.to(this.camera.position, { x: pAct1.x, y: pAct1.y, z: pAct1.z, duration: 1.8, ease: 'power2.out' }, act1);
+
+    if (this.shinkaiFinale) {
+      tl.to(this.shinkaiFinale.state, { ribbonAlpha: 0.86, duration: 0.65, ease: 'power2.out' }, act1 + 0.05);
+      tl.to(this.shinkaiFinale.state, { ribbonProgress: 1.0, duration: 3.1, ease: 'power1.inOut' }, act1 + 0.1);
+      tl.to(this.shinkaiFinale.state, { ribbonAlpha: 0.0, duration: 0.9, ease: 'power2.in' }, act1 + 3.05);
+    }
 
     const orderedUnlit = [...unlitIds];
     if (orderedUnlit.length > 0) {
-      const spreadSpan = Math.min(3.0, Math.max(1.2, orderedUnlit.length * 0.072));
+      const spreadSpan = Math.min(2.9, Math.max(1.2, orderedUnlit.length * 0.07));
       orderedUnlit.forEach((id, idx) => {
         const tAt = act1 + 0.16 + (orderedUnlit.length > 1 ? (idx / (orderedUnlit.length - 1)) * spreadSpan : 0);
         tl.call(
           () => {
-            this.illuminateMember(id, idx % 7 === 0);
+            this.illuminateMember(id, idx % 8 === 0);
             if (hooks.onStarLit) hooks.onStarLit(id);
           },
           null,
@@ -2073,71 +2104,86 @@ export class AstralTreeScene {
       });
     }
 
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.28, duration: 3.1, ease: 'power1.in' }, act1 + 0.2);
-    tl.to(this.bloomPass, { strength: 0.62, threshold: 0.66, duration: 3.1 }, act1 + 0.2);
+    // Keep Bloom strictly disciplined so the Christmas tree stays RAZOR-SHARP & sparkling!
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.12, duration: 2.8, ease: 'sine.inOut' }, act1 + 0.2);
+    tl.to(this.bloomPass, { strength: 0.42, threshold: 0.78, duration: 2.8 }, act1 + 0.2);
 
-    // ========== ACT II: Gravitational Vacuum Implosion -> Supernova Detonation ==========
-    const implosionStart = act1 + 3.45;
-    const detonateAt = act1 + 4.23;
-
-    tl.call(() => hooks.onImplosionStart && hooks.onImplosionStart(), null, implosionStart);
-    tl.to(this.galaxyStarUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
-    tl.to(this.nebulaUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.016, duration: 0.76, ease: 'power2.in' }, implosionStart);
-    tl.to(this.camera, { fov: 38, duration: 0.76, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() }, implosionStart);
-    tl.to(this.summitSpikeSprite.scale, { x: 5.2, y: 5.2, duration: 0.74, ease: 'power2.in' }, implosionStart);
+    // ========== ACT II (4.45s - 7.8s): Twin Split Comet ("Your Name") + Shooting Star Shower + Aurora Bloom! ==========
+    const cometStart = act1 + 3.3; // 4.45s
+    const splitPeak = cometStart + 1.38; // 5.83s (exact moment the Sakura fragment splits from the Ice-Cyan comet!)
 
     tl.call(
       () => {
-        this.chromaticPass.uniforms.uGlowColor.value.setHex(0xffe6a0);
-        this._triggerBurst(new THREE.Vector3(0, 0.6, 0), 0xffe49c, 1.85);
-        if (hooks.onDetonate) hooks.onDetonate();
+        hooks.onCometSplit?.();
+        hooks.onActSubtitle?.(2);
       },
       null,
-      detonateAt
+      cometStart
     );
 
-    tl.set(this.shockRing1.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
-    tl.set(this.shockRing2.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
-    tl.set(this.shockRing1.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
-    tl.set(this.shockRing2.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
-    tl.set(this.shockMat1.color, { r: 1, g: 0.9, b: 0.62 }, detonateAt);
-    tl.set(this.shockMat2.color, { r: 0.52, g: 0.85, b: 1 }, detonateAt);
-    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out', immediateRender: false }, detonateAt);
-    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out', immediateRender: false }, detonateAt);
-    tl.to(this.shockRing1.scale, { x: 32, y: 32, z: 32, duration: 1.35, ease: 'power3.out' }, detonateAt);
-    tl.to(this.shockRing2.scale, { x: 26, y: 26, z: 26, duration: 1.5, ease: 'power3.out' }, detonateAt);
+    if (this.shinkaiFinale) {
+      tl.to(this.shinkaiFinale.state, { auroraAlpha: 0.94, cometAlpha: 1.0, duration: 0.7, ease: 'power2.out' }, cometStart);
+      tl.to(this.shinkaiFinale.state, { cometProgress: 1.0, duration: 3.6, ease: 'none' }, cometStart);
+      tl.to(this.shinkaiFinale.state, { meteorAlpha: 0.92, duration: 1.1, ease: 'power2.out' }, splitPeak - 0.15);
+      tl.to(this.shinkaiFinale.state, { cometAlpha: 0.0, duration: 0.7, ease: 'power2.in' }, cometStart + 3.1);
+    }
 
-    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
-    tl.to(this.nebulaUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
-    tl.to(this.galaxyStarUniforms.uExplode, { value: 1.0, duration: 0.85, ease: 'power3.out' }, detonateAt);
-    tl.to(this.nebulaUniforms.uExplode, { value: 0.85, duration: 0.85, ease: 'power3.out' }, detonateAt);
-    tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
-    tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
-    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out', immediateRender: false }, detonateAt);
-    tl.to(this.bloomPass, { strength: 1.15, threshold: 0.52, duration: 0.25 }, detonateAt);
-    tl.to(this.camera, { fov: 50, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() }, detonateAt);
+    // Graceful poetic breathing swell (ZERO nuclear explosion, ZERO shockwave rings!)
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.34, duration: 1.15, ease: 'sine.inOut' }, cometStart + 0.2);
+    tl.to(this.nebulaUniforms.uImplode, { value: 0.34, duration: 1.15, ease: 'sine.inOut' }, cometStart + 0.2);
+    tl.to(this.camera, { fov: 41.5, duration: 1.15, ease: 'sine.inOut', onUpdate: () => this.camera.updateProjectionMatrix() }, cometStart + 0.2);
 
-    // ========== ACT III: 20,500 Stars & 42 JWST Nodes Lock into Razor-Sharp 3D "SHANNON"! ==========
-    const morphStart = act1 + 4.95;
-    tl.to(this.galaxyStarUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
-    tl.to(this.nebulaUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
-    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
-    tl.to(this.nebulaUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
-    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
-    tl.to(this.nebulaUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
-    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.24, duration: 3.0 }, morphStart + 1.0);
-    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 2.0, ease: 'power2.out' }, morphStart);
-    tl.to(this.bloomPass, { strength: 0.44, threshold: 0.72, duration: 2.4, ease: 'power2.out' }, morphStart + 0.6);
+    // At the exact Twin Comet Split peak, release delicate wish-star embers (gentle pastel glow, zero whiteout!)
+    tl.call(
+      () => {
+        this._triggerBurst(new THREE.Vector3(0, 1.2, 0), 0xffc8e0, 1.05);
+        hooks.onDetonate?.();
+      },
+      null,
+      splitPeak
+    );
 
-    tl.to(this.camera.position, { x: pArc1.x, y: pArc1.y, z: pArc1.z, duration: 2.8, ease: 'power2.inOut' }, morphStart);
-    tl.to(this.camera.position, { x: pArc2.x, y: pArc2.y, z: pArc2.z, duration: 2.4, ease: 'sine.inOut' }, morphStart + 2.8);
-    tl.to(this.camera.position, { x: pFinal.x, y: pFinal.y, z: pFinal.z, duration: 1.6, ease: 'power3.out' }, morphStart + 5.2);
-    tl.to(this.camera, { fov: 44, duration: 3.0, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() }, morphStart + 1.5);
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.0, duration: 0.55, ease: 'power2.out' }, splitPeak);
+    tl.to(this.nebulaUniforms.uImplode, { value: 0.0, duration: 0.55, ease: 'power2.out' }, splitPeak);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.44, duration: 0.95, ease: 'power2.out' }, splitPeak);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.38, duration: 0.95, ease: 'power2.out' }, splitPeak);
+    tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.75, ease: 'power2.out' }, splitPeak);
+    tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.75, ease: 'power2.out' }, splitPeak);
+    tl.to(this.bloomPass, { strength: 0.52, threshold: 0.74, duration: 0.45, ease: 'power2.out' }, splitPeak);
+    tl.to(this.camera, { fov: 46, duration: 1.1, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() }, splitPeak);
 
-    tl.call(() => hooks.onShannonFormed && hooks.onShannonFormed(), null, morphStart + 3.45);
+    // ========== ACT III (6.35s - 11.4s): 20,500 Stars & 42 Classmates Weave into Crystal-Clear 3D "SHANNON"! ==========
+    const morphStart = splitPeak + 0.55;
+    tl.to(this.galaxyStarUniforms.uMorph, { value: 1.0, duration: 4.3, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.nebulaUniforms.uMorph, { value: 1.0, duration: 4.3, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.0, duration: 3.4, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.0, duration: 3.4, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 0.0, duration: 3.0, ease: 'power2.out' }, morphStart);
+    tl.to(this.nebulaUniforms.uSpinScale, { value: 0.0, duration: 3.0, ease: 'power2.out' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.16, duration: 2.8 }, morphStart + 0.8);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0005, duration: 1.8, ease: 'power2.out' }, morphStart);
+    tl.to(this.bloomPass, { strength: 0.4, threshold: 0.76, duration: 2.2, ease: 'power2.out' }, morphStart + 0.4);
+
+    // Keep serene living aurora silk, gentle background shooting stars & drifting wish fireflies around SHANNON!
+    if (this.shinkaiFinale) {
+      tl.to(this.shinkaiFinale.state, { auroraAlpha: 0.62, meteorAlpha: 0.38, fireflyAlpha: 0.92, duration: 2.4, ease: 'power2.out' }, morphStart + 1.8);
+    }
+
+    tl.to(this.camera.position, { x: pArc1.x, y: pArc1.y, z: pArc1.z, duration: 2.6, ease: 'power2.inOut' }, morphStart);
+    tl.to(this.camera.position, { x: pArc2.x, y: pArc2.y, z: pArc2.z, duration: 2.3, ease: 'sine.inOut' }, morphStart + 2.6);
+    tl.to(this.camera.position, { x: pFinal.x, y: pFinal.y, z: pFinal.z, duration: 1.6, ease: 'power3.out' }, morphStart + 4.9);
+    tl.to(this.camera, { fov: 44, duration: 2.8, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() }, morphStart + 1.4);
+
+    tl.call(
+      () => {
+        hooks.onShannonFormed?.();
+        hooks.onActSubtitle?.(3);
+      },
+      null,
+      morphStart + 3.2
+    );
     if (this.constellationMat) {
-      tl.to(this.constellationMat, { opacity: 0.28, duration: 1.6, ease: 'power2.out' }, morphStart + 3.8);
+      tl.to(this.constellationMat, { opacity: 0.26, duration: 1.6, ease: 'power2.out' }, morphStart + 3.5);
     }
     tl.call(
       () => {
@@ -2147,7 +2193,7 @@ export class AstralTreeScene {
         });
       },
       null,
-      morphStart + 2.5
+      morphStart + 2.4
     );
   }
 
@@ -2173,6 +2219,13 @@ export class AstralTreeScene {
     this.activeTimeline = tl;
 
     if (this.constellationMat) tl.to(this.constellationMat, { opacity: 0, duration: 0.5 }, 0);
+    if (this.shinkaiFinale) {
+      tl.to(
+        this.shinkaiFinale.state,
+        { auroraAlpha: 0, meteorAlpha: 0, fireflyAlpha: 0, cometAlpha: 0, ribbonAlpha: 0, duration: 0.8 },
+        0
+      );
+    }
     tl.to(this.galaxyStarUniforms.uMorph, { value: 0.0, duration: 2.0, ease: 'power3.inOut' }, 0);
     tl.to(this.nebulaUniforms.uMorph, { value: 0.0, duration: 2.0, ease: 'power3.inOut' }, 0);
     tl.to(this.galaxyStarUniforms.uSpinScale, { value: 1.0, duration: 1.8, ease: 'power2.in' }, 0.3);
@@ -2412,8 +2465,9 @@ export class AstralTreeScene {
     this.nebulaUniforms.uTime.value = this.elapsed;
     this.chromaticPass.uniforms.uTime.value = this.elapsed;
 
-    // 1) Update all 16 celestial systems + infinite GPU-wrapped 360° galactic nebula field!
+    // 1) Update all 16 celestial systems + infinite GPU-wrapped 360° galactic nebula field + Shinkai Finale FX!
     this.galacticNebulaField?.update(dt, this.elapsed, this.flight.position);
+    this.shinkaiFinale?.update(dt, this.elapsed);
     for (const sys of this.celestialSystems) {
       sys.update(dt, this.elapsed, this.flight.position, this.camera);
     }

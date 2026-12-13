@@ -52,6 +52,9 @@ class AstralExpeditionApp {
     this.diffButtons = Array.from(document.querySelectorAll('.diff-pill-btn'));
     this.starLabelsLayer = document.getElementById('star-labels-layer');
     this.toastBar = document.getElementById('toast-bar');
+    this.finaleSubLayer = document.getElementById('finale-subtitle-layer');
+    this.finaleSubKicker = document.getElementById('finale-sub-kicker');
+    this.finaleSubLine = document.getElementById('finale-sub-line');
 
     // Engines
     this.audio = new AstralAudioEngine();
@@ -414,6 +417,7 @@ class AstralExpeditionApp {
     this.stage = 'flight';
     this.gameState.resetRun();
     this.scene.resetShipForNewRun();
+    this._hideFinaleSubtitle();
     this.hud.setHudVisible(true);
     this.topHud.classList.remove('is-dimmed', 'is-shannon-minimal');
     this.showToast(
@@ -441,6 +445,7 @@ class AstralExpeditionApp {
 
     this.hostUI.close();
     this.hud.hideOverlays();
+    this._hideFinaleSubtitle();
     this.hud.setHudVisible(false);
 
     // If summoning from Game Over, Landed state, or SHANNON finale, cleanly repair & reposition ship to scenic spawn first!
@@ -709,14 +714,53 @@ class AstralExpeditionApp {
     saveSessionState(this.session);
   }
 
+  _showFinaleSubtitle(actNumber) {
+    if (!this.finaleSubLayer) return;
+    const copy = {
+      1: {
+        kicker: 'ACT I · AWAKENING OF 42 STARS',
+        line: '「穿越千万光年，此刻全班星辰为你同时点亮」',
+      },
+      2: {
+        kicker: 'ACT II · COMET OF 2027',
+        line: '「双子彗星划破夜空，愿我们在星海彼岸永远重逢」',
+      },
+      3: {
+        kicker: 'SHANNON · CLASS OF 2027',
+        line: '「致 2027 · 跨越星海，终会重逢」',
+      },
+    }[actNumber];
+    if (!copy) return;
+
+    this.finaleSubLayer.classList.remove('hidden', 'is-visible');
+    this.finaleSubLayer.classList.add('is-fading');
+    clearTimeout(this._subSwitchTimer);
+    this._subSwitchTimer = setTimeout(() => {
+      if (this.stage !== 'finale-cutscene' && this.stage !== 'shannon') return;
+      this.finaleSubKicker.textContent = copy.kicker;
+      this.finaleSubLine.textContent = copy.line;
+      this.finaleSubLayer.classList.remove('is-fading');
+      this.finaleSubLayer.classList.add('is-visible');
+    }, 140);
+  }
+
+  _hideFinaleSubtitle() {
+    clearTimeout(this._subSwitchTimer);
+    if (!this.finaleSubLayer) return;
+    this.finaleSubLayer.classList.remove('is-visible', 'is-fading');
+    this.finaleSubLayer.classList.add('hidden');
+  }
+
   /**
-   * GRAND FINALE: Light all 42 classmates -> Collapse & Supernova -> Pure 3D "SHANNON" in deep space!
+   * MAKOTO SHINKAI STARLIGHT ANIME GRAND FINALE:
+   * Spiral golden ribbons -> Twin Split Comet & Watercolor Aurora -> Crystal-clear 3D "SHANNON"!
    */
   triggerFinaleCelebration() {
     if (this.stage === 'finale-cutscene') return;
 
     this.hud.hideOverlays();
     this.hud.setHudVisible(false);
+    this._hideFinaleSubtitle();
     this.hostUI.close();
     this.toastBar.classList.remove('visible');
     clearTimeout(this.toastTimer);
@@ -731,13 +775,13 @@ class AstralExpeditionApp {
 
     this.scene.playShannonFinale(unlitIds, {
       onAwakenStart: () => this.audio.playFinaleAwaken(),
+      onActSubtitle: (actNum) => this._showFinaleSubtitle(actNum),
       onStarLit: (id) => {
         this.litIdSet.add(id);
         this._updateCounts();
         this._persist();
       },
-      onImplosionStart: () => this.audio.playFinaleImplosion(),
-      onDetonate: () => this.hud.triggerScreenFlash('gold'),
+      onCometSplit: () => this.audio.playFinaleCometSplit(),
       onShannonFormed: () => this.audio.playFinaleShannonChord(),
       onComplete: () => {
         this.stage = 'shannon';
@@ -751,6 +795,7 @@ class AstralExpeditionApp {
   morphBackToTree(onAfter) {
     if (this.stage === 'finale-cutscene') return;
     this.hostUI.close();
+    this._hideFinaleSubtitle();
     this.stage = 'cutscene';
     this.topHud.classList.remove('is-shannon-minimal', 'is-dimmed');
 

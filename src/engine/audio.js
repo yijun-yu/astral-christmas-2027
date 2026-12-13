@@ -493,6 +493,29 @@ export class AstralAudioEngine {
     });
   }
 
+  /** Act II (Makoto Shinkai Finale): Ethereal celesta/piano descending cascade + wind chime as Twin Comet splits! */
+  playFinaleCometSplit() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Gentle airy cosmic breeze as the twin comet glides across the twilight sky
+    this._noiseSweep(t, 2.2, 620, 2600, 0.055);
+
+    // Warm translucent twilight pad chord (Fmaj9 -> G6)
+    [174.61, 220.0, 261.63, 329.63, 392.0].forEach((f, idx) => {
+      this._tone(f, t + idx * 0.05, 3.2, 'sine', idx < 2 ? 0.075 : 0.05);
+    });
+
+    // Shimmering Makoto Shinkai piano/celesta cascade synchronized right with the comet splitting!
+    const cascade = [1567.98, 1318.5, 1174.66, 1046.5, 987.77, 1318.5, 1567.98, 1975.53, 2093.0];
+    cascade.forEach((f, i) => {
+      const at = t + 0.35 + i * 0.14;
+      this._tone(f, at, 1.45, 'sine', 0.062);
+      this._tone(f * 2, at + 0.02, 0.75, 'triangle', 0.022);
+    });
+  }
+
   /** Act II: Gravitational vacuum implosion -> Supernova detonation */
   playFinaleImplosion() {
     const ctx = this._ensureContext();
