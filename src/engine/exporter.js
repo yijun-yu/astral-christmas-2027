@@ -162,64 +162,28 @@ export async function exportFortuneCardPNG({ member, card, classTitle }) {
   ctx.font = 'italic 26px "Noto Serif SC", serif';
   ctx.fillText(card.hook, W / 2, plateY + 114);
 
-  // 7) 4-Stat Gauges (2x2 Grid)
-  const statStartY = plateY + 158;
-  const colW = 420;
-  card.stats.forEach((st, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const sx = 96 + col * 468;
-    const sy = statStartY + row * 72;
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = 'rgba(235,240,255,0.85)';
-    ctx.font = '500 24px "Noto Sans SC", sans-serif';
-    ctx.fillText(st.name, sx, sy);
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = accent;
-    ctx.font = '700 24px "Cinzel", serif';
-    ctx.fillText(`${st.value}%`, sx + colW, sy);
-
-    // Bar track
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(sx, sy + 14, colW, 10);
-    // Bar fill
-    const barGrad = ctx.createLinearGradient(sx, 0, sx + colW, 0);
-    barGrad.addColorStop(0, accent);
-    barGrad.addColorStop(1, '#ffffff');
-    ctx.fillStyle = barGrad;
-    ctx.fillRect(sx, sy + 14, (colW * st.value) / 100, 10);
-  });
-
-  // 8) Oracle Box
-  const oracleY = statStartY + 162;
-  ctx.fillStyle = 'rgba(255,255,255,0.045)';
-  ctx.fillRect(88, oracleY, W - 176, 210);
-  ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(88, oracleY, W - 176, 210);
-
+  // 7) Clean Editorial Highlight Text (Zero Arbitrary Percentages!)
+  const oracleY = plateY + 165;
   ctx.textAlign = 'left';
   ctx.fillStyle = accent;
-  ctx.font = '600 22px "Noto Sans SC", sans-serif';
-  ctx.fillText('✦ 2027 年度剧透', 118, oracleY + 42);
+  ctx.font = '600 24px "Noto Sans SC", sans-serif';
+  ctx.fillText('✦ 2027 年度剧透', 102, oracleY);
 
-  ctx.fillStyle = 'rgba(244,247,255,0.92)';
-  ctx.font = '400 25px "Noto Sans SC", sans-serif';
-  const lines = wrapText(ctx, card.oracle, W - 236);
+  ctx.fillStyle = 'rgba(246,249,255,0.95)';
+  ctx.font = '500 30px "Noto Sans SC", sans-serif';
+  const lines = wrapText(ctx, card.oracle, W - 204);
   lines.slice(0, 4).forEach((ln, idx) => {
-    ctx.fillText(ln, 118, oracleY + 86 + idx * 38);
+    ctx.fillText(ln, 102, oracleY + 54 + idx * 48);
   });
 
-  // 9) Do & Don't Footer
-  const almanacY = oracleY + 252;
-  ctx.fillStyle = '#8ef0c6';
-  ctx.font = '600 23px "Noto Sans SC", sans-serif';
-  ctx.fillText(`【宜】 ${card.doText}`, 96, almanacY);
+  // 8) Hero 宜 / 忌 Comedy Showcase on Exported PNG too!
+  const almanacY = oracleY + 265;
+  ctx.fillStyle = '#5eead4';
+  ctx.font = '700 32px "Noto Serif SC", serif';
+  ctx.fillText(`【宜】 ${card.doText}`, 102, almanacY);
 
-  ctx.fillStyle = '#ff9eab';
-  ctx.fillText(`【忌】 ${card.dontText}`, 96, almanacY + 44);
+  ctx.fillStyle = '#ff7b9c';
+  ctx.fillText(`【忌】 ${card.dontText}`, 102, almanacY + 64);
 
   // Subtle footer signature
   ctx.textAlign = 'center';

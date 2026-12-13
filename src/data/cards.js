@@ -1,15 +1,16 @@
 /**
- * 2027 University Fortune Cards — Zero-bloat editorial copy with distinct visual layouts per domain:
- * - study  -> 'radar'    (Glowing SVG 4-axis radar + Giant hero metric, Electric Sapphire & Gold)
- * - money  -> 'magazine' (Bold slash-separated hero keywords + Pull-quote cover, Molten Gold & Coral)
- * - life   -> 'cinema'   (Dual SVG circular ring gauges + Film poster composition, Rose-Gold & Cyan)
- * - twist  -> 'twist'    (Strikethrough expectation-vs-reality gag + Tilted ink stamp, Amber & Crimson)
+ * 2027 University Fortune Cards — ZERO arbitrary percentages!
+ * Every domain uses its own signature editorial poster format:
+ * - study  -> 'grade'    (Bold glowing academic seal e.g. '原题见' + 3 crisp trait chips, Sapphire & Gold)
+ * - money  -> 'magazine' (Fashion magazine slash-keywords + Pull-quote + luxury badge, Molten Gold & Coral)
+ * - life   -> 'cinema'   (Film-poster cue metadata strip: High-Frequency Scene & Trigger, Rose-Gold & Cyan)
+ * - twist  -> 'twist'    (Strikethrough expectation-vs-reality gag + Tilted crimson stamp, Amber & Crimson)
  */
 
 export const DOMAIN_META = {
   study: {
     id: 'study',
-    layout: 'radar',
+    layout: 'grade',
     starsText: '✦ ✦ ✦ ✦ ✦',
     label: '学业运 · 2027',
     shortLabel: '学业运',
@@ -58,33 +59,28 @@ export const DOMAIN_META = {
 };
 
 export const FORTUNE_CARDS = [
-  // ============== 学业运 (Layout A: Radar + Giant Hero Metric) ==============
+  // ============== 学业运 (Layout A: Academic Grade Seal + 3 Crisp Trait Tags) ==============
   {
     id: 'study-exam-guess',
     domain: 'study',
     pathCn: '学业运',
     pathEn: 'STUDY LUCK · 2027',
     title: '期末押题王',
-    heroStat: { label: '押题命中率', value: 99, unit: '%' },
-    // Segments with { hi: true } render in bold high-contrast accent color!
+    gradeMark: 'A+',
+    gradeSub: '脑电波同频',
+    traits: ['划过的必考', '扫过的原题', '交卷带微笑'],
     punchSegments: [
       { t: '考前随便扫了一眼的那页，第二天 ' },
       { t: '原题重现', hi: true },
-      { t: '；别人背整本书，你和老师 ' },
+      { t: '；别人背整本书，你和出题老师 ' },
       { t: '脑电波同频', hi2: true },
       { t: '。' },
     ],
     hook: '“考前随便扫了一眼的那页，第二天原题见”',
-    oracle: '考前随便扫了一眼的那页，第二天原题重现；别人背整本书，你和老师脑电波同频。',
+    oracle: '考前随便扫了一眼的那页，第二天原题重现；别人背整本书，你和出题老师脑电波同频。',
     art: './art/art-gold-scholar.jpg',
-    stats: [
-      { name: '绩点运', value: 99 },
-      { name: '钱包', value: 82 },
-      { name: '桃花', value: 78 },
-      { name: '精神状态', value: 95 },
-    ],
     doText: '把划的重点顺手借室友看看',
-    dontText: '考完逢人就说“完了肯定挂”',
+    dontText: '考完逢人就说“完了这次肯定挂”',
     special: null,
   },
   {
@@ -93,7 +89,9 @@ export const FORTUNE_CARDS = [
     pathCn: '学业运',
     pathEn: 'STUDY LUCK · 2027',
     title: '平时分拉满',
-    heroStat: { label: '满绩指数', value: 98, unit: '%' },
+    gradeMark: '4.0',
+    gradeSub: '查分快乐日',
+    traits: ['89 神秘变 90', '平时分爆表', '教务网起飞'],
     punchSegments: [
       { t: '卡在 89 分边缘的课，查分一看居然 ' },
       { t: '神秘上浮到 90', hi: true },
@@ -104,12 +102,6 @@ export const FORTUNE_CARDS = [
     hook: '“卡在 89 分边缘的课，查分一看居然是 90”',
     oracle: '卡在 89 分边缘的课，查分一看居然神秘上浮到 90，刷新教务网那一秒直接原地起飞。',
     art: './art/art-gold-scholar.jpg',
-    stats: [
-      { name: '绩点运', value: 98 },
-      { name: '钱包', value: 88 },
-      { name: '桃花', value: 80 },
-      { name: '精神状态', value: 96 },
-    ],
     doText: '查完分立刻点一杯最贵的奶茶',
     dontText: '出分前每五分钟刷一次教务网',
     special: null,
@@ -120,7 +112,9 @@ export const FORTUNE_CARDS = [
     pathCn: '学业运',
     pathEn: 'STUDY LUCK · 2027',
     title: 'DDL 战神',
-    heroStat: { label: '极限输出', value: 97, unit: '%' },
+    gradeMark: 'S+',
+    gradeSub: '压线封神',
+    traits: ['三分钟极限交', '深夜心流爆发', '质量全班前列'],
     punchSegments: [
       { t: '截止前 ' },
       { t: '三分钟极限提交', hi: true },
@@ -131,12 +125,6 @@ export const FORTUNE_CARDS = [
     hook: '“截止前三分钟极限提交，分数居然班里前列”',
     oracle: '截止前三分钟极限提交，结果分数居然排进班里前列——你不是拖延，是在等大招读条。',
     art: './art/art-purple-campus.jpg',
-    stats: [
-      { name: '绩点运', value: 93 },
-      { name: '钱包', value: 80 },
-      { name: '桃花', value: 78 },
-      { name: '精神状态', value: 98 },
-    ],
     doText: '写论文每五分钟按一次 Ctrl+S',
     dontText: '只剩十分钟交稿才开始找模板',
     special: null,
@@ -147,7 +135,9 @@ export const FORTUNE_CARDS = [
     pathCn: '学业运',
     pathEn: 'STUDY LUCK · 2027',
     title: '图书馆永远有座',
-    heroStat: { label: '黄金座运', value: 95, unit: '%' },
+    gradeMark: 'VIP',
+    gradeSub: '黄金宝座',
+    traits: ['靠窗带插座', '空调刚刚好', '坐下真学进去'],
     punchSegments: [
       { t: '期末周人山人海，一进门就刚好有人腾出 ' },
       { t: '靠窗带插座宝座', hi: true },
@@ -158,12 +148,6 @@ export const FORTUNE_CARDS = [
     hook: '“期末周人山人海，靠窗带插座的座刚好空着”',
     oracle: '期末周人山人海，一进门就刚好有人腾出靠窗带插座宝座，而且坐下去居然真学进去了。',
     art: './art/art-purple-campus.jpg',
-    stats: [
-      { name: '绩点运', value: 95 },
-      { name: '钱包', value: 82 },
-      { name: '桃花', value: 84 },
-      { name: '精神状态', value: 93 },
-    ],
     doText: '带杯温水和降噪耳机去自习',
     dontText: '占到绝佳座位先刷半小时短视频',
     special: null,
@@ -174,7 +158,9 @@ export const FORTUNE_CARDS = [
     pathCn: '学业运',
     pathEn: 'STUDY LUCK · 2027',
     title: '神仙队友',
-    heroStat: { label: '带飞系数', value: 98, unit: '%' },
+    gradeMark: 'MVP',
+    gradeSub: '远离摆烂',
+    traits: ['消息秒回', '分工超自觉', '上台稳如泰山'],
     punchSegments: [
       { t: '2027 所有小组作业 ' },
       { t: '远离摆烂', hi: true },
@@ -185,12 +171,6 @@ export const FORTUNE_CARDS = [
     hook: '“2027 所有小组作业，遇到的全是靠谱大佬”',
     oracle: '2027 所有小组作业远离摆烂：队友消息秒回、分工自觉，上台展示稳如泰山。',
     art: './art/art-gold-scholar.jpg',
-    stats: [
-      { name: '绩点运', value: 96 },
-      { name: '钱包', value: 84 },
-      { name: '桃花', value: 88 },
-      { name: '精神状态', value: 99 },
-    ],
     doText: '展示结束请靠谱队友喝瓶饮料',
     dontText: '不好意思催进度最后自己全包',
     special: null,
@@ -203,8 +183,8 @@ export const FORTUNE_CARDS = [
     pathCn: '财运',
     pathEn: 'WEALTH ISSUE · NO.01',
     title: '意外暴富',
+    issueBadge: '锦鲤认证',
     keywords: ['红包最佳', '闲鱼秒出', '奖金落袋'],
-    heroStat: { label: '钱包回血', value: 100, unit: '%' },
     punchSegments: [
       { t: '奖学金、外快与凑单满减一路顺风，2027 ' },
       { t: '财神爷明显偏心你', hi: true },
@@ -213,12 +193,6 @@ export const FORTUNE_CARDS = [
     hook: '“抢红包常年最佳、闲鱼秒出、小钱莫名变多”',
     oracle: '奖学金、外快与凑单满减一路顺风，2027 财神爷明显偏心你，小钱莫名其妙越花越多。',
     art: './art/art-gold-wealth.jpg',
-    stats: [
-      { name: '绩点运', value: 86 },
-      { name: '钱包厚度', value: 100 },
-      { name: '桃花指数', value: 82 },
-      { name: '精神状态', value: 96 },
-    ],
     doText: '顺手参加各种抽奖和有奖金的比赛',
     dontText: '凌晨两点躺床上冲动清空购物车',
     special: '锦鲤外溢：今晚坐你左右两边的同学，2027 财运顺带沾光！',
@@ -229,8 +203,8 @@ export const FORTUNE_CARDS = [
     pathCn: '手气运',
     pathEn: 'LUCKY ISSUE · NO.02',
     title: '手速无敌',
+    issueBadge: '零延迟之手',
     keywords: ['公选课秒中', '演唱会前排', '返乡高铁稳'],
-    heroStat: { label: '抢票胜率', value: 99, unit: '%' },
     punchSegments: [
       { t: '全校校园网卡成 PPT 时只有你 ' },
       { t: '丝滑抢进', hi: true },
@@ -241,12 +215,6 @@ export const FORTUNE_CARDS = [
     hook: '“热门公选课、演唱会和回家高铁，一点就中”',
     oracle: '全校校园网卡成 PPT 时只有你丝滑抢进——明年所有限量票与神仙好课，全对你开绿灯。',
     art: './art/art-gold-wealth.jpg',
-    stats: [
-      { name: '绩点运', value: 91 },
-      { name: '钱包厚度', value: 95 },
-      { name: '桃花指数', value: 84 },
-      { name: '精神状态', value: 95 },
-    ],
     doText: '顺手帮好朋友抢一次演唱会或车票',
     dontText: '秒抢成功却忘了在 15 分钟内付款',
     special: null,
@@ -257,8 +225,8 @@ export const FORTUNE_CARDS = [
     pathCn: '干饭运',
     pathEn: 'FOODIE ISSUE · NO.03',
     title: '干饭锦鲤',
+    issueBadge: '吃喝天花板',
     keywords: ['阿姨手不抖', '大额神券', '聚餐零踩雷'],
-    heroStat: { label: '干饭幸福度', value: 99, unit: '%' },
     punchSegments: [
       { t: '排队永远最快、最后一份招牌菜刚好留给你，2027 ' },
       { t: '吃得超香还不太长胖', hi: true },
@@ -267,44 +235,32 @@ export const FORTUNE_CARDS = [
     hook: '“食堂阿姨手不抖，外卖红包天天大额”',
     oracle: '排队永远最快、最后一份招牌菜刚好留给你，2027 吃得超香还不太长胖。',
     art: './art/art-gold-wealth.jpg',
-    stats: [
-      { name: '绩点运', value: 86 },
-      { name: '钱包厚度', value: 93 },
-      { name: '桃花指数', value: 85 },
-      { name: '精神状态', value: 99 },
-    ],
     doText: '拉着室友去探一家没吃过的新馆子',
     dontText: '半夜十一点半刷美食探店折磨自己',
     special: null,
   },
 
-  // ============== 人缘 & 桃花 (Layout C: Cinema Poster + Dual SVG Circular Ring Gauges) ==============
+  // ============== 人缘 & 桃花 (Layout C: Cinema Poster Scene Cue Card — Zero Numbers!) ==============
   {
     id: 'life-romance-coming',
     domain: 'life',
     pathCn: '桃花运',
     pathEn: 'ROMANCE · 2027 FEATURE',
     title: '桃花要来了',
-    rings: [
-      { name: '心动指数', value: 100 },
-      { name: '人缘气场', value: 94 },
+    cues: [
+      { k: '高发地点', v: '晚风操场 / 图书馆' },
+      { k: '触发方式', v: '一次不期而遇' },
     ],
     punchSegments: [
       { t: '2027 某场 ' },
       { t: '不期而遇', hi: true },
-      { t: ' 就在晚风或图书馆里——无论是等脱单还是升温，明年都有让你 ' },
+      { t: ' 就在眼前——无论是等脱单还是升温，明年都有让你 ' },
       { t: '嘴角上扬的新剧情', hi2: true },
       { t: '。' },
     ],
     hook: '“2027 某场不期而遇，说不定就在晚风或图书馆里”',
-    oracle: '2027 某场不期而遇就在晚风或图书馆里——无论是等脱单还是升温，明年都有让你嘴角上扬的新剧情。',
+    oracle: '2027 某场不期而遇就在眼前——无论是等脱单还是升温，明年都有让你嘴角上扬的新剧情。',
     art: './art/art-gold-romance.jpg',
-    stats: [
-      { name: '绩点运', value: 87 },
-      { name: '钱包厚度', value: 85 },
-      { name: '桃花指数', value: 100 },
-      { name: '精神状态', value: 96 },
-    ],
     doText: '多出门逛逛、多参加线下活动',
     dontText: '遇到心动对象用“哈哈哈嗯嗯”终结聊天',
     special: '全班见证：2027 要是真的脱单或发糖，记得请大家喝奶茶！',
@@ -315,9 +271,9 @@ export const FORTUNE_CARDS = [
     pathCn: '人缘运',
     pathEn: 'SERENDIPITY · 2027 FEATURE',
     title: '人形锦鲤',
-    rings: [
-      { name: '贵人运', value: 98 },
-      { name: '带飞光环', value: 95 },
+    cues: [
+      { k: '被动技能', v: '全队顺风带飞' },
+      { k: '隐藏属性', v: '关键时刻遇贵人' },
     ],
     punchSegments: [
       { t: '跟你一起组队、逛街、赶车的人全跟着 ' },
@@ -329,12 +285,6 @@ export const FORTUNE_CARDS = [
     hook: '“自己运气很顶，还能顺手带飞身边人”',
     oracle: '跟你一起组队、逛街、赶车的人全跟着顺风顺水，你自己更是关键时刻总有贵人拉一把。',
     art: './art/art-gold-romance.jpg',
-    stats: [
-      { name: '绩点运', value: 93 },
-      { name: '钱包厚度', value: 92 },
-      { name: '桃花指数', value: 95 },
-      { name: '精神状态', value: 98 },
-    ],
     doText: '此刻当场送给某位同学一句新年好运',
     dontText: '把这么顶的好运气藏着掖着不分享',
     special: '现场互动：可以把“2027 不挂科 Buff”当场隔空送给台下任意一位好友！',
@@ -345,26 +295,20 @@ export const FORTUNE_CARDS = [
     pathCn: '状态运',
     pathEn: 'VITALITY · 2027 FEATURE',
     title: '熬夜不掉发',
-    rings: [
-      { name: '精神状态', value: 100 },
-      { name: '发量护盾', value: 99 },
+    cues: [
+      { k: '灵感巅峰', v: '凌晨 02:00' },
+      { k: '次日状态', v: '发量坚挺 · 气色在线' },
     ],
     punchSegments: [
       { t: '别人通宵靠冰美式续命，你凌晨两点 ' },
       { t: '思路最顺', hi: true },
       { t: '，第二天居然 ' },
-      { t: '发量坚挺、气色在线', hi2: true },
+      { t: '不长痘、不显疲惫', hi2: true },
       { t: '。' },
     ],
     hook: '“凌晨两点思路最顺，第二天居然还不显疲惫”',
-    oracle: '别人通宵靠冰美式续命，你凌晨两点思路最顺，第二天居然发量坚挺、气色在线。',
+    oracle: '别人通宵靠冰美式续命，你凌晨两点思路最顺，第二天居然不长痘、不显疲惫。',
     art: './art/art-purple-campus.jpg',
-    stats: [
-      { name: '绩点运', value: 90 },
-      { name: '钱包厚度', value: 84 },
-      { name: '桃花指数', value: 91 },
-      { name: '精神状态', value: 100 },
-    ],
     doText: '偶尔十一点半关灯睡个好觉',
     dontText: '边敷面膜边刷手机刷到凌晨三点',
     special: null,
@@ -388,15 +332,9 @@ export const FORTUNE_CARDS = [
     hook: '“没有免早八券，但获得 7:58 起床 8:00 落座神技”',
     oracle: '虽然还是会按掉三个闹钟，但每次狂奔出门都精准撞上绿灯、空电梯与老师转身写板书的神级一秒！',
     art: './art/art-prank-counselor.jpg',
-    stats: [
-      { name: '绩点运', value: 90 },
-      { name: '钱包厚度', value: 85 },
-      { name: '桃花指数', value: 82 },
-      { name: '精神状态', value: 100 },
-    ],
     doText: '睡前把明天要穿的外套先放床头',
     dontText: '自信地把最后一个闹钟定在 7:59',
-    special: '彩蛋加成：全年早八极限卡点成功率 99.9%，且进门发型不乱！',
+    special: '彩蛋加成：全年早八极限卡点稳如神助，且进门发型不乱！',
   },
   {
     id: 'twist-clear-badluck',
@@ -417,12 +355,6 @@ export const FORTUNE_CARDS = [
     hook: '“提前把 2027 全年的小倒霉一次性清仓”',
     oracle: '从今晚起自动免疫外卖洒汤、忘带校园卡、崩文档，明年 365 天全程顺风局！',
     art: './art/art-prank-counselor.jpg',
-    stats: [
-      { name: '绩点运', value: 94 },
-      { name: '钱包厚度', value: 91 },
-      { name: '桃花指数', value: 89 },
-      { name: '精神状态', value: 99 },
-    ],
     doText: '大大方方收下全班掌声，好运已生效',
     dontText: '再吐槽自己手气非，小麻烦都清完了',
     special: '反转加成：2027 所有“差一点点”的瞬间，都会自动变成刚刚好！',
@@ -446,12 +378,6 @@ export const FORTUNE_CARDS = [
     hook: '“以为坐最后一排就能隐身？明年自带主角追光灯”',
     oracle: '课堂提问和抽签总一眼锁定你——好消息是每次点到刚好都会答，评优好事也第一个想到你！',
     art: './art/art-prank-counselor.jpg',
-    stats: [
-      { name: '绩点运', value: 95 },
-      { name: '钱包厚度', value: 86 },
-      { name: '桃花指数', value: 87 },
-      { name: '精神状态', value: 96 },
-    ],
     doText: '坦然微笑，稳稳接住全场目光',
     dontText: '以为低头看桌肚老师就看不见你',
     special: '隐藏红利：2027 平时表现分和存在感悄悄拉满！',

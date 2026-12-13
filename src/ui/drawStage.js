@@ -11,110 +11,6 @@ function renderHighlightedSegments(segments = []) {
     .join('');
 }
 
-/**
- * Generates an inline glowing 4-Axis SVG Star Radar Diagram for Study cards (Layout A).
- */
-function buildRadarSVG(stats = []) {
-  const cx = 92;
-  const cy = 92;
-  const maxR = 62;
-  const s = stats.slice(0, 4);
-  const vals = s.map((st) => Math.max(0.2, Math.min(1, st.value / 100)));
-
-  // Top, Right, Bottom, Left
-  const dirs = [
-    [0, -1],
-    [1, 0],
-    [0, 1],
-    [-1, 0],
-  ];
-  const polyPts = vals
-    .map((v, i) => `${(cx + dirs[i][0] * maxR * v).toFixed(1)},${(cy + dirs[i][1] * maxR * v).toFixed(1)}`)
-    .join(' ');
-
-  const gridRings = [0.38, 0.7, 1.0]
-    .map((ratio) => {
-      const pts = dirs
-        .map(([dx, dy]) => `${(cx + dx * maxR * ratio).toFixed(1)},${(cy + dy * maxR * ratio).toFixed(1)}`)
-        .join(' ');
-      return `<polygon points="${pts}" fill="none" stroke="rgba(165, 220, 255, 0.2)" stroke-width="0.9"/>`;
-    })
-    .join('');
-
-  const labelPos = [
-    { x: cx, y: 16, anchor: 'middle' },
-    { x: 170, y: cy + 4, anchor: 'start' },
-    { x: cx, y: 176, anchor: 'middle' },
-    { x: 14, y: cy + 4, anchor: 'end' },
-  ];
-
-  const labels = s
-    .map(
-      (st, i) => `
-      <text x="${labelPos[i].x}" y="${labelPos[i].y}" text-anchor="${labelPos[i].anchor}" class="radar-axis-label">
-        ${st.name} <tspan class="radar-axis-num">${st.value}</tspan>
-      </text>`
-    )
-    .join('');
-
-  return `
-    <svg class="editorial-radar-svg" viewBox="-26 0 236 188" fill="none">
-      <defs>
-        <linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#7be0ff" stop-opacity="0.48"/>
-          <stop offset="100%" stop-color="#ffd770" stop-opacity="0.34"/>
-        </linearGradient>
-      </defs>
-      ${gridRings}
-      <line x1="${cx}" y1="${cy - maxR}" x2="${cx}" y2="${cy + maxR}" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
-      <line x1="${cx - maxR}" y1="${cy}" x2="${cx + maxR}" y2="${cy}" stroke="rgba(255,255,255,0.16)" stroke-width="0.8"/>
-      <polygon class="radar-data-poly" points="${polyPts}" fill="url(#radarFill)" stroke="#9ae8ff" stroke-width="1.8"/>
-      ${vals
-        .map(
-          (v, i) =>
-            `<circle cx="${(cx + dirs[i][0] * maxR * v).toFixed(1)}" cy="${(cy + dirs[i][1] * maxR * v).toFixed(1)}" r="3.4" fill="#fff3c4"/>`
-        )
-        .join('')}
-      ${labels}
-    </svg>
-  `;
-}
-
-/**
- * Generates dual glowing SVG circular ring gauges for Life/Romance cards (Layout C).
- */
-function buildDualRingsHTML(rings = []) {
-  const r = 36;
-  const circ = 2 * Math.PI * r;
-  return rings
-    .map((rg, idx) => {
-      const targetOffset = circ * (1 - rg.value / 100);
-      return `
-        <div class="cinema-ring-item">
-          <svg class="cinema-ring-svg" viewBox="0 0 92 92">
-            <circle cx="46" cy="46" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="4.5"/>
-            <circle
-              class="cinema-ring-progress ring-color-${idx}"
-              cx="46" cy="46" r="${r}"
-              fill="none"
-              stroke-width="4.5"
-              stroke-linecap="round"
-              stroke-dasharray="${circ.toFixed(1)}"
-              stroke-dashoffset="${circ.toFixed(1)}"
-              data-target-offset="${targetOffset.toFixed(1)}"
-              transform="rotate(-90 46 46)"
-            />
-          </svg>
-          <div class="cinema-ring-center">
-            <span class="cinema-ring-val">${rg.value}</span>
-          </div>
-          <div class="cinema-ring-name">${rg.name}</div>
-        </div>
-      `;
-    })
-    .join('');
-}
-
 function buildAlmanacStrip(card) {
   return `
     <div class="ed-almanac-hero">
@@ -136,34 +32,35 @@ function buildSpecialNote(card) {
 }
 
 /**
- * Builds 4 COMPLETELY DIFFERENT zero-box PPT/Magazine editorial layouts!
+ * Builds 4 COMPLETELY DIFFERENT zero-box, zero-arbitrary-percentage editorial poster layouts!
  */
 function renderEditorialLayout(card, meta) {
   const punchHTML = renderHighlightedSegments(card.punchSegments);
 
-  // ========== LAYOUT A: 学业运 · 智识雷达 + 超大号主指标 (Electric Sapphire × Champagne Gold) ==========
-  if (meta.layout === 'radar') {
-    const hs = card.heroStat || { label: '学业运', value: 98, unit: '%' };
+  // ========== LAYOUT A: 学业运 · 巨型学霸等级章 + 三枚撞色亮点标签 (Sapphire × Champagne Gold) ==========
+  if (meta.layout === 'grade') {
+    const traits = card.traits || ['重点全中', '思路在线', '稳稳高分'];
     return `
-      <div class="ed-layout ed-layout-radar">
+      <div class="ed-layout ed-layout-grade">
         <div class="ed-kicker-row">
           <span class="ed-kicker-tag">${meta.label}</span>
           <span class="ed-kicker-line"></span>
           <span class="ed-kicker-en">${card.pathEn}</span>
         </div>
 
-        <h2 class="ed-hero-title">${card.title}</h2>
-
-        <div class="radar-split">
-          <div class="radar-hero-metric">
-            <div class="giant-num">${hs.value}<span class="giant-unit">${hs.unit}</span></div>
-            <div class="giant-label">${hs.label}</div>
-            <p class="ed-punch-copy">${punchHTML}</p>
-          </div>
-          <div class="radar-visual-wrap">
-            ${buildRadarSVG(card.stats)}
+        <div class="grade-header-row">
+          <h2 class="ed-hero-title">${card.title}</h2>
+          <div class="grade-seal-badge">
+            <span class="grade-mark">${card.gradeMark || 'A+'}</span>
+            <span class="grade-sub">${card.gradeSub || '学霸加护'}</span>
           </div>
         </div>
+
+        <div class="grade-traits-row">
+          ${traits.map((t, i) => `<span class="grade-trait trait-${i}">✦ ${t}</span>`).join('')}
+        </div>
+
+        <p class="ed-punch-copy">${punchHTML}</p>
 
         ${buildSpecialNote(card)}
         ${buildAlmanacStrip(card)}
@@ -171,10 +68,9 @@ function renderEditorialLayout(card, meta) {
     `;
   }
 
-  // ========== LAYOUT B: 财运 & 吃喝 · 奢华杂志封面关键词 + 巨幅引号金句 (Molten Gold × Coral Red) ==========
+  // ========== LAYOUT B: 财运 & 吃喝 · 奢华杂志封面三色大词 + 巨幅引号金句 (Molten Gold × Coral) ==========
   if (meta.layout === 'magazine') {
     const kws = card.keywords || ['好运暴击', '心想事成', '快乐加倍'];
-    const hs = card.heroStat || { label: '幸运度', value: 100, unit: '%' };
     return `
       <div class="ed-layout ed-layout-magazine">
         <div class="ed-kicker-row">
@@ -185,10 +81,7 @@ function renderEditorialLayout(card, meta) {
 
         <div class="mag-title-row">
           <h2 class="ed-hero-title">${card.title}</h2>
-          <div class="mag-stat-callout">
-            <span class="mag-stat-num">${hs.value}<em>${hs.unit}</em></span>
-            <span class="mag-stat-lbl">${hs.label}</span>
-          </div>
+          <div class="mag-issue-seal">${card.issueBadge || '锦鲤认证'}</div>
         </div>
 
         <div class="mag-keywords-ribbon">
@@ -206,11 +99,11 @@ function renderEditorialLayout(card, meta) {
     `;
   }
 
-  // ========== LAYOUT C: 桃花 & 人缘 · 电影海报双光环仪表盘 (Rose-Gold × Aurora Cyan) ==========
+  // ========== LAYOUT C: 桃花 & 人缘 · 电影海报场记卡版式 (Rose-Gold × Aurora Cyan) ==========
   if (meta.layout === 'cinema') {
-    const rings = card.rings || [
-      { name: '桃花指数', value: 98 },
-      { name: '精神状态', value: 96 },
+    const cues = card.cues || [
+      { k: '高发地点', v: '校园晚风里' },
+      { k: '触发剧情', v: '不期而遇' },
     ];
     return `
       <div class="ed-layout ed-layout-cinema">
@@ -222,14 +115,20 @@ function renderEditorialLayout(card, meta) {
 
         <h2 class="ed-hero-title">${card.title}</h2>
 
-        <div class="cinema-feature-row">
-          <div class="cinema-rings-col">
-            ${buildDualRingsHTML(rings)}
-          </div>
-          <div class="cinema-copy-col">
-            <p class="ed-punch-copy">${punchHTML}</p>
-          </div>
+        <div class="cinema-cue-strip">
+          ${cues
+            .map(
+              (c, idx) => `
+              <div class="cinema-cue-item cue-${idx}">
+                <span class="cinema-cue-k">${c.k}</span>
+                <strong class="cinema-cue-v">${c.v}</strong>
+              </div>
+            `
+            )
+            .join('')}
         </div>
+
+        <p class="ed-punch-copy">${punchHTML}</p>
 
         ${buildSpecialNote(card)}
         ${buildAlmanacStrip(card)}
@@ -586,27 +485,12 @@ export class DrawStageUI {
     );
 
     // Layout-specific micro-animations!
-    const rings = this.editorialBody.querySelectorAll('.cinema-ring-progress');
-    rings.forEach((circle, i) => {
-      const target = Number(circle.dataset.targetOffset) || 0;
-      gsap.to(circle, { strokeDashoffset: target, duration: 1.05, delay: 0.25 + i * 0.14, ease: 'power3.out' });
-    });
-
-    const radarPoly = this.editorialBody.querySelector('.radar-data-poly');
-    if (radarPoly) {
-      gsap.fromTo(
-        radarPoly,
-        { scale: 0.2, transformOrigin: '92px 92px', opacity: 0 },
-        { scale: 1, opacity: 1, duration: 0.9, delay: 0.22, ease: 'back.out(1.4)' }
-      );
-    }
-
-    const stamp = this.editorialBody.querySelector('.twist-stamp');
+    const stamp = this.editorialBody.querySelector('.twist-stamp, .grade-seal-badge, .mag-issue-seal');
     if (stamp) {
       gsap.fromTo(
         stamp,
-        { scale: 2.2, opacity: 0, rotation: -22 },
-        { scale: 1, opacity: 1, rotation: -8, duration: 0.55, delay: 0.36, ease: 'expo.out' }
+        { scale: 1.85, opacity: 0, rotation: -16 },
+        { scale: 1, opacity: 1, rotation: stamp.classList.contains('twist-stamp') ? -8 : 0, duration: 0.55, delay: 0.3, ease: 'expo.out' }
       );
     }
 
@@ -616,7 +500,7 @@ export class DrawStageUI {
       gsap.fromTo(
         almanacRows,
         { opacity: 0, x: 24 },
-        { opacity: 1, x: 0, duration: 0.55, stagger: 0.14, delay: 0.32, ease: 'power3.out' }
+        { opacity: 1, x: 0, duration: 0.55, stagger: 0.14, delay: 0.34, ease: 'power3.out' }
       );
     }
   }
