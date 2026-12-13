@@ -286,6 +286,19 @@ export class AstralAudioEngine {
     });
   }
 
+  /** Grand Interstellar cathedral fanfare upon crossing the Omega Wormhole Gate (Victory!) */
+  playVictoryFanfare() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 1.2, 420, 4800, 0.12);
+    const fanfare = [196.0, 261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1567.98];
+    fanfare.forEach((f, idx) => {
+      this._tone(f, t + idx * 0.055, 3.8, 'sine', idx < 2 ? 0.105 : 0.072);
+      this._tone(f, t + 0.04 + idx * 0.055, 2.8, 'triangle', 0.03, idx % 2 === 0 ? 5 : -5);
+    });
+  }
+
   /** Catastrophic Hull Breach / Game Over explosion + radio signal lost drop */
   playGameOverBreach() {
     const ctx = this._ensureContext();

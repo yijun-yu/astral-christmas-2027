@@ -431,9 +431,9 @@ export class SpaceEnvironment {
   }
 
   update(dt, elapsed, camera, shipQuat, shipSpeed, warpFactor, isSlingshot = false, solarFlare = 0) {
-    // Keep distant Sun pinned on the infinite sky dome relative to camera — flares dramatically during CME storms!
-    this.sunSprite.position.copy(camera.position).addScaledVector(this.sunDir, 2200);
-    const pulse = 410 + Math.sin(elapsed * 1.4) * 14 + solarFlare * 360 + Math.sin(elapsed * 18.0) * solarFlare * 28;
+    // Keep distant Sun pinned on the infinite sky dome far beyond the entire 2000u cosmos!
+    this.sunSprite.position.copy(camera.position).addScaledVector(this.sunDir, 4200);
+    const pulse = 760 + Math.sin(elapsed * 1.4) * 24 + solarFlare * 620 + Math.sin(elapsed * 18.0) * solarFlare * 45;
     this.sunSprite.scale.set(pulse, pulse, 1);
     if (solarFlare > 0.02) {
       this.sunSprite.material.color.setRGB(1.0, 0.92 - solarFlare * 0.16, 0.84 - solarFlare * 0.36);

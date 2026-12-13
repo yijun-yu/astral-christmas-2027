@@ -42,7 +42,7 @@ export class ExpeditionGameState {
   constructor(initialDifficulty = 'realistic') {
     this.difficultyId = DIFFICULTY_PRESETS[initialDifficulty] ? initialDifficulty : 'realistic';
     this.captain = null;
-    this.totalWorlds = 4; // Jupiter, Saturn, Uranus, Neptune
+    this.totalWorlds = 9; // 4 Outer Solar System Giants + 5 Deep-Space Ultimate Wonders!
     this.resetRun();
   }
 
@@ -100,6 +100,22 @@ export class ExpeditionGameState {
     this.encountersCleared += 1;
   }
 
+  computeVictoryRank() {
+    let score = 0;
+    if (this.difficultyId === 'realistic') score += 50;
+    else if (this.difficultyId === 'hard') score += 30;
+    else score += 15;
+
+    score += this.visitedBodies.size * 7;
+    score += this.encountersCleared * 12;
+    if (this.slingshotCount > 0) score += 8;
+
+    if (score >= 82) return { grade: 'SSS', title: '星海传奇领航员 · COSMIC LEGEND' };
+    if (score >= 62) return { grade: 'SS', title: '深空先驱指挥官 · FRONTIER VANGUARD' };
+    if (score >= 42) return { grade: 'S', title: '星穹王牌舰长 · ASTRAL ACE' };
+    return { grade: 'A', title: '无畏远征开拓者 · STAR VOYAGER' };
+  }
+
   /**
    * Processes one frame of telemetry, multi-planet hazards (Roche, Ring Ice, Cryo Freeze, Supersonic Storm),
    * and planetary discovery events!
@@ -109,12 +125,14 @@ export class ExpeditionGameState {
       hitTriggered: false,
       slingshotTriggered: false,
       gameOverTriggered: false,
+      victoryTriggered: false,
       discoveredBody: null, // { id, name, subtitle }
       damageTaken: 0,
       criticalRatio: 0,
       criticalSecondsLeft: null,
       criticalLabel: '',
-      frostLevel: 0, // 0..1 visual screen frost driven by hullTempC
+      frostLevel: 0, // 0..1 visual screen frost driven by Uranus -224°C
+      heatLevel: 0, // 0..1 visual thermal glare driven by Binary Hypergiant +1200°C
     };
 
     if (!this.isAlive) return events;
@@ -126,23 +144,32 @@ export class ExpeditionGameState {
     this.maxSpeedKmS = Math.max(this.maxSpeedKmS, speedKmS);
     this.distanceTraveledKm += flightStats.stepDistance * 120;
 
-    // Thermal simulation: Uranus chills hull down to -224°C; holding Shift fusion warp actively heats & de-ices hull!
+    // Dual Thermal Simulation: Uranus chills down to -224°C; Binary Hypergiant scorches up to +1200°C!
     const ambientCryo = hazardReport?.cryoIntensity || 0;
-    if (ambientCryo > 0.02) {
+    const ambientHeat = hazardReport?.heatIntensity || 0;
+
+    if (ambientHeat > 0.02) {
+      const targetTemp = 20 + ambientHeat * 1180;
+      this.hullTempC += (targetTemp - this.hullTempC) * Math.min(1, dt * 1.15);
+    } else if (ambientCryo > 0.02) {
       const targetTemp = 20 - ambientCryo * 244;
       const coolRate = flightStats.isWarping ? 0.35 : 0.85;
       this.hullTempC += (targetTemp - this.hullTempC) * Math.min(1, dt * coolRate);
       if (flightStats.isWarping) {
-        // Heavy-fusion thermal surge actively thaws the ship!
         this.hullTempC = Math.min(20, this.hullTempC + 68 * dt);
       }
     } else {
-      // Warm back to nominal 20°C outside Uranus cryogenic sphere
-      this.hullTempC += (20 - this.hullTempC) * Math.min(1, dt * (flightStats.isWarping ? 2.4 : 1.1));
+      const relaxRate = hazardReport?.sanctuaryHealRate > 0 ? 2.6 : flightStats.isWarping ? 2.2 : 1.1;
+      this.hullTempC += (20 - this.hullTempC) * Math.min(1, dt * relaxRate);
     }
 
-    // Visual frost starts appearing below -25°C and reaches max intensity at -215°C
+    // Pillars Nebula Sanctuary gentle shield regeneration (Easy & Hard)
+    if (hazardReport?.sanctuaryHealRate > 0 && !this.preset.oneHitKill) {
+      this.hp = Math.min(this.maxHp, this.hp + hazardReport.sanctuaryHealRate * dt);
+    }
+
     events.frostLevel = Math.max(0, Math.min(1, (-25 - this.hullTempC) / 190));
+    events.heatLevel = Math.max(0, Math.min(1, (this.hullTempC - 180) / 920));
 
     if (hazardReport) {
       const altKm = hazardReport.altitude * 420;
@@ -150,7 +177,6 @@ export class ExpeditionGameState {
         this.closestAltitudeKm = altKm;
       }
 
-      // First close approach discovery of any planet!
       if (hazardReport.discoveryEligible && !this.visitedBodies.has(hazardReport.bodyId)) {
         this.visitedBodies.add(hazardReport.bodyId);
         events.discoveredBody = {
@@ -160,6 +186,12 @@ export class ExpeditionGameState {
           count: this.visitedBodies.size,
           total: this.totalWorlds,
         };
+      }
+
+      // Crossing the Omega Wormhole Gate alive triggers Expedition Victory!
+      if (hazardReport.victoryTriggered) {
+        events.victoryTriggered = true;
+        return events;
       }
 
       // Slingshot boost detection

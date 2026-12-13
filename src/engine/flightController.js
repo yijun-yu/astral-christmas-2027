@@ -39,10 +39,10 @@ export class FlightController {
     this.throttle = 0.45;
     this.slingshotBoostTimer = 0;
 
-    // Speed tuning (brisk enough to warp between Jupiter -> Saturn -> Uranus -> Neptune in ~5-8s!)
-    this.cruiseSpeed = 34;
-    this.warpSpeed = 168;
-    this.slingshotBonusSpeed = 68;
+    // Speed tuning (brisk enough to warp across both Solar System & Deep Space Frontier in cinema pace!)
+    this.cruiseSpeed = 36;
+    this.warpSpeed = 218;
+    this.slingshotBonusSpeed = 78;
 
     // Spring-damped cinema chase camera following ship's true 3D local UP vector
     this.camPos = new THREE.Vector3(0, 20, 108);

@@ -10,12 +10,17 @@ import { JupiterSystem } from './celestial/jupiter.js';
 import { SaturnSystem } from './celestial/saturn.js';
 import { UranusSystem } from './celestial/uranus.js';
 import { NeptuneSystem } from './celestial/neptune.js';
+import { BlackHoleSystem } from './celestial/blackHole.js';
+import { PulsarSystem } from './celestial/pulsar.js';
+import { NebulaWonderSystem } from './celestial/nebulaWonder.js';
+import { BinaryHypergiantSystem } from './celestial/hypergiant.js';
+import { WormholeGateSystem } from './celestial/wormholeGate.js';
 import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
 import { DynamicEncounterDirector } from './encounters/encounterDirector.js';
 import { FlightController } from './flightController.js';
 
 /**
- * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Red Danger Pulse + Cryogenic Frost + Solar Flare EM Interference!
+ * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Danger Pulse + Cryogenic Frost + Solar Flare EM + Hypergiant Thermal Heat!
  */
 const ChromaticVignetteShader = {
   uniforms: {
@@ -26,6 +31,7 @@ const ChromaticVignetteShader = {
     uVignette: { value: 0.24 },
     uDangerPulse: { value: 0.0 },
     uFrostIntensity: { value: 0.0 },
+    uHeatIntensity: { value: 0.0 },
     uSolarFlare: { value: 0.0 },
     uTime: { value: 0.0 },
   },
@@ -44,6 +50,7 @@ const ChromaticVignetteShader = {
     uniform float uVignette;
     uniform float uDangerPulse;
     uniform float uFrostIntensity;
+    uniform float uHeatIntensity;
     uniform float uSolarFlare;
     uniform float uTime;
     varying vec2 vUv;
@@ -111,6 +118,13 @@ const ChromaticVignetteShader = {
         float rim = smoothstep(0.66 - uFrostIntensity * 0.34, 0.78, dist + (crystal - 0.5) * 0.24);
         vec3 frostCol = mix(vec3(0.45, 0.86, 0.98), vec3(0.88, 0.98, 1.0), crystal);
         col = mix(col, col * 0.72 + frostCol * 0.52, rim * uFrostIntensity * 0.82);
+      }
+
+      // Binary Hypergiant +1200°C Fiery Coronal Thermal Shimmer Rim!
+      if (uHeatIntensity > 0.01) {
+        float edge = smoothstep(0.28, 0.82, dist);
+        float shimmer = 0.75 + 0.25 * sin(vUv.y * 55.0 - uTime * 14.0);
+        col += vec3(1.0, 0.42, 0.08) * edge * shimmer * uHeatIntensity * 0.62;
       }
 
       // Sci-fi crimson edge warning vignette when taking damage or breaching critical zone
@@ -502,8 +516,8 @@ export class AstralTreeScene {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.three.bgColor);
 
-    // Huge far plane (6500) for monumental planetary vistas across open space!
-    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 6500);
+    // Huge far plane (11000) so Gargantua Black Hole, Pulsar jets & Omega Gate gleam across the deep cosmos!
+    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 11000);
 
     // TrackballControls kept solely for free 360° spinning in the SHANNON Grand Finale!
     this.controls = new TrackballControls(this.camera, this.canvas);
@@ -548,7 +562,7 @@ export class AstralTreeScene {
     skyTex.anisotropy = 4;
 
     // Enlarged infinite skybox sphere that follows camera.position every frame
-    const skyGeo = new THREE.SphereGeometry(2800, 48, 32);
+    const skyGeo = new THREE.SphereGeometry(5200, 48, 32);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -584,17 +598,41 @@ export class AstralTreeScene {
   _initSpaceWorld() {
     this.spaceEnv = new SpaceEnvironment(this.scene, this.sunDir, this.pixelRatio, this.quality);
 
-    // Outer Solar System Grand Panorama: Jupiter, Saturn, Uranus & Neptune in one continuous open universe!
+    // Outer Solar System Giants + Deep-Space Ultimate Wonders (9 Monumental Landmarks!)
     this.jupiter = new JupiterSystem(this.sunDir, this.quality);
     this.saturn = new SaturnSystem(this.sunDir, this.quality);
     this.uranus = new UranusSystem(this.sunDir, this.quality);
     this.neptune = new NeptuneSystem(this.sunDir, this.quality);
+    this.blackHole = new BlackHoleSystem(this.quality);
+    this.pulsar = new PulsarSystem(this.quality);
+    this.pillarsNebula = new NebulaWonderSystem(this.quality);
+    this.binaryHypergiant = new BinaryHypergiantSystem(this.quality);
+    this.omegaGate = new WormholeGateSystem(this.quality);
 
-    this.celestialSystems = [this.jupiter, this.saturn, this.uranus, this.neptune];
+    this.celestialSystems = [
+      this.jupiter,
+      this.saturn,
+      this.uranus,
+      this.neptune,
+      this.blackHole,
+      this.pulsar,
+      this.pillarsNebula,
+      this.binaryHypergiant,
+      this.omegaGate,
+    ];
     this.celestialSystems.forEach((sys) => this.scene.add(sys.group));
 
     // 3A Non-scripted Deep-Space Dynamic Encounter Director (Batch 3)
     this.encounters = new DynamicEncounterDirector(this.scene, this.sunDir, this.celestialSystems, this.quality);
+  }
+
+  setThermalFX(frostVal = 0, heatVal = 0) {
+    if (this.chromaticPass?.uniforms?.uFrostIntensity) {
+      this.chromaticPass.uniforms.uFrostIntensity.value = THREE.MathUtils.clamp(frostVal, 0, 1);
+    }
+    if (this.chromaticPass?.uniforms?.uHeatIntensity) {
+      this.chromaticPass.uniforms.uHeatIntensity.value = THREE.MathUtils.clamp(heatVal, 0, 1);
+    }
   }
 
   triggerManualEncounter(preferredType = null) {
@@ -1393,8 +1431,10 @@ export class AstralTreeScene {
     this.dangerPulse = 0;
     this.chromaticPass.uniforms.uDangerPulse.value = 0;
     this.chromaticPass.uniforms.uFrostIntensity.value = 0;
+    this.chromaticPass.uniforms.uHeatIntensity.value = 0;
     this.chromaticPass.uniforms.uSolarFlare.value = 0;
     this.encounters?.reset();
+    this.omegaGate?.resetCooldown();
 
     this.flight.resetToSpawn();
     this.arkGroup.position.copy(this.flight.position);
@@ -1594,6 +1634,8 @@ export class AstralTreeScene {
         id: sys.id,
         name: sys.name,
         color: sys.waypointColor || '#f5d58a',
+        isGoal: sys.id === 'omega_gate',
+        isFar: distUnits > 1050 && sys.id !== 'omega_gate',
         altKm,
         x: sx,
         y: sy,
@@ -1997,9 +2039,9 @@ export class AstralTreeScene {
     this.nebulaUniforms.uTime.value = this.elapsed;
     this.chromaticPass.uniforms.uTime.value = this.elapsed;
 
-    // 1) Update all 4 outer solar system giant worlds in open space
+    // 1) Update all 9 celestial systems (passing live camera so Gargantua's lensing arch tracks 360°!)
     for (const sys of this.celestialSystems) {
-      sys.update(dt, this.elapsed, this.flight.position);
+      sys.update(dt, this.elapsed, this.flight.position, this.camera);
     }
 
     // 2) Active 360° Starship Flight + Real Multi-Planet Physics & Interplanetary Corridor Evaluation
@@ -2033,9 +2075,11 @@ export class AstralTreeScene {
 
         const isMoreUrgent =
           !primaryHazard ||
+          rep.victoryTriggered ||
           rep.collisionHit ||
           rep.instantFatalCause ||
-          (!primaryHazard.collisionHit &&
+          (!primaryHazard.victoryTriggered &&
+            !primaryHazard.collisionHit &&
             !primaryHazard.instantFatalCause &&
             (rep.warningLevel > primaryHazard.warningLevel ||
               (rep.warningLevel === primaryHazard.warningLevel && rep.dist < primaryHazard.dist)));

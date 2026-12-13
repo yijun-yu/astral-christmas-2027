@@ -50,12 +50,15 @@ class AstralExpeditionApp {
     this.audio = new AstralAudioEngine();
     this.gameState = new ExpeditionGameState(savedDifficulty);
 
-    // Unified Flight HUD + Captain Reveal + Game Over UI
+    // Unified Flight HUD + Captain Reveal + Game Over + Victory UI
     this.hud = new FlightHudUI({
       audio: this.audio,
       onLaunchCaptain: () => this.resumeFlightAfterCaptainReveal(),
       onGameOverNextCaptain: () => this.summonNextCaptain(true),
       onGameOverRetry: () => this.respawnCurrentCaptain(),
+      onVictoryFinale: () => this.triggerFinaleCelebration(),
+      onVictoryNextCaptain: () => this.summonNextCaptain(true),
+      onVictoryContinue: () => this.continueAfterVictory(),
     });
 
     // 3D Open-Universe Scene
@@ -222,8 +225,13 @@ class AstralExpeditionApp {
 
       const stepEvents = this.gameState.step(dt, flightStats, hazardReport);
 
-      // Drive Uranus -224°C screen-edge crystalline frost shader!
-      this.scene?.setFrostIntensity(stepEvents.frostLevel || 0);
+      // Drive Uranus -224°C screen frost & Binary Hypergiant +1200°C fiery thermal shimmer!
+      this.scene?.setThermalFX(stepEvents.frostLevel || 0, stepEvents.heatLevel || 0);
+
+      if (stepEvents.victoryTriggered) {
+        this._triggerVictory();
+        return;
+      }
 
       if (stepEvents.discoveredBody) {
         const d = stepEvents.discoveredBody;
@@ -277,6 +285,26 @@ class AstralExpeditionApp {
     } else {
       this.audio.updateFlightAudio(0, 0, 0, 0, false);
     }
+  }
+
+  _triggerVictory() {
+    this.stage = 'victory';
+    this.scene.setFlightPaused(true);
+    this.hud.setHudVisible(false);
+    this.hud.triggerScreenFlash('gold');
+    this.audio.updateFlightAudio(0, 0, 0, 0, false);
+    this.audio.playVictoryFanfare();
+    this.hud.showVictory(this.gameState);
+  }
+
+  continueAfterVictory() {
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.hud.setHudVisible(true);
+    // Gently clear the wormhole sphere so the ship exits cleanly into continued free exploration
+    this.scene.flight.position.z -= 120;
+    this.scene.setFlightPaused(false);
+    this.showToast('已穿越香农虫洞 · 继续自由探索无尽星海 ✦');
   }
 
   _triggerGameOver() {
@@ -382,7 +410,7 @@ class AstralExpeditionApp {
 
   _bindControls() {
     this.btnWishPerson.addEventListener('click', () => {
-      this.summonNextCaptain(this.stage === 'gameover');
+      this.summonNextCaptain(this.stage === 'gameover' || this.stage === 'victory');
     });
 
     this.diffButtons.forEach((btn) => {
@@ -467,8 +495,13 @@ class AstralExpeditionApp {
 
       if (e.code === 'KeyG') {
         e.preventDefault();
-        if (this.stage === 'flight' || this.stage === 'gameover' || this.stage === 'captain-reveal') {
-          this.summonNextCaptain(this.stage === 'gameover');
+        if (
+          this.stage === 'flight' ||
+          this.stage === 'gameover' ||
+          this.stage === 'victory' ||
+          this.stage === 'captain-reveal'
+        ) {
+          this.summonNextCaptain(this.stage === 'gameover' || this.stage === 'victory');
         }
       } else if (e.code === 'Enter') {
         if (this.stage === 'captain-reveal') {

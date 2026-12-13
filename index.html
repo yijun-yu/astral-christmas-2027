@@ -46,11 +46,11 @@
         <strong id="captain-name-top">自由试飞</strong>
       </div>
 
-      <div class="worlds-pill" title="本轮已近距探索的外太阳系巨行星">
+      <div class="worlds-pill" title="本轮已近距探索的星域与深空奇观">
         <span class="worlds-tag">星域</span>
         <strong id="worlds-count">0</strong>
         <span class="lit-sep">/</span>
-        <span>4</span>
+        <span>9</span>
         <span class="lit-sep">·</span>
         <span class="worlds-tag">奇遇</span>
         <strong id="encounters-count">0</strong>
@@ -260,6 +260,60 @@
         </button>
         <button id="btn-go-retry" class="ghost-celestial-btn">
           ↺ 原舰长重整再战 (R)
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CINEMA VICTORY OVERLAY (MISSION ACCOMPLISHED · 穿越香农虫洞星门通关!) -->
+  <section id="victory-overlay" class="stage-overlay victory-overlay hidden" role="dialog" aria-modal="true" aria-label="远征通关">
+    <div class="victory-panel">
+      <div class="vic-kicker">OMEGA WORMHOLE TRAVERSED // EXPEDITION COMPLETE</div>
+      <div class="vic-grade-row">
+        <span id="vic-grade-badge" class="vic-grade-badge">SSS</span>
+        <div class="vic-title-stack">
+          <h1 class="vic-title">远征通关</h1>
+          <div id="vic-rank-title" class="vic-subtitle">星海传奇领航员 · COSMIC LEGEND</div>
+        </div>
+      </div>
+
+      <div class="go-stats-grid">
+        <div class="go-stat">
+          <span class="go-stat-k">通关舰长</span>
+          <strong id="vic-stat-captain" class="go-stat-v">自由试飞员</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">挑战难度</span>
+          <strong id="vic-stat-diff" class="go-stat-v">真实模式</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">通关用时</span>
+          <strong id="vic-stat-time" class="go-stat-v">00:00</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">星域探索</span>
+          <strong id="vic-stat-worlds" class="go-stat-v">0 / 9</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">奇遇突破</span>
+          <strong id="vic-stat-encounters" class="go-stat-v">0</strong>
+        </div>
+        <div class="go-stat">
+          <span class="go-stat-k">最高航速</span>
+          <strong id="vic-stat-speed" class="go-stat-v">0 km/s</strong>
+        </div>
+      </div>
+
+      <div class="go-actions">
+        <button id="btn-vic-finale" class="primary-celestial-btn">
+          <span class="btn-glint"></span>
+          <span>✦ 点亮全班 · 触发 3D SHANNON 终章</span>
+        </button>
+        <button id="btn-vic-next-captain" class="secondary-celestial-btn">
+          抽取下一位舰长挑战 (G) ›
+        </button>
+        <button id="btn-vic-continue" class="ghost-celestial-btn">
+          ↺ 继续留守深空自由探索
         </button>
       </div>
     </div>

@@ -19,11 +19,22 @@ function formatDistanceKm(km) {
  * Unified Cinema Sci-Fi Flight HUD, Diegetic Waypoints, Captain Reveal & Game Over Controller.
  */
 export class FlightHudUI {
-  constructor({ audio, onLaunchCaptain, onGameOverNextCaptain, onGameOverRetry }) {
+  constructor({
+    audio,
+    onLaunchCaptain,
+    onGameOverNextCaptain,
+    onGameOverRetry,
+    onVictoryFinale,
+    onVictoryNextCaptain,
+    onVictoryContinue,
+  }) {
     this.audio = audio;
     this.onLaunchCaptain = onLaunchCaptain;
     this.onGameOverNextCaptain = onGameOverNextCaptain;
     this.onGameOverRetry = onGameOverRetry;
+    this.onVictoryFinale = onVictoryFinale;
+    this.onVictoryNextCaptain = onVictoryNextCaptain;
+    this.onVictoryContinue = onVictoryContinue;
 
     this.flashOverlay = document.getElementById('flash-overlay');
     this.flightHudLayer = document.getElementById('flight-hud-layer');
@@ -75,6 +86,20 @@ export class FlightHudUI {
     this.btnGoNextCaptain = document.getElementById('btn-go-next-captain');
     this.btnGoRetry = document.getElementById('btn-go-retry');
 
+    // Cinema Victory Overlay (Omega Wormhole Traversed!)
+    this.victoryOverlay = document.getElementById('victory-overlay');
+    this.vicGradeBadge = document.getElementById('vic-grade-badge');
+    this.vicRankTitle = document.getElementById('vic-rank-title');
+    this.vicCaptainEl = document.getElementById('vic-stat-captain');
+    this.vicDiffEl = document.getElementById('vic-stat-diff');
+    this.vicTimeEl = document.getElementById('vic-stat-time');
+    this.vicWorldsEl = document.getElementById('vic-stat-worlds');
+    this.vicEncountersEl = document.getElementById('vic-stat-encounters');
+    this.vicSpeedEl = document.getElementById('vic-stat-speed');
+    this.btnVicFinale = document.getElementById('btn-vic-finale');
+    this.btnVicNextCaptain = document.getElementById('btn-vic-next-captain');
+    this.btnVicContinue = document.getElementById('btn-vic-continue');
+
     this._slingshotBannerTimer = 0;
     this._slingshotBannerTitle = '✦ 引力弹弓加速 · GRAVITY SLINGSHOT';
     this._slingshotBannerSub = '成功借力行星引力场甩尾提速！';
@@ -99,6 +124,24 @@ export class FlightHudUI {
       this.hideOverlays();
       if (this.onGameOverRetry) this.onGameOverRetry();
     });
+
+    this.btnVicFinale?.addEventListener('click', () => {
+      this.audio.playClick();
+      this.hideOverlays();
+      if (this.onVictoryFinale) this.onVictoryFinale();
+    });
+
+    this.btnVicNextCaptain?.addEventListener('click', () => {
+      this.audio.playClick();
+      this.hideOverlays();
+      if (this.onVictoryNextCaptain) this.onVictoryNextCaptain();
+    });
+
+    this.btnVicContinue?.addEventListener('click', () => {
+      this.audio.playClick();
+      this.hideOverlays();
+      if (this.onVictoryContinue) this.onVictoryContinue();
+    });
   }
 
   setHudVisible(visible) {
@@ -108,6 +151,7 @@ export class FlightHudUI {
   hideOverlays() {
     this.personOverlay?.classList.add('hidden');
     this.gameOverOverlay?.classList.add('hidden');
+    this.victoryOverlay?.classList.add('hidden');
   }
 
   triggerScreenFlash(colorMode = 'gold') {
@@ -206,6 +250,27 @@ export class FlightHudUI {
     gsap.fromTo(panel, { opacity: 0, y: 28, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.72, delay: 0.12, ease: 'expo.out' });
   }
 
+  showVictory(gameState) {
+    this.hideOverlays();
+    const preset = gameState.preset;
+    const rank = gameState.computeVictoryRank();
+    this.vicGradeBadge.textContent = rank.grade;
+    this.vicRankTitle.textContent = rank.title;
+    this.vicCaptainEl.textContent = gameState.captain ? gameState.captain.name : '自由试飞员';
+    this.vicDiffEl.textContent = preset.label;
+    this.vicDiffEl.style.color = preset.badgeColor;
+    this.vicTimeEl.textContent = formatDuration(gameState.survivalTime);
+    this.vicWorldsEl.textContent = `${gameState.visitedBodies.size} / ${gameState.totalWorlds}`;
+    this.vicEncountersEl.textContent = String(gameState.encountersCleared || 0);
+    this.vicSpeedEl.textContent = `${Math.round(gameState.maxSpeedKmS).toLocaleString()} km/s`;
+
+    this.victoryOverlay.classList.remove('hidden');
+    const panel = this.victoryOverlay.querySelector('.victory-panel');
+    gsap.fromTo(this.victoryOverlay, { opacity: 0 }, { opacity: 1, duration: 0.5, ease: 'power2.out' });
+    gsap.fromTo(panel, { opacity: 0, y: 26, scale: 0.95 }, { opacity: 1, y: 0, scale: 1, duration: 0.72, delay: 0.1, ease: 'expo.out' });
+    gsap.fromTo(this.vicGradeBadge, { scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.65, delay: 0.25, ease: 'expo.out' });
+  }
+
   /**
    * High-frequency HUD frame update (zero heavy DOM churn).
    */
@@ -261,6 +326,7 @@ export class FlightHudUI {
       const tc = Math.round(gameState.hullTempC);
       this.telTemp.textContent = `${tc >= 0 ? '+' : ''}${tc}°C`;
       this.telTemp.classList.toggle('is-cryo', tc <= -40);
+      this.telTemp.classList.toggle('is-heat', tc >= 160);
     }
 
     const altKm = hazardReport ? hazardReport.altitude * 420 : Infinity;
@@ -322,6 +388,8 @@ export class FlightHudUI {
               'waypoint-marker',
               wp.offscreen ? 'is-offscreen' : '',
               wp.isEncounter ? 'is-encounter' : '',
+              wp.isGoal ? 'is-goal' : '',
+              wp.isFar && wp.offscreen ? 'is-far' : '',
             ]
               .filter(Boolean)
               .join(' ');
