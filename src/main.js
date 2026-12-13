@@ -11,7 +11,7 @@ import { AstralTreeScene } from './engine/scene3d.js';
 import { AstralAudioEngine } from './engine/audio.js';
 import { exportFortuneCardPNG } from './engine/exporter.js';
 import { DrawStageUI } from './ui/drawStage.js';
-import { HostPanelUI } from './ui/hostPanel.js';
+import { HostPanelUI, DEFAULT_FINALE_HOTKEY, matchesHotkey } from './ui/hostPanel.js';
 
 /**
  * Main Application Orchestrator — ASTRAL EVE · 2027 Christmas Star-Wish Showcase
@@ -21,7 +21,8 @@ class AstralChristmasApp {
     this.roster = loadRoster();
     this.session = loadSessionState();
     this.litIdSet = new Set(this.session.litIds || []);
-    this.stage = 'idle'; // 'idle' | 'cutscene' | 'person-reveal' | 'tri-select' | 'fortune-reveal'
+    this.finaleHotkey = this.session.finaleHotkey || { ...DEFAULT_FINALE_HOTKEY };
+    this.stage = 'idle'; // 'idle' | 'cutscene' | 'person-reveal' | 'tri-select' | 'fortune-reveal' | 'finale-cutscene' | 'shannon'
     this.showStarLabels = false;
     this.toastTimer = null;
 
@@ -74,7 +75,6 @@ class AstralChristmasApp {
         }
         saveRosterText(rawText);
         this.roster = parsed;
-        // Keep only lit IDs that still exist
         const validIds = new Set(parsed.map((m) => m.id));
         this.litIdSet = new Set([...this.litIdSet].filter((id) => validIds.has(id)));
         this.scene.rebuildStarNodes(this.roster, this.litIdSet);
@@ -83,11 +83,25 @@ class AstralChristmasApp {
         this.showToast(`名单已更新（共 ${parsed.length} 位成员），圣树星饰已重新排布 ✦`);
       },
       onFinaleLightAll: () => this.triggerFinaleCelebration(),
+      onMorphToTree: () => this.morphBackToTree(),
+      onCaptureSnapshot: () => this.captureSnapshot(),
+      onUpdateFinaleHotkey: (hk) => {
+        this.finaleHotkey = hk;
+        this.session.finaleHotkey = hk;
+        this._persist();
+        this.showToast(`终章快捷键已设置为 ${hk.label}`);
+      },
       onResetSession: () => {
         this.litIdSet.clear();
         this.session.litIds = [];
         this.session.history = [];
-        this.scene.rebuildStarNodes(this.roster, this.litIdSet);
+        if (this.scene.isShannonMode) {
+          this.morphBackToTree(() => {
+            this.scene.rebuildStarNodes(this.roster, this.litIdSet);
+          });
+        } else {
+          this.scene.rebuildStarNodes(this.roster, this.litIdSet);
+        }
         this._updateCounts();
         this.hostUI.renderGallery([]);
         this._persist();
@@ -98,14 +112,20 @@ class AstralChristmasApp {
 
     this.classTitleDisplay.textContent = this.session.classTitle || '星海圣诞树 · 2027';
     this._updateCounts();
+    this._syncHostPanel();
+
+    this._bindControls();
+    this._startStarLabelLoop();
+  }
+
+  _syncHostPanel() {
     this.hostUI.syncState({
       classTitle: this.classTitleDisplay.textContent,
       roster: this.roster,
       history: this.session.history || [],
+      finaleHotkey: this.finaleHotkey,
+      isShannonMode: this.stage === 'shannon' || this.scene.isShannonMode,
     });
-
-    this._bindControls();
-    this._startStarLabelLoop();
   }
 
   _bindControls() {
@@ -146,16 +166,14 @@ class AstralChristmasApp {
 
     this.btnHostPanel.addEventListener('click', () => {
       this.audio.playClick();
-      this.hostUI.syncState({
-        classTitle: this.classTitleDisplay.textContent,
-        roster: this.roster,
-        history: this.session.history || [],
-      });
+      this._syncHostPanel();
       this.hostUI.toggle();
     });
 
     // Presentation-friendly keyboard shortcuts (works cleanly with classroom clickers too!)
     window.addEventListener('keydown', (e) => {
+      if (this.hostUI.isRecordingHotkey()) return;
+
       // Ignore shortcuts while typing in inputs/textareas
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') {
@@ -163,13 +181,9 @@ class AstralChristmasApp {
         return;
       }
 
-      if (e.shiftKey && e.key.toLowerCase() === 'h') {
+      if (e.shiftKey && !e.ctrlKey && !e.altKey && e.code === 'KeyH') {
         e.preventDefault();
-        this.hostUI.syncState({
-          classTitle: this.classTitleDisplay.textContent,
-          roster: this.roster,
-          history: this.session.history || [],
-        });
+        this._syncHostPanel();
         this.hostUI.toggle();
         return;
       }
@@ -188,18 +202,26 @@ class AstralChristmasApp {
 
       if (this.hostUI.isOpen()) return;
 
-      if (e.code === 'Space') {
+      // Customizable Grand Finale Hotkey (default Shift + F) — triggers anytime!
+      if (matchesHotkey(e, this.finaleHotkey)) {
+        e.preventDefault();
+        this.triggerFinaleCelebration();
+        return;
+      }
+
+      const noMods = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
+      if (noMods && e.code === 'Space') {
         e.preventDefault();
         if (this.stage === 'idle') {
           this.startPersonWish();
         } else if (this.stage === 'cutscene') {
           this.scene.skipCutscene();
         }
-      } else if (e.key.toLowerCase() === 'm') {
+      } else if (noMods && e.code === 'KeyM') {
         this.btnAudio.click();
-      } else if (e.key.toLowerCase() === 'n') {
+      } else if (noMods && e.code === 'KeyN') {
         this.btnToggleLabels.click();
-      } else if (e.key.toLowerCase() === 'f') {
+      } else if (noMods && e.code === 'KeyF') {
         this.btnFullscreen.click();
       }
     });
@@ -212,6 +234,7 @@ class AstralChristmasApp {
 
   _persist() {
     this.session.litIds = [...this.litIdSet];
+    this.session.finaleHotkey = this.finaleHotkey;
     saveSessionState(this.session);
   }
 
@@ -294,6 +317,7 @@ class AstralChristmasApp {
     this.stage = 'idle';
     this.idleStage.classList.remove('hidden');
     this.topHud.classList.remove('is-dimmed');
+    this.topHud.classList.remove('is-shannon-minimal');
     this.scene.resetCameraToIdle();
   }
 
@@ -310,21 +334,81 @@ class AstralChristmasApp {
     }
   }
 
+  /**
+   * GRAND FINALE: Light all 42 classmates -> Collapse & Supernova -> Pure 3D "SHANNON" (Zero captions/text!)
+   */
   triggerFinaleCelebration() {
+    if (this.stage === 'finale-cutscene') return;
+
     this.drawUI.hideAll();
-    this.returnToIdleTree();
+    this.hostUI.close();
+    this.toastBar.classList.remove('visible');
+    clearTimeout(this.toastTimer);
+
+    this.stage = 'finale-cutscene';
+    this.idleStage.classList.add('hidden');
+    this.btnSkipCutscene.classList.add('hidden');
+    this.topHud.classList.add('is-dimmed');
+    this.topHud.classList.remove('is-shannon-minimal');
+
     const unlitIds = this.roster.filter((m) => !this.litIdSet.has(m.id)).map((m) => m.id);
-    if (unlitIds.length === 0) {
-      this.showToast('全班星饰均已璀璨点亮 ✦');
-      this.audio.playFinaleChime();
-      return;
-    }
-    this.audio.playFinaleChime();
-    this.showToast('✦ 星海齐鸣 · 正在为全班点亮所有圣诞星饰 ✦');
-    this.scene.playFinaleCelebration(unlitIds, (id) => {
-      this.litIdSet.add(id);
-      this._updateCounts();
-      this._persist();
+
+    this.scene.playShannonFinale(unlitIds, {
+      onAwakenStart: () => {
+        this.audio.playFinaleAwaken();
+      },
+      onStarLit: (id) => {
+        this.litIdSet.add(id);
+        this._updateCounts();
+        this._persist();
+      },
+      onImplosionStart: () => {
+        this.audio.playFinaleImplosion();
+      },
+      onDetonate: () => {
+        this.drawUI.triggerScreenFlash('wealth');
+      },
+      onShannonFormed: () => {
+        this.audio.playFinaleShannonChord();
+      },
+      onComplete: () => {
+        this.stage = 'shannon';
+        this.topHud.classList.remove('is-dimmed');
+        this.topHud.classList.add('is-shannon-minimal');
+        this.hostUI.setShannonMode(true);
+      },
+    });
+  }
+
+  morphBackToTree(onAfter) {
+    if (this.stage === 'finale-cutscene') return;
+    this.hostUI.close();
+    this.stage = 'cutscene';
+    this.topHud.classList.remove('is-shannon-minimal');
+    this.topHud.classList.remove('is-dimmed');
+
+    this.scene.morphBackToTree(() => {
+      this.stage = 'idle';
+      this.idleStage.classList.remove('hidden');
+      this.hostUI.setShannonMode(false);
+      if (onAfter) onAfter();
+    });
+  }
+
+  captureSnapshot() {
+    requestAnimationFrame(() => {
+      try {
+        const dataUrl = this.scene.captureSnapshotDataURL();
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = this.stage === 'shannon' ? 'SHANNON_2027_星海纪念.png' : '星海圣诞树_2027.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        this.showToast('已导出 16:9 纯净星海高清 PNG ✦');
+      } catch {
+        this.showToast('导出画面失败，请稍后重试');
+      }
     });
   }
 
@@ -340,14 +424,13 @@ class AstralChristmasApp {
   _startStarLabelLoop() {
     const tick = () => {
       requestAnimationFrame(tick);
-      if (!this.showStarLabels || this.stage !== 'idle') {
+      if (!this.showStarLabels || (this.stage !== 'idle' && this.stage !== 'shannon')) {
         if (this.starLabelsLayer.childElementCount > 0) {
           this.starLabelsLayer.innerHTML = '';
         }
         return;
       }
       const projected = this.scene.getProjectedLitNodes();
-      // Keep DOM crisp by syncing label elements
       const html = projected
         .map(
           (p) =>

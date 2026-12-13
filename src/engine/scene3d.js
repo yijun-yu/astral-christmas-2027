@@ -64,8 +64,6 @@ const ChromaticVignetteShader = {
 
 /**
  * Authentic NASA James Webb Space Telescope (JWST) 6+2 Point Diffraction Spike Texture.
- * Reproduces the exact optical diffraction signature of Webb's hexagonal primary mirrors (60-deg spikes)
- * plus the 2 subtle horizontal secondary mirror strut spikes.
  */
 function createJWSTSpikeTexture() {
   const size = 512;
@@ -78,7 +76,6 @@ function createJWSTSpikeTexture() {
 
   ctx.clearRect(0, 0, size, size);
 
-  // Soft warm-white Airy optical halo
   const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * 0.24);
   halo.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
   halo.addColorStop(0.1, 'rgba(255, 248, 224, 0.92)');
@@ -93,7 +90,6 @@ function createJWSTSpikeTexture() {
     ctx.translate(cx, cy);
     ctx.rotate((angleDeg * Math.PI) / 180);
 
-    // Subtle colored optical outer fringe
     const outerG = ctx.createLinearGradient(-length, 0, length, 0);
     outerG.addColorStop(0.0, `rgba(${tintHex}, 0)`);
     outerG.addColorStop(0.32, `rgba(${tintHex}, ${alpha * 0.24})`);
@@ -105,7 +101,6 @@ function createJWSTSpikeTexture() {
     ctx.ellipse(0, 0, length, thickness, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Razor-sharp inner white optical needle
     const coreG = ctx.createLinearGradient(-length * 0.85, 0, length * 0.85, 0);
     coreG.addColorStop(0.0, 'rgba(255,255,255,0)');
     coreG.addColorStop(0.5, `rgba(255,255,255,${Math.min(1, alpha * 1.15)})`);
@@ -118,15 +113,11 @@ function createJWSTSpikeTexture() {
     ctx.restore();
   };
 
-  // 6 Primary Hexagonal Mirror Spikes (90°, 30°, 150° axes)
   drawRay(90, size * 0.49, 2.3, 0.96, '255, 232, 185');
   drawRay(30, size * 0.45, 2.0, 0.88, '185, 222, 255');
   drawRay(150, size * 0.45, 2.0, 0.88, '255, 226, 178');
-
-  // 2 Delicate Horizontal Secondary Strut Spikes (0° axis — unmistakable JWST signature!)
   drawRay(0, size * 0.26, 1.2, 0.48, '185, 224, 255');
 
-  // Tight incandescent stellar core dot
   const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, 16);
   core.addColorStop(0, 'rgba(255,255,255,1)');
   core.addColorStop(0.55, 'rgba(255,252,240,0.92)');
@@ -141,10 +132,6 @@ function createJWSTSpikeTexture() {
   return tex;
 }
 
-/**
- * Procedural Asymmetrical Fractal Interstellar Dust / Nebula Gas Puff Texture.
- * Avoids uniform round blobs so overlapping clouds form authentic wispy Hubble/JWST nebula dust!
- */
 function createNebulaCloudTexture() {
   const size = 256;
   const c = document.createElement('canvas');
@@ -153,7 +140,6 @@ function createNebulaCloudTexture() {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, size, size);
 
-  // Deterministic pseudo-random wisp cluster for organic interstellar cloud filaments
   let seed = 4219;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -201,9 +187,6 @@ function createSoftGlowTexture() {
   return tex;
 }
 
-/**
- * Gaussian random helper (Box-Muller) for authentic astrophysical star-arm clustering
- */
 function gaussianRand() {
   let u = 0;
   let v = 0;
@@ -212,27 +195,173 @@ function gaussianRand() {
   return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
-/**
- * Realistic Planckian blackbody star color selector (O/B blue-white, A/F diamond, G cream, K gold, M amber-rose)
- */
 function pickAstrophysicalStarColor(warmBias = 0.0, allowHAlpha = true) {
   const r = Math.random();
-  // Warm golden galactic core / Carina dust stars
   if (r < 0.24 + warmBias * 0.45) {
     const t = Math.random();
-    if (t < 0.45) return new THREE.Color(0xfff1d6); // G-type solar cream
-    if (t < 0.8) return new THREE.Color(0xffd28f); // K-type warm champagne gold
-    return new THREE.Color(0xf5a96b); // M-type deep amber copper
+    if (t < 0.45) return new THREE.Color(0xfff1d6);
+    if (t < 0.8) return new THREE.Color(0xffd28f);
+    return new THREE.Color(0xf5a96b);
   }
-  // Occasional H-II star-forming nebula rose-pink knots (signature Hubble/JWST M51 & Carina touch)
   if (allowHAlpha && r < 0.31 + warmBias * 0.25) {
     return new THREE.Color(0xe67da0);
   }
-  // Young hot O/B sapphire & diamond-white spiral arm stars
   const t = Math.random();
-  if (t < 0.42) return new THREE.Color(0xf4f8ff); // A/F diamond white
-  if (t < 0.78) return new THREE.Color(0xa6ceff); // B-type icy blue-white
-  return new THREE.Color(0x74b0ff); // O-type deep sapphire giant
+  if (t < 0.42) return new THREE.Color(0xf4f8ff);
+  if (t < 0.78) return new THREE.Color(0xa6ceff);
+  return new THREE.Color(0x74b0ff);
+}
+
+/**
+ * Samples razor-sharp classical serif 3D star coordinates for the monumental constellation word "SHANNON",
+ * returning:
+ * - edgePts & fillPts (for 15,800 crisp serif stars + subtle 3D depth)
+ * - letterBuckets[0..6] (per-letter coordinates so 42 classmates map to EXACTLY 6 constellation stars per letter!)
+ */
+function sampleShannonWordGeometry() {
+  const letters = ['S', 'H', 'A', 'N', 'N', 'O', 'N'];
+  // Optical proportional advance weights so S-H-A-N-N-O-N has museum-grade IMAX title kerning
+  const weights = [0.84, 1.04, 1.02, 1.06, 1.06, 1.09, 1.06];
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+
+  const W = 1800;
+  const H = 420;
+  const marginX = 56;
+  const usableW = W - marginX * 2;
+  const worldSpanX = 15.6; // Heroic cinema span [-7.8, +7.8]
+  const scale = worldSpanX / W;
+
+  const edgePts = [];
+  const fillPts = [];
+  const letterBuckets = letters.map(() => []);
+  const letterMasks = letters.map(() => null);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  const fontSpec = '700 264px "Cinzel", "Times New Roman", Georgia, serif';
+
+  let cursorX = marginX;
+  letters.forEach((ch, lIdx) => {
+    const slotW = (weights[lIdx] / totalWeight) * usableW;
+    const centerX = cursorX + slotW * 0.5;
+    cursorX += slotW;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = fontSpec;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const centerY = H * 0.52;
+    ctx.fillText(ch, centerX, centerY);
+
+    const imgData = ctx.getImageData(0, 0, W, H).data;
+    letterMasks[lIdx] = imgData;
+    const step = 2;
+
+    for (let y = step; y < H - step; y += step) {
+      for (let x = step; x < W - step; x += step) {
+        const a = imgData[(y * W + x) * 4 + 3];
+        if (a < 110) continue;
+
+        // Edge detection against 4 neighbors for razor-sharp serif contours!
+        const aL = imgData[(y * W + (x - step)) * 4 + 3];
+        const aR = imgData[(y * W + (x + step)) * 4 + 3];
+        const aU = imgData[((y - step) * W + x) * 4 + 3];
+        const aD = imgData[((y + step) * W + x) * 4 + 3];
+        const isEdge = aL < 95 || aR < 95 || aU < 95 || aD < 95;
+
+        const wx = (x - W * 0.5) * scale;
+        const wy = (H * 0.5 - y) * scale + 0.25;
+        const pt = { x: wx, y: wy, lIdx };
+
+        if (isEdge) {
+          edgePts.push(pt);
+          letterBuckets[lIdx].push(pt);
+        } else {
+          fillPts.push(pt);
+        }
+      }
+    }
+  });
+
+  // Helper to verify a constellation filament stays cleanly on the letter's strokes (no awkward crossing voids!)
+  const isSegmentOnStroke = (lIdx, p1, p2) => {
+    const mask = letterMasks[lIdx];
+    if (!mask) return true;
+    const samples = 5;
+    for (let s = 1; s < samples; s++) {
+      const t = s / samples;
+      const wx = p1.x + (p2.x - p1.x) * t;
+      const wy = p1.y + (p2.y - p1.y) * t;
+      const px = Math.round(wx / scale + W * 0.5);
+      const py = Math.round(H * 0.5 - (wy - 0.25) / scale);
+      let hit = false;
+      for (let dy = -10; dy <= 10 && !hit; dy += 5) {
+        for (let dx = -10; dx <= 10 && !hit; dx += 5) {
+          const sx = px + dx;
+          const sy = py + dy;
+          if (sx >= 0 && sx < W && sy >= 0 && sy < H && mask[(sy * W + sx) * 4 + 3] > 60) {
+            hit = true;
+          }
+        }
+      }
+      if (!hit) return false;
+    }
+    return true;
+  };
+
+  return { edgePts, fillPts, letterBuckets, isSegmentOnStroke };
+}
+
+/**
+ * Selects K well-spaced constellation vertices along a letter using greedy farthest-point sampling.
+ */
+function pickConstellationNodes(pts, k) {
+  if (!pts || pts.length === 0) return [];
+  const chosen = [pts[0]];
+  while (chosen.length < k && chosen.length < pts.length) {
+    let bestPt = pts[0];
+    let bestMinDist = -1;
+    // Subsample candidates for instant execution
+    const stride = Math.max(1, Math.floor(pts.length / 240));
+    for (let i = 0; i < pts.length; i += stride) {
+      const p = pts[i];
+      let minD = Infinity;
+      for (let j = 0; j < chosen.length; j++) {
+        const dx = p.x - chosen[j].x;
+        const dy = p.y - chosen[j].y;
+        const d = dx * dx + dy * dy;
+        if (d < minD) minD = d;
+      }
+      if (minD > bestMinDist) {
+        bestMinDist = minD;
+        bestPt = p;
+      }
+    }
+    chosen.push(bestPt);
+  }
+  // Order vertices along nearest-neighbor chain so constellation lines form graceful star-map strokes!
+  const ordered = [chosen.shift()];
+  while (chosen.length > 0) {
+    const last = ordered[ordered.length - 1];
+    let bestIdx = 0;
+    let bestD = Infinity;
+    for (let i = 0; i < chosen.length; i++) {
+      const dx = chosen[i].x - last.x;
+      const dy = chosen[i].y - last.y;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = i;
+      }
+    }
+    ordered.push(chosen.splice(bestIdx, 1)[0]);
+  }
+  return ordered;
 }
 
 export class AstralTreeScene {
@@ -243,11 +372,15 @@ export class AstralTreeScene {
     this.elapsed = 0;
 
     this.isCutscene = false;
+    this.isShannonMode = false;
     this.activeTimeline = null;
     this.cutsceneSkipCallback = null;
 
     this.starNodes = new Map();
+    this.rosterCache = [];
     this.burstLife = 0;
+    this.constellationLines = null;
+    this.constellationMat = null;
 
     this._initRenderer();
     this._initScene();
@@ -258,6 +391,16 @@ export class AstralTreeScene {
     this._initCutsceneRig();
     this._initPostProcessing();
     this._bindResize();
+
+    // Sample SHANNON 3D star coordinates immediately and re-sample crisply once Google Font 'Cinzel' finishes loading!
+    this._assignShannonTargets();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (!this.isShannonMode && !this.isCutscene) {
+          this._assignShannonTargets();
+        }
+      });
+    }
 
     this._animate();
   }
@@ -285,7 +428,7 @@ export class AstralTreeScene {
     this.defaultTarget = new THREE.Vector3(0, 0.1, 0);
     this.camera.position.copy(this.defaultCamPos);
 
-    // True quaternion TrackballControls: unlimited 360° x 360° free tumbling with ZERO polar walls!
+    // True quaternion TrackballControls: unlimited 360° x 360° free tumbling!
     this.controls = new TrackballControls(this.camera, this.canvas);
     this.controls.target.copy(this.defaultTarget);
     this.controls.rotateSpeed = 2.6;
@@ -294,7 +437,7 @@ export class AstralTreeScene {
     this.controls.staticMoving = false;
     this.controls.dynamicDampingFactor = 0.085;
     this.controls.minDistance = 4.2;
-    this.controls.maxDistance = 26.0;
+    this.controls.maxDistance = 28.0;
 
     this.galaxyGroup = new THREE.Group();
     this.scene.add(this.galaxyGroup);
@@ -307,10 +450,6 @@ export class AstralTreeScene {
     this.glowTex = createSoftGlowTexture();
   }
 
-  /**
-   * Authentic 360° Full-Sky Real ESO Milky Way Astrophotography Panorama Skybox!
-   * Orbits seamlessly in 3D when the user drags the camera — ZERO seams, ZERO fake gradients!
-   */
   _initRealMilkyWaySkybox() {
     const loader = new THREE.TextureLoader();
     const skyTex = loader.load('./art/eso-milkyway.jpg');
@@ -338,8 +477,6 @@ export class AstralTreeScene {
         varying vec2 vUv;
         void main() {
           vec3 tex = texture2D(uMap, vUv).rgb;
-          // Deepen faint background stars while keeping the Milky Way core ("深空之眼") dramatic & crisp,
-          // shifting slightly cooler slate-indigo so the warm golden-teal foreground galaxy tree pops cleanly!
           vec3 contrasted = pow(max(tex, vec3(0.0)), vec3(1.22)) * 0.92;
           vec3 graded = contrasted * vec3(0.82, 0.90, 1.14) + vec3(0.004, 0.007, 0.018);
           gl_FragColor = vec4(graded, 1.0);
@@ -348,37 +485,34 @@ export class AstralTreeScene {
     });
 
     this.skyDome = new THREE.Mesh(skyGeo, skyMat);
-    // Tilt the real Milky Way galactic plane diagonally at ~26° across the sky
     this.skyDome.rotation.z = 0.45;
     this.skyDome.rotation.y = 2.65;
     this.scene.add(this.skyDome);
   }
 
-  /**
-   * 390 Multi-Scale Volumetric Nebula Gas & Carina/M51 Cosmic Dust Clouds (1 single GPU draw call!).
-   * Creates authentic luminous translucent gas clouds swirling inside the galaxy disk and rising tree spiral arms.
-   */
   _initNebulaDustClouds() {
     const diskClouds = 140;
     const treeClouds = 260;
     const total = diskClouds + treeClouds;
+    this.nebulaTotal = total;
 
     const positions = new Float32Array(total * 3);
+    const targetPos = new Float32Array(total * 3);
+    const explodeDirs = new Float32Array(total * 3);
     const colors = new Float32Array(total * 3);
     const sizes = new Float32Array(total);
     const alphas = new Float32Array(total);
     const speeds = new Float32Array(total);
     const phases = new Float32Array(total);
 
-    const colGoldDust = new THREE.Color(0xe09a4a); // Rich JWST Carina warm golden-ochre dust
-    const colAmberCore = new THREE.Color(0xffc872); // Luminous warm champagne galactic core
-    const colO3Blue = new THREE.Color(0x2884c8); // Vivid ionized O-III cosmic teal-blue gas
-    const colDeepCyan = new THREE.Color(0x42b6e6); // Luminous nebula teal-cyan highlight
-    const colHAlpha = new THREE.Color(0xd1527c); // H-alpha dusty rose star-forming nursery
+    const colGoldDust = new THREE.Color(0xe09a4a);
+    const colAmberCore = new THREE.Color(0xffc872);
+    const colO3Blue = new THREE.Color(0x2884c8);
+    const colDeepCyan = new THREE.Color(0x42b6e6);
+    const colHAlpha = new THREE.Color(0xd1527c);
 
     let idx = 0;
 
-    // 1) Base Whirlpool Galaxy Disk Dust Clouds
     for (let i = 0; i < diskClouds; i++) {
       const arm = i % 4;
       const rNorm = Math.pow(Math.random(), 0.72);
@@ -386,9 +520,11 @@ export class AstralTreeScene {
       const spiralAngle = (arm * Math.PI) / 2 + Math.log(r + 0.35) * 3.15 + gaussianRand() * 0.24;
       const y = -3.45 + gaussianRand() * (0.24 * (1.0 - rNorm * 0.55));
 
-      positions[idx * 3] = Math.cos(spiralAngle) * r;
+      const px = Math.cos(spiralAngle) * r;
+      const pz = Math.sin(spiralAngle) * r;
+      positions[idx * 3] = px;
       positions[idx * 3 + 1] = y;
-      positions[idx * 3 + 2] = Math.sin(spiralAngle) * r;
+      positions[idx * 3 + 2] = pz;
 
       const c = new THREE.Color();
       if (rNorm < 0.34) {
@@ -407,10 +543,14 @@ export class AstralTreeScene {
       alphas[idx] = rNorm < 0.26 ? 0.17 : 0.085 + Math.random() * 0.055;
       speeds[idx] = 0.055 + (1.0 - rNorm) * 0.075;
       phases[idx] = Math.random() * Math.PI * 2;
+
+      const dir = new THREE.Vector3(px, y + 1.0, pz).normalize().multiplyScalar(5.5 + Math.random() * 7.5);
+      explodeDirs[idx * 3] = dir.x;
+      explodeDirs[idx * 3 + 1] = dir.y;
+      explodeDirs[idx * 3 + 2] = dir.z;
       idx++;
     }
 
-    // 2) Ascending Cosmic Spiral-Galaxy Christmas Tree Nebula Clouds (stronger warm-gold vs cool-sky separation!)
     for (let i = 0; i < treeClouds; i++) {
       const arm = i % 3;
       const u = Math.pow(Math.random(), 0.88);
@@ -420,9 +560,12 @@ export class AstralTreeScene {
       const angle = (arm * Math.PI * 2) / 3 + u * Math.PI * 2 * turns + gaussianRand() * 0.26;
       const r = Math.max(0.05, baseR + gaussianRand() * (0.3 * (1.0 - u * 0.65)));
 
-      positions[idx * 3] = Math.cos(angle) * r;
-      positions[idx * 3 + 1] = y + gaussianRand() * 0.16;
-      positions[idx * 3 + 2] = Math.sin(angle) * r;
+      const px = Math.cos(angle) * r;
+      const py = y + gaussianRand() * 0.16;
+      const pz = Math.sin(angle) * r;
+      positions[idx * 3] = px;
+      positions[idx * 3 + 1] = py;
+      positions[idx * 3 + 2] = pz;
 
       const c = new THREE.Color();
       const pick = Math.random();
@@ -441,11 +584,18 @@ export class AstralTreeScene {
       alphas[idx] = 0.088 + Math.random() * 0.062;
       speeds[idx] = 0.065 + u * 0.06;
       phases[idx] = Math.random() * Math.PI * 2;
+
+      const dir = new THREE.Vector3(px, py * 0.7, pz).normalize().multiplyScalar(5.0 + Math.random() * 8.5);
+      explodeDirs[idx * 3] = dir.x;
+      explodeDirs[idx * 3 + 1] = dir.y;
+      explodeDirs[idx * 3 + 2] = dir.z;
       idx++;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aTargetPos', new THREE.BufferAttribute(targetPos, 3));
+    geo.setAttribute('aExplodeDir', new THREE.BufferAttribute(explodeDirs, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
@@ -457,6 +607,10 @@ export class AstralTreeScene {
       uPixelRatio: { value: this.pixelRatio },
       uMap: { value: this.nebulaCloudTex },
       uEnergy: { value: 1.0 },
+      uImplode: { value: 0.0 },
+      uExplode: { value: 0.0 },
+      uMorph: { value: 0.0 },
+      uSpinScale: { value: 1.0 },
     };
 
     const mat = new THREE.ShaderMaterial({
@@ -466,6 +620,8 @@ export class AstralTreeScene {
       vertexColors: true,
       uniforms: this.nebulaUniforms,
       vertexShader: /* glsl */ `
+        attribute vec3 aTargetPos;
+        attribute vec3 aExplodeDir;
         attribute float aSize;
         attribute float aAlpha;
         attribute float aSpeed;
@@ -473,23 +629,41 @@ export class AstralTreeScene {
         uniform float uTime;
         uniform float uPixelRatio;
         uniform float uEnergy;
+        uniform float uImplode;
+        uniform float uExplode;
+        uniform float uMorph;
+        uniform float uSpinScale;
         varying vec3 vColor;
         varying float vAlpha;
         varying float vRot;
 
         void main() {
           vColor = color;
-          vAlpha = aAlpha * uEnergy;
+          // Soften dust alpha gently in SHANNON mode so serif star-letters read crystal clear
+          vAlpha = aAlpha * uEnergy * mix(1.0, 0.58, uMorph);
           vRot = aPhase + uTime * 0.06;
 
-          vec3 p = position;
-          float ang = uTime * aSpeed;
+          vec3 treeP = position;
+          float ang = uTime * aSpeed * uSpinScale;
           float c = cos(ang);
           float s = sin(ang);
-          p.xz = mat2(c, -s, s, c) * p.xz;
+          treeP.xz = mat2(c, -s, s, c) * treeP.xz;
+
+          // Act II Gravitational Pinch
+          vec3 pinchAxis = vec3(0.0, treeP.y * 0.35 + 0.5, 0.0);
+          treeP = mix(treeP, pinchAxis, uImplode * 0.72);
+
+          // Act III Morph to SHANNON nebula veil
+          vec3 p = mix(treeP, aTargetPos, uMorph);
+          // Supernova explosion burst & spiral transition swirl
+          p += aExplodeDir * uExplode;
+          float midSwirl = sin(uMorph * 3.14159265) * 1.65;
+          float sc = cos(midSwirl);
+          float ss = sin(midSwirl);
+          p.xz = mat2(sc, -ss, ss, sc) * p.xz;
 
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
-          gl_PointSize = aSize * 340.0 * uPixelRatio / max(3.5, -mvPos.z);
+          gl_PointSize = aSize * 330.0 * uPixelRatio / max(3.5, -mvPos.z);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -512,34 +686,34 @@ export class AstralTreeScene {
     });
 
     this.nebulaPoints = new THREE.Points(geo, mat);
+    this.nebulaPoints.frustumCulled = false;
     this.galaxyGroup.add(this.nebulaPoints);
   }
 
-  /**
-   * 20,500 GPU-Rendered Astrophysical Stars (1 single draw call -> silky 60fps!).
-   * Combines a grand M51 Whirlpool Spiral Galaxy Base Disk + an Ascending 3-Arm Spiral Galaxy Christmas Tree!
-   */
   _initGalacticStars() {
     const diskCount = 7500;
     const treeCount = 13000;
     const total = diskCount + treeCount;
+    this.starTotal = total;
 
     const positions = new Float32Array(total * 3);
+    const targetPos = new Float32Array(total * 3);
+    const explodeDirs = new Float32Array(total * 3);
     const colors = new Float32Array(total * 3);
     const sizes = new Float32Array(total);
     const speeds = new Float32Array(total);
     const phases = new Float32Array(total);
-    const brightFlags = new Float32Array(total); // 1.0 for foreground supergiants with micro-diffraction sparkle
+    const brightFlags = new Float32Array(total);
+    const delays = new Float32Array(total);
 
     let idx = 0;
 
-    // ========== POPULATION A: M51 Whirlpool Spiral Galaxy Base Disk ==========
+    // Population A: Base Whirlpool Spiral Galaxy Disk
     for (let i = 0; i < diskCount; i++) {
       const isBulge = i < 1300;
       let x, y, z, rNorm;
 
       if (isBulge) {
-        // Dense glowing warm galactic nucleus bulge
         const r = Math.abs(gaussianRand()) * 0.72;
         const a = Math.random() * Math.PI * 2;
         x = Math.cos(a) * r;
@@ -547,7 +721,6 @@ export class AstralTreeScene {
         y = -3.45 + gaussianRand() * (0.28 * Math.exp(-r * 0.9));
         rNorm = Math.min(1, r / 6.5);
       } else {
-        // 4 organic logarithmic spiral arms + sparse galactic halo scatter
         const arm = i % 4;
         rNorm = Math.pow(Math.random(), 0.78);
         const r = 0.22 + rNorm * 6.45;
@@ -570,7 +743,6 @@ export class AstralTreeScene {
       colors[idx * 3 + 1] = col.g;
       colors[idx * 3 + 2] = col.b;
 
-      // Realistic power-law stellar luminosity distribution
       const mag = Math.random();
       if (mag > 0.985) {
         sizes[idx] = 6.2 + Math.random() * 3.8;
@@ -583,22 +755,25 @@ export class AstralTreeScene {
         brightFlags[idx] = 0.0;
       }
 
-      // Keplerian differential rotation: inner core orbits faster than outer spiral arms
       speeds[idx] = 0.042 + (1.0 - rNorm) * 0.095;
       phases[idx] = Math.random() * Math.PI * 2;
+      delays[idx] = Math.random() * 0.28;
+
+      const dir = new THREE.Vector3(x + gaussianRand() * 0.5, y + 1.8 + gaussianRand(), z + gaussianRand() * 0.5)
+        .normalize()
+        .multiplyScalar(4.8 + Math.random() * 9.5);
+      explodeDirs[idx * 3] = dir.x;
+      explodeDirs[idx * 3 + 1] = dir.y;
+      explodeDirs[idx * 3 + 2] = dir.z;
       idx++;
     }
 
-    // ========== POPULATION B: Ascending Cosmic Spiral-Galaxy Christmas Tree ==========
+    // Population B: Ascending Cosmic Spiral-Galaxy Christmas Tree
     for (let i = 0; i < treeCount; i++) {
-      // Skew gently toward fuller lower/mid spiral arms like a majestic pine galaxy
       const u = Math.pow(Math.random(), 0.86);
       const yBase = -3.3 + u * 7.82;
-
-      // 3 intertwined rising galactic spiral arms with organic astrophysical filament clustering
       const arm = i % 3;
       const turns = 4.35;
-      // Tighter spiral arm ridges + richer warm champagne-gold contrast against the cooler Milky Way!
       const isHaloDust = Math.random() < 0.16;
       const treeRadiusAtU = Math.pow(1.0 - u, 0.92) * 3.75 + 0.06;
 
@@ -617,11 +792,12 @@ export class AstralTreeScene {
         y = yBase + gaussianRand() * (0.11 * (1.0 - u * 0.5));
       }
 
-      positions[idx * 3] = Math.cos(angle) * r;
+      const px = Math.cos(angle) * r;
+      const pz = Math.sin(angle) * r;
+      positions[idx * 3] = px;
       positions[idx * 3 + 1] = y;
-      positions[idx * 3 + 2] = Math.sin(angle) * r;
+      positions[idx * 3 + 2] = pz;
 
-      // Stronger warm golden-amber stellar dominance on arms 0 & 2 vs luminous ice-cyan on arm 1
       const warmBias = arm === 1 ? 0.25 : 0.78;
       const col = pickAstrophysicalStarColor(warmBias, true);
       colors[idx * 3] = col.r;
@@ -642,21 +818,36 @@ export class AstralTreeScene {
 
       speeds[idx] = 0.058 + u * 0.068;
       phases[idx] = Math.random() * Math.PI * 2;
+      delays[idx] = Math.random() * 0.28;
+
+      const dir = new THREE.Vector3(px + gaussianRand() * 0.5, y * 0.7 + gaussianRand(), pz + gaussianRand() * 0.5)
+        .normalize()
+        .multiplyScalar(4.5 + Math.random() * 10.5);
+      explodeDirs[idx * 3] = dir.x;
+      explodeDirs[idx * 3 + 1] = dir.y;
+      explodeDirs[idx * 3 + 2] = dir.z;
       idx++;
     }
 
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('aTargetPos', new THREE.BufferAttribute(targetPos, 3));
+    geo.setAttribute('aExplodeDir', new THREE.BufferAttribute(explodeDirs, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
     geo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
     geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
     geo.setAttribute('aBright', new THREE.BufferAttribute(brightFlags, 1));
+    geo.setAttribute('aDelay', new THREE.BufferAttribute(delays, 1));
 
     this.galaxyStarUniforms = {
       uTime: { value: 0 },
       uPixelRatio: { value: this.pixelRatio },
       uEnergy: { value: 1.0 },
+      uImplode: { value: 0.0 },
+      uExplode: { value: 0.0 },
+      uMorph: { value: 0.0 },
+      uSpinScale: { value: 1.0 },
     };
 
     const mat = new THREE.ShaderMaterial({
@@ -666,13 +857,20 @@ export class AstralTreeScene {
       vertexColors: true,
       uniforms: this.galaxyStarUniforms,
       vertexShader: /* glsl */ `
+        attribute vec3 aTargetPos;
+        attribute vec3 aExplodeDir;
         attribute float aSize;
         attribute float aSpeed;
         attribute float aPhase;
         attribute float aBright;
+        attribute float aDelay;
         uniform float uTime;
         uniform float uPixelRatio;
         uniform float uEnergy;
+        uniform float uImplode;
+        uniform float uExplode;
+        uniform float uMorph;
+        uniform float uSpinScale;
 
         varying vec3 vColor;
         varying float vTwinkle;
@@ -682,20 +880,43 @@ export class AstralTreeScene {
           vColor = color;
           vBright = aBright;
 
-          // Smooth Keplerian orbital rotation directly on the GPU
-          vec3 p = position;
-          float ang = uTime * aSpeed;
+          // Tree state: smooth Keplerian orbital rotation
+          vec3 treeP = position;
+          float ang = uTime * aSpeed * uSpinScale;
           float c = cos(ang);
           float s = sin(ang);
-          p.xz = mat2(c, -s, s, c) * p.xz;
+          treeP.xz = mat2(c, -s, s, c) * treeP.xz;
 
-          // Subtle natural astronomical scintillation
+          // Act II: Interstellar Gravitational Pinch toward the central vertical axis
+          vec3 pinchTarget = vec3(0.0, treeP.y * 0.25 + 0.65, 0.0);
+          treeP = mix(treeP, pinchTarget, uImplode * 0.82);
+
+          // Per-star smooth staggered arrival into 3D SHANNON constellation
+          float localMorph = clamp((uMorph * (1.0 + 0.28) - aDelay), 0.0, 1.0);
+          float smoothM = localMorph * localMorph * (3.0 - 2.0 * localMorph);
+
+          // Gentle floating cosmic breath once settled inside SHANNON
+          vec3 shannonP = aTargetPos;
+          shannonP.y += sin(uTime * 0.85 + aPhase * 3.0) * 0.025 * smoothM;
+          shannonP.z += cos(uTime * 0.65 + aPhase * 2.0) * 0.02 * smoothM;
+
+          vec3 p = mix(treeP, shannonP, smoothM);
+
+          // Dramatic mid-flight galactic spiral swirl & supernova burst scatter!
+          float swirl = sin(smoothM * 3.14159265) * 2.35;
+          float sc = cos(swirl);
+          float ss = sin(swirl);
+          p.xz = mat2(sc, -ss, ss, sc) * p.xz;
+          p += aExplodeDir * uExplode;
+
           float scin = sin(uTime * (1.8 + aBright * 2.2) + aPhase * 5.0) * 0.5 + 0.5;
           vTwinkle = mix(0.68, 1.08, scin);
 
           vec4 mvPos = modelViewMatrix * vec4(p, 1.0);
           float perspectiveScale = 14.5 / max(2.5, -mvPos.z);
-          gl_PointSize = max(1.15, aSize * uPixelRatio * perspectiveScale * uEnergy);
+          // Slightly crisper star pinpoints once converged in SHANNON for razor-sharp readability
+          float morphCrisp = mix(1.0, 0.92, smoothM);
+          gl_PointSize = max(1.15, aSize * uPixelRatio * perspectiveScale * uEnergy * morphCrisp);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -709,11 +930,9 @@ export class AstralTreeScene {
           float d = length(uv);
           if (d > 0.5) discard;
 
-          // Sharp telescope pinpoint core + soft optical airy falloff
           float core = exp(-d * d * 42.0);
           float halo = exp(-d * 6.5) * 0.45;
 
-          // Delicate 6-point JWST micro-diffraction glints ONLY on the top ~2% supergiant stars!
           float spike = 0.0;
           if (vBright > 0.8) {
             float s1 = exp(-abs(uv.x) * 32.0) * exp(-abs(uv.y) * 5.0);
@@ -734,43 +953,149 @@ export class AstralTreeScene {
     });
 
     this.galaxyStarPoints = new THREE.Points(geo, mat);
+    this.galaxyStarPoints.frustumCulled = false;
     this.galaxyGroup.add(this.galaxyStarPoints);
   }
 
   /**
-   * Summit Star: Authentic NASA James Webb Space Telescope (JWST) 6+2 Point Diffraction Primary Star.
-   * Zero plastic 3D shapes — pure optical telescope realism!
+   * Computes razor-sharp 3D SHANNON target coordinates for all 20,500 stars, 400 nebula clouds,
+   * and maps the 42 classmates to EXACTLY 6 constellation vertices per letter (6 x 7 = 42)!
    */
+  _assignShannonTargets() {
+    const { edgePts, fillPts, letterBuckets, isSegmentOnStroke } = sampleShannonWordGeometry();
+    if (edgePts.length === 0) return;
+
+    // 1) Assign 20,500 star targets: ~15,800 sculpt razor-sharp 3D SHANNON, ~4,700 form encircling galactic halo!
+    const starTargetAttr = this.galaxyStarPoints.geometry.attributes.aTargetPos;
+    const wordStarCount = Math.floor(this.starTotal * 0.77);
+
+    for (let i = 0; i < this.starTotal; i++) {
+      if (i < wordStarCount) {
+        // 56% crisp serif edges, 44% luminous stroke interior
+        const useEdge = i % 9 < 5 || fillPts.length === 0;
+        const pool = useEdge ? edgePts : fillPts;
+        const pt = pool[Math.floor(Math.random() * pool.length)];
+        const jitterXY = useEdge ? 0.03 : 0.052;
+        const depthZ = useEdge ? gaussianRand() * 0.16 : gaussianRand() * 0.32;
+        starTargetAttr.setXYZ(
+          i,
+          pt.x + gaussianRand() * jitterXY,
+          pt.y + gaussianRand() * jitterXY,
+          depthZ
+        );
+      } else {
+        // Encircling ethereal deep-space elliptical halo framing SHANNON in 3D space
+        const a = Math.random() * Math.PI * 2;
+        const rx = 8.8 + Math.pow(Math.random(), 0.7) * 5.2;
+        const ry = 2.7 + Math.pow(Math.random(), 0.75) * 3.4;
+        const z = gaussianRand() * 3.4;
+        starTargetAttr.setXYZ(i, Math.cos(a) * rx, Math.sin(a) * ry + 0.25, z);
+      }
+    }
+    starTargetAttr.needsUpdate = true;
+
+    // 2) Assign 400 nebula dust cloud targets cradling the 7 glowing letters + subtle outer galactic band
+    const nebTargetAttr = this.nebulaPoints.geometry.attributes.aTargetPos;
+    for (let i = 0; i < this.nebulaTotal; i++) {
+      if (i < Math.floor(this.nebulaTotal * 0.65)) {
+        const pt = edgePts[Math.floor(Math.random() * edgePts.length)];
+        nebTargetAttr.setXYZ(i, pt.x + gaussianRand() * 0.28, pt.y + gaussianRand() * 0.28, gaussianRand() * 0.55 - 0.3);
+      } else {
+        const a = Math.random() * Math.PI * 2;
+        nebTargetAttr.setXYZ(i, Math.cos(a) * (8.8 + Math.random() * 4.5), Math.sin(a) * (2.8 + Math.random() * 2.6) + 0.25, gaussianRand() * 2.8 - 1.0);
+      }
+    }
+    nebTargetAttr.needsUpdate = true;
+
+    // 3) Compute exact per-letter constellation anchors for all roster members (42 / 7 = 6 per letter!)
+    this.shannonLetterBuckets = letterBuckets;
+    this.shannonStrokeCheck = isSegmentOnStroke;
+    this._assignClassmateShannonAnchors();
+  }
+
+  _assignClassmateShannonAnchors() {
+    if (!this.shannonLetterBuckets || this.starNodes.size === 0) return;
+
+    const nodes = Array.from(this.starNodes.values());
+    const total = nodes.length;
+    const perLetterBase = Math.floor(total / 7);
+    const remainder = total % 7;
+
+    const linePositions = [];
+    let nodeCursor = 0;
+
+    for (let lIdx = 0; lIdx < 7; lIdx++) {
+      const count = perLetterBase + (lIdx < remainder ? 1 : 0);
+      const verts = pickConstellationNodes(this.shannonLetterBuckets[lIdx], count);
+      const letterNodes = [];
+
+      for (let k = 0; k < count && nodeCursor < total; k++) {
+        const node = nodes[nodeCursor++];
+        const v = verts[k % Math.max(1, verts.length)] || { x: (lIdx - 3) * 2.1, y: 0.25 };
+        // Place golden JWST classmate star slightly proud on front edge for sparkling 3D jewel parallax
+        node.shannonPos = new THREE.Vector3(v.x, v.y, (k % 2 === 0 ? 0.14 : -0.1) + gaussianRand() * 0.05);
+        letterNodes.push(node);
+      }
+
+      // Connect pairs along the letter whose midpoints stay strictly on the letter stroke (no void chords!)
+      for (let a = 0; a < letterNodes.length; a++) {
+        for (let b = a + 1; b < letterNodes.length; b++) {
+          const pA = letterNodes[a].shannonPos;
+          const pB = letterNodes[b].shannonPos;
+          const dist = Math.hypot(pA.x - pB.x, pA.y - pB.y);
+          if (dist < 2.2 && (!this.shannonStrokeCheck || this.shannonStrokeCheck(lIdx, pA, pB))) {
+            linePositions.push(pA.x, pA.y, pA.z, pB.x, pB.y, pB.z);
+          }
+        }
+      }
+    }
+
+    // Build ultra-delicate golden constellation filaments connecting the 6 classmate stars inside each letter
+    if (this.constellationLines) {
+      this.galaxyGroup.remove(this.constellationLines);
+      this.constellationLines.geometry.dispose();
+    }
+    const lineGeo = new THREE.BufferGeometry();
+    lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    if (!this.constellationMat) {
+      this.constellationMat = new THREE.LineBasicMaterial({
+        color: 0xffe49e,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+    }
+    this.constellationLines = new THREE.LineSegments(lineGeo, this.constellationMat);
+    this.galaxyGroup.add(this.constellationLines);
+  }
+
   _initJWSTSummitStar() {
     this.summitGroup = new THREE.Group();
     this.summitGroup.position.set(0, 4.65, 0);
     this.galaxyGroup.add(this.summitGroup);
 
-    // Primary crisp JWST 6+2 diffraction spike star sprite
-    this.summitSpikeSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.jwstSpikeTex,
-        color: 0xfff6e0,
-        transparent: true,
-        opacity: 1.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
+    this.summitSpikeMat = new THREE.SpriteMaterial({
+      map: this.jwstSpikeTex,
+      color: 0xfff6e0,
+      transparent: true,
+      opacity: 1.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.summitSpikeSprite = new THREE.Sprite(this.summitSpikeMat);
     this.summitSpikeSprite.scale.set(3.25, 3.25, 1);
     this.summitGroup.add(this.summitSpikeSprite);
 
-    // Subtle warm outer corona glow
-    this.summitCorona = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: this.glowTex,
-        color: 0xffd78a,
-        transparent: true,
-        opacity: 0.48,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    );
+    this.summitCoronaMat = new THREE.SpriteMaterial({
+      map: this.glowTex,
+      color: 0xffd78a,
+      transparent: true,
+      opacity: 0.48,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.summitCorona = new THREE.Sprite(this.summitCoronaMat);
     this.summitCorona.scale.set(1.9, 1.9, 1);
     this.summitGroup.add(this.summitCorona);
   }
@@ -779,7 +1104,6 @@ export class AstralTreeScene {
     this.cutsceneGroup = new THREE.Group();
     this.scene.add(this.cutsceneGroup);
 
-    // Warp Hyperspace Star Streaks
     const streakCount = 260;
     const streakPos = new Float32Array(streakCount * 6);
     for (let i = 0; i < streakCount; i++) {
@@ -806,7 +1130,6 @@ export class AstralTreeScene {
     this.warpStreaks = new THREE.LineSegments(streakGeo, this.warpStreakMat);
     this.cutsceneGroup.add(this.warpStreaks);
 
-    // Shooting Star / Comet plunging into the JWST Summit Star
     this.cometGroup = new THREE.Group();
     this.cometGroup.visible = false;
     this.cutsceneGroup.add(this.cometGroup);
@@ -870,7 +1193,6 @@ export class AstralTreeScene {
     this.cometTrail = new THREE.Points(trailGeo, trailMat);
     this.cutsceneGroup.add(this.cometTrail);
 
-    // Supernova Shockwave Rings
     const shockGeo = new THREE.RingGeometry(0.3, 0.5, 48);
     this.shockMat1 = new THREE.MeshBasicMaterial({
       color: 0xffd770,
@@ -890,8 +1212,7 @@ export class AstralTreeScene {
     this.shockRing2.rotation.x = Math.PI / 2;
     this.cutsceneGroup.add(this.shockRing2);
 
-    // Supernova Spark Burst
-    const burstCount = 540;
+    const burstCount = 640;
     const bPos = new Float32Array(burstCount * 3);
     this.burstVelocities = new Float32Array(burstCount * 3);
     const burstGeo = new THREE.BufferGeometry();
@@ -899,7 +1220,7 @@ export class AstralTreeScene {
     this.burstMat = new THREE.PointsMaterial({
       map: this.glowTex,
       color: 0xffdf80,
-      size: 0.34,
+      size: 0.36,
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -915,7 +1236,6 @@ export class AstralTreeScene {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
 
-    // Half-res subtle optical bloom for crisp JWST highlights at 60fps
     this.bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)),
       this.theme.three.bloomStrength,
@@ -941,11 +1261,8 @@ export class AstralTreeScene {
     });
   }
 
-  /**
-   * Embeds 42 classmate stars organically along the ascending galaxy spiral arms.
-   * Unlit = dormant sapphire star; Lit = radiant golden JWST 6-point diffraction star!
-   */
   rebuildStarNodes(roster, litIdSet = new Set()) {
+    this.rosterCache = roster;
     while (this.ornamentsGroup.children.length > 0) {
       this.ornamentsGroup.remove(this.ornamentsGroup.children[0]);
     }
@@ -984,12 +1301,16 @@ export class AstralTreeScene {
         member,
         sprite,
         basePos: pos.clone(),
+        shannonPos: pos.clone(),
+        explodeVec: new THREE.Vector3(pos.x, pos.y * 0.65, pos.z).normalize().multiplyScalar(5.5 + Math.random() * 5.0),
         lit: isLit,
         baseScale,
         speed: 0.058 + adjustedU * 0.068,
         phase: Math.random() * Math.PI * 2,
       });
     });
+
+    this._assignClassmateShannonAnchors();
   }
 
   illuminateMember(memberId, withBurst = true) {
@@ -1001,21 +1322,35 @@ export class AstralTreeScene {
 
     node.sprite.material.map = this.jwstSpikeTex;
     node.sprite.material.needsUpdate = true;
-    gsap.to(node.sprite.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.7 });
-    gsap.to(node.sprite.material, { opacity: 0.98, duration: 0.7 });
+    gsap.to(node.sprite.material.color, { r: c.r, g: c.g, b: c.b, duration: 0.55 });
+    gsap.to(node.sprite.material, { opacity: 0.98, duration: 0.55 });
 
-    const targetScale = 1.24;
+    const targetScale = this.isShannonMode ? 0.92 : 1.24;
     node.baseScale = targetScale;
     gsap.fromTo(
       node.sprite.scale,
       { x: targetScale * 2.2, y: targetScale * 2.2 },
-      { x: targetScale, y: targetScale, duration: 1.0, ease: 'elastic.out(1, 0.55)' }
+      { x: targetScale, y: targetScale, duration: 0.85, ease: 'elastic.out(1, 0.55)' }
     );
 
     if (withBurst) {
       const worldPos = node.sprite.position.clone().applyMatrix4(this.galaxyGroup.matrixWorld);
-      this._triggerBurst(worldPos, litHex, 0.55);
+      this._triggerBurst(worldPos, litHex, 0.5);
     }
+  }
+
+  getProjectedNode(memberId) {
+    const node = this.starNodes.get(memberId);
+    if (!node) return null;
+    const temp = node.sprite.position.clone().applyMatrix4(this.galaxyGroup.matrixWorld);
+    temp.project(this.camera);
+    if (temp.z > 1) return null;
+    return {
+      id: node.member.id,
+      name: node.member.name,
+      x: (temp.x * 0.5 + 0.5) * window.innerWidth,
+      y: (-temp.y * 0.5 + 0.5) * window.innerHeight,
+    };
   }
 
   getProjectedLitNodes() {
@@ -1045,7 +1380,7 @@ export class AstralTreeScene {
     const count = posAttr.count;
     for (let i = 0; i < count; i++) {
       posAttr.setXYZ(i, origin.x, origin.y, origin.z);
-      const speed = (2.8 + Math.random() * 8.2) * power;
+      const speed = (2.8 + Math.random() * 8.6) * power;
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
       this.burstVelocities[i * 3] = Math.sin(phi) * Math.cos(theta) * speed;
@@ -1056,6 +1391,245 @@ export class AstralTreeScene {
     this.burstMat.color.setHex(colorHex);
     this.burstMat.opacity = 1.0;
     this.burstLife = 1.0;
+  }
+
+  /**
+   * GRAND FINALE: 4-Act Pure-Cinema Sequence
+   * Act I  (0.0s - 3.4s): All 42 classmate stars cascade-ignite up the spiral galaxy tree
+   * Act II (3.4s - 4.9s): Gravitational vacuum implosion -> Supernova detonation scattering 20,500 stars
+   * Act III(4.9s - 10.6s): 20,500 GPU stars & 42 golden JWST nodes swirl & lock into monumental 3D "SHANNON"
+   * Act IV (10.6s+): Zero text, zero boxes — pure interactive 360° 3D starlight "SHANNON" in deep space!
+   */
+  playShannonFinale(unlitIds = [], hooks = {}) {
+    this.cancelCutscene();
+    this.isCutscene = true;
+    this.isShannonMode = true;
+    this.controls.enabled = false;
+
+    // Ensure SHANNON geometry is freshly sampled with loaded serif font
+    this._assignShannonTargets();
+
+    // Reset morph uniforms cleanly if already in tree mode
+    this.galaxyStarUniforms.uImplode.value = 0;
+    this.galaxyStarUniforms.uExplode.value = 0;
+    this.galaxyStarUniforms.uMorph.value = 0;
+    this.galaxyStarUniforms.uSpinScale.value = 1;
+    this.nebulaUniforms.uImplode.value = 0;
+    this.nebulaUniforms.uExplode.value = 0;
+    this.nebulaUniforms.uMorph.value = 0;
+    this.nebulaUniforms.uSpinScale.value = 1;
+    if (this.constellationMat) this.constellationMat.opacity = 0;
+    this.summitGroup.visible = true;
+    this.summitSpikeMat.opacity = 1.0;
+    this.summitCoronaMat.opacity = 0.48;
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.isCutscene = false;
+        this.controls.enabled = true;
+        if (hooks.onComplete) hooks.onComplete();
+      },
+    });
+    this.activeTimeline = tl;
+
+    // ========== ACT I (0.0s - 3.4s): Cascade-light all remaining classmates from base to summit ==========
+    tl.call(() => hooks.onAwakenStart && hooks.onAwakenStart(), null, 0.02);
+
+    // Smoothly right camera & orbit gently while pulling back
+    tl.to(this.camera.position, { x: 0, y: 1.5, z: 16.6, duration: 1.4, ease: 'power2.out' }, 0);
+    tl.to(
+      this.camera.up,
+      { x: 0, y: 1, z: 0, duration: 1.1, ease: 'power2.out', onUpdate: () => this.camera.up.normalize() },
+      0
+    );
+    tl.to(this.controls.target, { x: 0, y: 0.4, z: 0, duration: 1.4, ease: 'power2.out' }, 0);
+
+    const orderedUnlit = [...unlitIds];
+    if (orderedUnlit.length > 0) {
+      const spreadSpan = Math.min(3.0, Math.max(1.2, orderedUnlit.length * 0.072));
+      orderedUnlit.forEach((id, idx) => {
+        const tAt = 0.18 + (orderedUnlit.length > 1 ? (idx / (orderedUnlit.length - 1)) * spreadSpan : 0);
+        tl.call(
+          () => {
+            this.illuminateMember(id, idx % 7 === 0);
+            if (hooks.onStarLit) hooks.onStarLit(id);
+          },
+          null,
+          tAt
+        );
+      });
+    } else {
+      // All 42 stars already lit: send a celebratory golden pulse ripple up the spiral arms before collapse
+      const allIds = Array.from(this.starNodes.keys());
+      allIds.forEach((id, idx) => {
+        const tAt = 0.18 + (allIds.length > 1 ? (idx / (allIds.length - 1)) * 2.4 : 0);
+        tl.call(() => this.illuminateMember(id, idx % 10 === 0), null, tAt);
+      });
+    }
+
+    // Subtle energy buildup across the galaxy as 42/42 completes
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.28, duration: 3.1, ease: 'power1.in' }, 0.2);
+    tl.to(this.bloomPass, { strength: 0.65, threshold: 0.65, duration: 3.1 }, 0.2);
+
+    // ========== ACT II (3.4s - 4.9s): Gravitational Vacuum Implosion -> Supernova Detonation ==========
+    const implosionStart = 3.45;
+    const detonateAt = 4.23;
+
+    tl.call(() => hooks.onImplosionStart && hooks.onImplosionStart(), null, implosionStart);
+
+    // 0.78s Interstellar gravity pinch inward
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
+    tl.to(this.nebulaUniforms.uImplode, { value: 1.0, duration: 0.76, ease: 'power3.in' }, implosionStart);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.016, duration: 0.76, ease: 'power2.in' }, implosionStart);
+    tl.to(
+      this.camera,
+      { fov: 38, duration: 0.76, ease: 'power2.in', onUpdate: () => this.camera.updateProjectionMatrix() },
+      implosionStart
+    );
+    tl.to(this.summitSpikeSprite.scale, { x: 5.2, y: 5.2, duration: 0.74, ease: 'power2.in' }, implosionStart);
+
+    // DETONATION AT 4.23s!
+    tl.call(
+      () => {
+        this.chromaticPass.uniforms.uGlowColor.value.setHex(0xffe6a0);
+        this._triggerBurst(new THREE.Vector3(0, 0.6, 0), 0xffe49c, 1.85);
+        if (hooks.onDetonate) hooks.onDetonate();
+      },
+      null,
+      detonateAt
+    );
+
+    // Twin 3D shockwave rings at center
+    tl.set(this.shockRing1.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
+    tl.set(this.shockRing2.position, { x: 0, y: 0.5, z: 0 }, detonateAt);
+    tl.set(this.shockRing1.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
+    tl.set(this.shockRing2.scale, { x: 0.4, y: 0.4, z: 0.4 }, detonateAt);
+    tl.set(this.shockMat1.color, { r: 1, g: 0.9, b: 0.62 }, detonateAt);
+    tl.set(this.shockMat2.color, { r: 0.52, g: 0.85, b: 1 }, detonateAt);
+    tl.fromTo(this.shockMat1, { opacity: 0.95 }, { opacity: 0, duration: 1.35, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.shockMat2, { opacity: 0.82 }, { opacity: 0, duration: 1.5, ease: 'power2.out' }, detonateAt);
+    tl.to(this.shockRing1.scale, { x: 32, y: 32, z: 32, duration: 1.35, ease: 'power3.out' }, detonateAt);
+    tl.to(this.shockRing2.scale, { x: 26, y: 26, z: 26, duration: 1.5, ease: 'power3.out' }, detonateAt);
+
+    // Blast all 20,500 stars outward into deep space & dissolve summit star smoothly
+    tl.to(this.galaxyStarUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
+    tl.to(this.nebulaUniforms.uImplode, { value: 0.0, duration: 0.28, ease: 'power2.out' }, detonateAt);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 1.0, duration: 0.85, ease: 'power3.out' }, detonateAt);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.85, duration: 0.85, ease: 'power3.out' }, detonateAt);
+    tl.to(this.summitSpikeMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
+    tl.to(this.summitCoronaMat, { opacity: 0, duration: 0.55, ease: 'power2.out' }, detonateAt);
+    tl.fromTo(this.chromaticPass.uniforms.uRadialGlow, { value: 1.0 }, { value: 0, duration: 1.05, ease: 'power2.out' }, detonateAt);
+    tl.to(this.bloomPass, { strength: 1.25, threshold: 0.5, duration: 0.25 }, detonateAt);
+    tl.to(
+      this.camera,
+      { fov: 50, duration: 0.8, ease: 'power3.out', onUpdate: () => this.camera.updateProjectionMatrix() },
+      detonateAt
+    );
+
+    // ========== ACT III (4.95s - 10.6s): 20,500 Stars & 42 JWST Nodes Gravitationally Form 3D "SHANNON"! ==========
+    const morphStart = 4.95;
+
+    tl.to(this.galaxyStarUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.nebulaUniforms.uMorph, { value: 1.0, duration: 4.5, ease: 'power3.inOut' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.nebulaUniforms.uExplode, { value: 0.0, duration: 3.6, ease: 'power2.inOut' }, morphStart + 0.15);
+    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
+    tl.to(this.nebulaUniforms.uSpinScale, { value: 0.0, duration: 3.2, ease: 'power2.out' }, morphStart);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.22, duration: 3.0 }, morphStart + 1.0);
+    tl.to(this.chromaticPass.uniforms.uAberration, { value: 0.0004, duration: 2.0, ease: 'power2.out' }, morphStart);
+    tl.to(
+      this.bloomPass,
+      { strength: 0.48, threshold: 0.7, duration: 2.4, ease: 'power2.out' },
+      morphStart + 0.6
+    );
+
+    // Majestic panoramic camera arc revealing the 3D parallax thickness of SHANNON in real space!
+    tl.to(this.controls.target, { x: 0, y: 0.25, z: 0, duration: 2.2, ease: 'power2.inOut' }, morphStart);
+    tl.to(this.camera.position, { x: -3.0, y: 0.7, z: 17.2, duration: 2.8, ease: 'power2.inOut' }, morphStart);
+    tl.to(this.camera.position, { x: 2.1, y: -0.22, z: 16.6, duration: 2.4, ease: 'sine.inOut' }, morphStart + 2.8);
+    tl.to(this.camera.position, { x: 0, y: 0.25, z: 16.2, duration: 1.6, ease: 'power3.out' }, morphStart + 5.2);
+    tl.to(
+      this.camera,
+      { fov: 44, duration: 3.0, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() },
+      morphStart + 1.5
+    );
+
+    // Majestic symphonic chord blooms right as SHANNON locks cleanly into constellation form!
+    tl.call(() => hooks.onShannonFormed && hooks.onShannonFormed(), null, morphStart + 3.45);
+
+    // Subtle golden constellation lines softly appear along the letter strokes connecting the 6 classmate stars per letter!
+    if (this.constellationMat) {
+      tl.to(this.constellationMat, { opacity: 0.28, duration: 1.6, ease: 'power2.out' }, morphStart + 3.8);
+    }
+
+    // Refine all 42 golden classmate JWST star scales cleanly for constellation jewel clarity
+    tl.call(
+      () => {
+        this.starNodes.forEach((node) => {
+          node.baseScale = 0.86;
+          gsap.to(node.sprite.scale, { x: 0.86, y: 0.86, duration: 1.2, ease: 'power2.out' });
+        });
+      },
+      null,
+      morphStart + 2.5
+    );
+  }
+
+  /**
+   * Smoothly morphs the 3D SHANNON constellation back into the Spiral Galaxy Christmas Tree!
+   */
+  morphBackToTree(onDone) {
+    if (!this.isShannonMode) {
+      if (onDone) onDone();
+      return;
+    }
+    this.cancelCutscene();
+    this.isCutscene = true;
+    this.controls.enabled = false;
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.isShannonMode = false;
+        this.isCutscene = false;
+        this.controls.enabled = true;
+        if (onDone) onDone();
+      },
+    });
+    this.activeTimeline = tl;
+
+    if (this.constellationMat) {
+      tl.to(this.constellationMat, { opacity: 0, duration: 0.5 }, 0);
+    }
+    tl.to(this.galaxyStarUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
+    tl.to(this.nebulaUniforms.uMorph, { value: 0.0, duration: 2.2, ease: 'power3.inOut' }, 0);
+    tl.to(this.galaxyStarUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
+    tl.to(this.nebulaUniforms.uSpinScale, { value: 1.0, duration: 2.0, ease: 'power2.in' }, 0.3);
+    tl.to(this.galaxyStarUniforms.uEnergy, { value: 1.0, duration: 1.8 }, 0.3);
+    tl.to(this.summitSpikeMat, { opacity: 1.0, duration: 1.2, ease: 'power2.out' }, 1.1);
+    tl.to(this.summitCoronaMat, { opacity: 0.48, duration: 1.2, ease: 'power2.out' }, 1.1);
+    tl.set(this.summitSpikeSprite.scale, { x: 3.25, y: 3.25 }, 0);
+    tl.set(this.shockRing1.position, { x: 0, y: 4.65, z: 0 }, 0);
+    tl.set(this.shockRing2.position, { x: 0, y: 4.65, z: 0 }, 0);
+
+    tl.to(this.camera.position, { x: this.defaultCamPos.x, y: this.defaultCamPos.y, z: this.defaultCamPos.z, duration: 2.0, ease: 'power3.inOut' }, 0.2);
+    tl.to(
+      this.camera.up,
+      { x: 0, y: 1, z: 0, duration: 1.4, ease: 'power2.out', onUpdate: () => this.camera.up.normalize() },
+      0.2
+    );
+    tl.to(this.controls.target, { x: this.defaultTarget.x, y: this.defaultTarget.y, z: this.defaultTarget.z, duration: 2.0, ease: 'power3.inOut' }, 0.2);
+
+    this.starNodes.forEach((node) => {
+      node.baseScale = node.lit ? 1.24 : 0.34;
+    });
+  }
+
+  /**
+   * Captures a pure, zero-UI 16:9 PNG snapshot straight from the WebGL composer!
+   */
+  captureSnapshotDataURL() {
+    this.composer.render();
+    return this.renderer.domElement.toDataURL('image/png');
   }
 
   playPersonWarpCutscene(tier = 'wealth', hooks = {}) {
@@ -1079,6 +1653,8 @@ export class AstralTreeScene {
     this.trailUniforms.uOpacity.value = 0;
     this.cometGroup.visible = true;
     this.cometFlare.scale.set(2.8, 2.8, 1);
+    this.shockRing1.position.set(0, 4.65, 0);
+    this.shockRing2.position.set(0, 4.65, 0);
 
     const cometCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-18, 12.5, -14),
@@ -1243,21 +1819,6 @@ export class AstralTreeScene {
     );
   }
 
-  playFinaleCelebration(unlitIds = [], onEachLit) {
-    const ordered = [...unlitIds];
-    ordered.forEach((id, index) => {
-      setTimeout(() => {
-        this.illuminateMember(id, index % 5 === 0);
-        if (onEachLit) onEachLit(id);
-      }, index * 52);
-    });
-
-    setTimeout(() => {
-      this._triggerBurst(new THREE.Vector3(0, 4.65, 0), 0xffe494, 1.6);
-      gsap.fromTo(this.bloomPass, { strength: 1.05 }, { strength: this.theme.three.bloomStrength, duration: 1.5 });
-    }, ordered.length * 52 + 200);
-  }
-
   resetCameraToIdle() {
     this.controls.enabled = true;
     gsap.to(this.camera.position, {
@@ -1323,22 +1884,62 @@ export class AstralTreeScene {
     this.galaxyStarUniforms.uTime.value = this.elapsed;
     this.nebulaUniforms.uTime.value = this.elapsed;
 
-    // Gentle JWST summit star scintillation
-    const summitPulse = 3.2 + Math.sin(this.elapsed * 2.1) * 0.16;
-    this.summitSpikeSprite.scale.set(summitPulse, summitPulse, 1);
-    const coronaPulse = 1.85 + Math.sin(this.elapsed * 1.6 + 1.0) * 0.14;
-    this.summitCorona.scale.set(coronaPulse, coronaPulse, 1);
+    // Gentle JWST summit star scintillation (visible in tree mode)
+    if (!this.isShannonMode) {
+      const summitPulse = 3.2 + Math.sin(this.elapsed * 2.1) * 0.16;
+      this.summitSpikeSprite.scale.set(summitPulse, summitPulse, 1);
+      const coronaPulse = 1.85 + Math.sin(this.elapsed * 1.6 + 1.0) * 0.14;
+      this.summitCorona.scale.set(coronaPulse, coronaPulse, 1);
+    }
 
-    // Orbit classmate stars seamlessly at the exact Keplerian speed of their spiral arm!
+    // Synchronize all 42 classmate stars smoothly with the exact GPU morph state (Tree -> Implosion -> Supernova -> SHANNON!)
+    const uImplode = this.galaxyStarUniforms.uImplode.value;
+    const uExplode = this.galaxyStarUniforms.uExplode.value;
+    const uMorph = this.galaxyStarUniforms.uMorph.value;
+    const uSpin = this.galaxyStarUniforms.uSpinScale.value;
+    const smoothM = uMorph * uMorph * (3.0 - 2.0 * uMorph);
+    const swirl = Math.sin(smoothM * Math.PI) * 2.35;
+    const swC = Math.cos(swirl);
+    const swS = Math.sin(swirl);
+
     this.starNodes.forEach((node) => {
-      const ang = this.elapsed * node.speed;
+      const ang = this.elapsed * node.speed * uSpin;
       const c = Math.cos(ang);
       const s = Math.sin(ang);
-      node.sprite.position.set(
-        node.basePos.x * c - node.basePos.z * s,
-        node.basePos.y,
-        node.basePos.x * s + node.basePos.z * c
-      );
+
+      let tx = node.basePos.x * c - node.basePos.z * s;
+      let ty = node.basePos.y;
+      let tz = node.basePos.x * s + node.basePos.z * c;
+
+      if (uImplode > 0.001) {
+        tx *= 1.0 - uImplode * 0.82;
+        ty = ty * (1.0 - uImplode * 0.6) + 0.65 * uImplode * 0.6;
+        tz *= 1.0 - uImplode * 0.82;
+      }
+
+      let px = tx + (node.shannonPos.x - tx) * smoothM;
+      let py = ty + (node.shannonPos.y - ty) * smoothM;
+      let pz = tz + (node.shannonPos.z - tz) * smoothM;
+
+      if (Math.abs(swirl) > 0.001) {
+        const rx = px * swC - pz * swS;
+        const rz = px * swS + pz * swC;
+        px = rx;
+        pz = rz;
+      }
+
+      if (uExplode > 0.001) {
+        px += node.explodeVec.x * uExplode;
+        py += node.explodeVec.y * uExplode;
+        pz += node.explodeVec.z * uExplode;
+      }
+
+      if (smoothM > 0.5) {
+        py += Math.sin(this.elapsed * 0.85 + node.phase * 3.0) * 0.025 * smoothM;
+      }
+
+      node.sprite.position.set(px, py, pz);
+
       if (node.lit) {
         const pulse = 1.0 + Math.sin(this.elapsed * 2.4 + node.phase) * 0.09;
         node.sprite.scale.set(node.baseScale * pulse, node.baseScale * pulse, 1);
@@ -1362,12 +1963,12 @@ export class AstralTreeScene {
     }
 
     if (this.burstLife > 0) {
-      this.burstLife = Math.max(0, this.burstLife - dt * 0.55);
+      this.burstLife = Math.max(0, this.burstLife - dt * 0.52);
       const bAttr = this.burstParticles.geometry.attributes.position;
       const drag = Math.pow(0.955, dt * 60);
       for (let i = 0; i < bAttr.count; i++) {
         this.burstVelocities[i * 3] *= drag;
-        this.burstVelocities[i * 3 + 1] = this.burstVelocities[i * 3 + 1] * drag - 1.35 * dt;
+        this.burstVelocities[i * 3 + 1] = this.burstVelocities[i * 3 + 1] * drag - 1.15 * dt;
         this.burstVelocities[i * 3 + 2] *= drag;
         bAttr.setXYZ(
           i,
@@ -1380,7 +1981,6 @@ export class AstralTreeScene {
       this.burstMat.opacity = Math.pow(this.burstLife, 1.35);
     }
 
-    // Subtle real Milky Way drift
     this.skyDome.rotation.y = 2.65 + this.elapsed * 0.004;
 
     if (this.isCutscene) {

@@ -1,17 +1,86 @@
 import { DOMAIN_META } from '../data/cards.js';
 import { DEFAULT_ROSTER_TEXT, formatRosterToText } from '../data/roster.js';
 
+export const DEFAULT_FINALE_HOTKEY = {
+  code: 'KeyF',
+  key: 'f',
+  shiftKey: true,
+  ctrlKey: false,
+  altKey: false,
+  label: 'Shift + F',
+};
+
+const MODIFIER_CODES = new Set([
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+]);
+
+function formatKeyCodeName(code, key) {
+  if (code?.startsWith('Key') && code.length === 4) return code.slice(3);
+  if (code?.startsWith('Digit') && code.length === 6) return code.slice(5);
+  if (code?.startsWith('Numpad')) return `Num ${code.slice(6)}`;
+  if (code === 'Space') return 'Space';
+  if (code === 'Enter') return 'Enter';
+  if (code === 'Backquote') return '`';
+  if (code === 'Minus') return '-';
+  if (code === 'Equal') return '=';
+  if (code === 'BracketLeft') return '[';
+  if (code === 'BracketRight') return ']';
+  if (code === 'Semicolon') return ';';
+  if (code === 'Quote') return "'";
+  if (code === 'Comma') return ',';
+  if (code === 'Period') return '.';
+  if (code === 'Slash') return '/';
+  if (/^F\d{1,2}$/.test(code || '')) return code;
+  if (key && key.length === 1) return key.toUpperCase();
+  return key || code || '';
+}
+
+export function hotkeyFromEvent(e) {
+  if (!e || MODIFIER_CODES.has(e.code)) return null;
+  const parts = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  const mainName = formatKeyCodeName(e.code, e.key);
+  if (!mainName) return null;
+  parts.push(mainName);
+  return {
+    code: e.code || '',
+    key: (e.key || '').toLowerCase(),
+    shiftKey: !!e.shiftKey,
+    ctrlKey: !!e.ctrlKey,
+    altKey: !!e.altKey,
+    label: parts.join(' + '),
+  };
+}
+
+export function matchesHotkey(e, hk) {
+  if (!hk) return false;
+  if (!!e.shiftKey !== !!hk.shiftKey) return false;
+  if (!!e.ctrlKey !== !!hk.ctrlKey) return false;
+  if (!!e.altKey !== !!hk.altKey) return false;
+  if (hk.code && e.code) return e.code === hk.code;
+  return (e.key || '').toLowerCase() === (hk.key || '').toLowerCase();
+}
+
 /**
  * Discreet Director / Host Control Panel (Shift + H or top-right gear button).
- * Allows editing the university class roster, triggering Demo Override modes so the user
- * can test every animation rarity immediately, lighting up the whole tree for the finale,
- * and re-downloading any previously drawn 2027 Fate Cards.
  */
 export class HostPanelUI {
   constructor({
     onSaveTitle,
     onApplyRoster,
     onFinaleLightAll,
+    onMorphToTree,
+    onCaptureSnapshot,
+    onUpdateFinaleHotkey,
     onResetSession,
     onDownloadHistoryItem,
   }) {
@@ -24,7 +93,14 @@ export class HostPanelUI {
     this.inputTitle = document.getElementById('input-class-title');
     this.btnSaveTitle = document.getElementById('btn-save-title');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
+    this.btnMorphToTree = document.getElementById('btn-morph-to-tree');
+    this.btnCaptureSnapshot = document.getElementById('btn-capture-snapshot');
     this.btnResetSession = document.getElementById('btn-reset-session');
+
+    this.finaleHotkeyDisplay = document.getElementById('finale-hotkey-display');
+    this.helpFinaleKey = document.getElementById('help-finale-key');
+    this.btnRecordFinaleKey = document.getElementById('btn-record-finale-key');
+    this.btnResetFinaleKey = document.getElementById('btn-reset-finale-key');
 
     this.textareaRoster = document.getElementById('textarea-roster');
     this.btnApplyRoster = document.getElementById('btn-apply-roster');
@@ -33,10 +109,16 @@ export class HostPanelUI {
     this.galleryCount = document.getElementById('gallery-count');
     this.galleryList = document.getElementById('gallery-list');
 
+    this.recordingHotkey = false;
+    this._recordKeyHandler = null;
+
     this.callbacks = {
       onSaveTitle,
       onApplyRoster,
       onFinaleLightAll,
+      onMorphToTree,
+      onCaptureSnapshot,
+      onUpdateFinaleHotkey,
       onResetSession,
       onDownloadHistoryItem,
     };
@@ -66,6 +148,31 @@ export class HostPanelUI {
       if (this.callbacks.onFinaleLightAll) this.callbacks.onFinaleLightAll();
     });
 
+    this.btnMorphToTree?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onMorphToTree) this.callbacks.onMorphToTree();
+    });
+
+    this.btnCaptureSnapshot?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onCaptureSnapshot) this.callbacks.onCaptureSnapshot();
+    });
+
+    this.btnRecordFinaleKey?.addEventListener('click', () => {
+      if (this.recordingHotkey) {
+        this._stopRecordingHotkey();
+      } else {
+        this._startRecordingHotkey();
+      }
+    });
+
+    this.btnResetFinaleKey?.addEventListener('click', () => {
+      this._stopRecordingHotkey();
+      const def = { ...DEFAULT_FINALE_HOTKEY };
+      this._renderHotkey(def);
+      if (this.callbacks.onUpdateFinaleHotkey) this.callbacks.onUpdateFinaleHotkey(def);
+    });
+
     this.btnResetSession.addEventListener('click', () => {
       if (this.callbacks.onResetSession) this.callbacks.onResetSession();
     });
@@ -80,9 +187,71 @@ export class HostPanelUI {
     });
   }
 
-  syncState({ classTitle, roster, history }) {
+  _startRecordingHotkey() {
+    this._stopRecordingHotkey();
+    this.recordingHotkey = true;
+    this.btnRecordFinaleKey.classList.add('is-recording');
+    this.btnRecordFinaleKey.textContent = '请按下新按键…';
+
+    this._recordKeyHandler = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      if (e.key === 'Escape') {
+        this._stopRecordingHotkey();
+        return;
+      }
+
+      const hk = hotkeyFromEvent(e);
+      if (!hk) return;
+
+      // Reserve Shift + H for opening the Director Console
+      if (hk.shiftKey && !hk.ctrlKey && !hk.altKey && hk.code === 'KeyH') {
+        this.btnRecordFinaleKey.textContent = 'Shift+H 已保留，请换一键';
+        return;
+      }
+
+      this._stopRecordingHotkey();
+      this._renderHotkey(hk);
+      if (this.callbacks.onUpdateFinaleHotkey) this.callbacks.onUpdateFinaleHotkey(hk);
+    };
+
+    window.addEventListener('keydown', this._recordKeyHandler, true);
+  }
+
+  _stopRecordingHotkey() {
+    if (this._recordKeyHandler) {
+      window.removeEventListener('keydown', this._recordKeyHandler, true);
+      this._recordKeyHandler = null;
+    }
+    this.recordingHotkey = false;
+    if (this.btnRecordFinaleKey) {
+      this.btnRecordFinaleKey.classList.remove('is-recording');
+      this.btnRecordFinaleKey.textContent = '设置快捷键';
+    }
+  }
+
+  isRecordingHotkey() {
+    return this.recordingHotkey;
+  }
+
+  _renderHotkey(hk) {
+    const label = hk?.label || DEFAULT_FINALE_HOTKEY.label;
+    if (this.finaleHotkeyDisplay) this.finaleHotkeyDisplay.textContent = label;
+    if (this.helpFinaleKey) this.helpFinaleKey.textContent = label;
+  }
+
+  setShannonMode(isShannon) {
+    if (this.btnMorphToTree) {
+      this.btnMorphToTree.classList.toggle('hidden', !isShannon);
+    }
+  }
+
+  syncState({ classTitle, roster, history, finaleHotkey, isShannonMode }) {
     this.inputTitle.value = classTitle;
     this.textareaRoster.value = formatRosterToText(roster);
+    this._renderHotkey(finaleHotkey || DEFAULT_FINALE_HOTKEY);
+    this.setShannonMode(!!isShannonMode);
     this.renderGallery(history);
   }
 
@@ -134,6 +303,7 @@ export class HostPanelUI {
   }
 
   close() {
+    this._stopRecordingHotkey();
     this.modal.classList.add('hidden');
   }
 

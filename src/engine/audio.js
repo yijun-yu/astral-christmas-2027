@@ -208,15 +208,87 @@ export class AstralAudioEngine {
     });
   }
 
-  /** Grand Finale Starlight Wave */
-  playFinaleChime() {
+  /** Act I: Cascading crystalline harp arpeggio as all 42 classmate stars awaken */
+  playFinaleAwaken() {
     const ctx = this._ensureContext();
     if (!ctx) return;
     const t = ctx.currentTime;
-    const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
-    scale.forEach((f, i) => {
-      this._tone(f, t + i * 0.09, 1.6, 'sine', 0.09);
-      this._tone(f * 2, t + i * 0.09 + 0.02, 0.9, 'triangle', 0.03);
+    const notes = [
+      261.63, 329.63, 392.0, 493.88, 523.25, 659.25, 783.99, 987.77,
+      1046.5, 1174.66, 1318.5, 1567.98, 1760.0, 2093.0,
+    ];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.21, 1.85, 'sine', 0.065 + i * 0.004);
+      this._tone(f * 2, t + i * 0.21 + 0.03, 0.9, 'triangle', 0.022);
+    });
+    // Rising warm orchestral pad underneath
+    [130.81, 196.0, 261.63].forEach((f) => {
+      this._tone(f, t + 0.1, 3.4, 'sine', 0.085);
+    });
+  }
+
+  /** Act II: Interstellar-style gravitational vacuum implosion -> Supernova detonation */
+  playFinaleImplosion() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Deep rising gravity-well hum (0.0s -> 0.78s)
+    const sub = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    sub.type = 'sawtooth';
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(95, t);
+    lpf.frequency.exponentialRampToValueAtTime(520, t + 0.72);
+    sub.frequency.setValueAtTime(42, t);
+    sub.frequency.exponentialRampToValueAtTime(84, t + 0.74);
+
+    subGain.gain.setValueAtTime(0.001, t);
+    subGain.gain.linearRampToValueAtTime(0.24, t + 0.65);
+    subGain.gain.exponentialRampToValueAtTime(0.001, t + 0.82);
+
+    sub.connect(lpf);
+    lpf.connect(subGain);
+    subGain.connect(this.masterGain);
+    sub.start(t);
+    sub.stop(t + 0.85);
+
+    this._noiseSweep(t, 0.75, 220, 4200, 0.1);
+
+    // Supernova detonation boom right at +0.78s
+    const boomT = t + 0.78;
+    const boom = ctx.createOscillator();
+    const boomGain = ctx.createGain();
+    boom.type = 'sine';
+    boom.frequency.setValueAtTime(140, boomT);
+    boom.frequency.exponentialRampToValueAtTime(28, boomT + 1.35);
+    boomGain.gain.setValueAtTime(0.42, boomT);
+    boomGain.gain.exponentialRampToValueAtTime(0.0001, boomT + 1.65);
+    boom.connect(boomGain);
+    boomGain.connect(this.masterGain);
+    boom.start(boomT);
+    boom.stop(boomT + 1.7);
+
+    this._noiseSweep(boomT, 1.35, 3600, 180, 0.16);
+  }
+
+  /** Act III: Majestic cosmic cathedral chord blooming as SHANNON locks into 3D constellation */
+  playFinaleShannonChord() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+
+    // Rich Cmaj9(add13) wide symphonic swell
+    const chord = [130.81, 196.0, 261.63, 329.63, 392.0, 493.88, 587.33, 659.25, 783.99, 1046.5];
+    chord.forEach((f, idx) => {
+      this._tone(f, t + idx * 0.045, 4.6, 'sine', idx < 2 ? 0.11 : 0.068);
+      this._tone(f, t + 0.06 + idx * 0.045, 3.8, 'triangle', 0.028, idx % 2 === 0 ? 6 : -6);
+    });
+
+    // Distant shimmering stellar bells
+    [1318.5, 1567.98, 2093.0, 2637.0].forEach((f, i) => {
+      this._tone(f, t + 0.35 + i * 0.18, 2.6, 'sine', 0.045);
     });
   }
 }
