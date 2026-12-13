@@ -553,4 +553,97 @@ export class AstralAudioEngine {
       this._tone(f, t + 0.35 + i * 0.18, 2.6, 'sine', 0.045);
     });
   }
+
+  /** Soft ascending telemetry ping during conditional planetary landing lock-on */
+  playDockingTick(progress = 0.5) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const freq = 520 + Math.min(1, Math.max(0, progress)) * 540;
+    this._tone(freq, t, 0.14, 'sine', 0.075);
+    this._tone(freq * 1.5, t + 0.02, 0.1, 'triangle', 0.03);
+  }
+
+  /** Cinema retro-thruster landing touchdown + flag unfurl chord */
+  playLandingTouchdown() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.85, 2200, 180, 0.14);
+    const thump = ctx.createOscillator();
+    const g = ctx.createGain();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(115, t + 0.12);
+    thump.frequency.exponentialRampToValueAtTime(34, t + 0.55);
+    g.gain.setValueAtTime(0.28, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.65);
+    thump.connect(g);
+    g.connect(this.masterGain);
+    thump.start(t + 0.12);
+    thump.stop(t + 0.7);
+
+    [392.0, 493.88, 587.33, 783.99, 1174.66].forEach((f, i) => {
+      this._tone(f, t + 0.22 + i * 0.06, 1.55, 'sine', 0.085);
+    });
+  }
+
+  /** Thruster liftoff ignition off a landed planet back into deep space */
+  playLiftoff() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.95, 280, 3600, 0.14);
+    const rise = ctx.createOscillator();
+    const g = ctx.createGain();
+    rise.type = 'sawtooth';
+    const lpf = ctx.createBiquadFilter();
+    lpf.type = 'lowpass';
+    lpf.frequency.setValueAtTime(140, t);
+    lpf.frequency.exponentialRampToValueAtTime(1200, t + 0.85);
+    rise.frequency.setValueAtTime(65, t);
+    rise.frequency.exponentialRampToValueAtTime(220, t + 0.85);
+    g.gain.setValueAtTime(0.14, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+    rise.connect(lpf);
+    lpf.connect(g);
+    g.connect(this.masterGain);
+    rise.start(t);
+    rise.stop(t + 1.0);
+    this._tone(523.25, t + 0.18, 0.65, 'sine', 0.07);
+    this._tone(783.99, t + 0.28, 0.75, 'sine', 0.075);
+  }
+
+  /** Einstein finite-unbounded space-time curvature fold whoosh + harmonic shimmer */
+  playSpaceTimeFold() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 1.15, 3600, 260, 0.16);
+    const sub = ctx.createOscillator();
+    const g = ctx.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(160, t);
+    sub.frequency.exponentialRampToValueAtTime(38, t + 0.95);
+    g.gain.setValueAtTime(0.32, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+    sub.connect(g);
+    g.connect(this.masterGain);
+    sub.start(t);
+    sub.stop(t + 1.15);
+    [440, 659.25, 880, 1318.5].forEach((f, i) => {
+      this._tone(f, t + 0.08 + i * 0.055, 1.4, 'triangle', 0.065);
+    });
+  }
+
+  /** Crystalline Aegis Quantum Shield deflection saving a pilot in Realism mode! */
+  playAegisSave() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.45, 4800, 900, 0.16);
+    [880, 1174.66, 1567.98, 2093.0].forEach((f, i) => {
+      this._tone(f, t + i * 0.035, 0.95, 'sine', 0.11);
+      this._tone(f * 1.5, t + i * 0.035, 0.55, 'triangle', 0.045);
+    });
+  }
 }

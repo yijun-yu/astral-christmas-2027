@@ -954,7 +954,7 @@ export class DynamicEncounterDirector {
     return null;
   }
 
-  update(dt, elapsed, shipPos, forwardDir, rightDir, upDir, isWarping = false, shipRadius = 3.6) {
+  update(dt, elapsed, shipPos, forwardDir, rightDir, upDir, isWarping = false, shipRadius = 3.6, voidDepth = 0) {
     const out = {
       forceVector: new THREE.Vector3(),
       collisionHit: null,
@@ -996,15 +996,17 @@ export class DynamicEncounterDirector {
       }
     }
 
-    // 2) Escalating AI Director Pacing (tighter & deadlier the deeper into the cosmos you venture!)
+    // 2) Escalating AI Director Pacing (tighter & deadlier in deep space & the Dark Forest Outer Rim!)
     const depthNorm = THREE.MathUtils.clamp(shipPos.length() / 5600, 0, 1);
-    const maxConcurrent = depthNorm > 0.45 ? 3 : 2;
+    const maxConcurrent = depthNorm > 0.45 || voidDepth > 0.1 ? 3 : 2;
     if (this.activeEncounters.length < maxConcurrent) {
-      this.cooldownSec -= dt;
+      const paceMult = 1.0 + voidDepth * 1.45;
+      this.cooldownSec -= dt * paceMult;
       if (this.cooldownSec <= 0) {
-        this.triggerRandomEncounter(shipPos, forwardDir, rightDir, upDir);
-        const minCd = THREE.MathUtils.lerp(9.5, 5.2, depthNorm);
-        const spanCd = THREE.MathUtils.lerp(6.5, 3.8, depthNorm);
+        const forceExtreme = voidDepth > 0.25 && Math.random() < 0.85;
+        this.triggerRandomEncounter(shipPos, forwardDir, rightDir, upDir, { extremeOnly: forceExtreme });
+        const minCd = THREE.MathUtils.lerp(9.5, 4.8, Math.max(depthNorm, voidDepth));
+        const spanCd = THREE.MathUtils.lerp(6.5, 3.2, Math.max(depthNorm, voidDepth));
         this.cooldownSec = minCd + Math.random() * spanCd;
       }
     }

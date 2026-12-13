@@ -50,7 +50,7 @@
         <span class="worlds-tag">星域</span>
         <strong id="worlds-count">0</strong>
         <span class="lit-sep">/</span>
-        <span>13</span>
+        <span>16</span>
         <span class="lit-sep">·</span>
         <span class="worlds-tag">奇遇</span>
         <strong id="encounters-count">0</strong>
@@ -126,11 +126,26 @@
       <div id="flight-alert-sub" class="alert-sub">立即按 SHIFT 曲速拉升挣脱！</div>
     </div>
 
+    <!-- Conditional Planetary Landing Corridor HUD -->
+    <div id="landing-approach-hud" class="landing-approach-hud hidden" aria-live="polite">
+      <div class="land-top-row">
+        <span id="land-site-name" class="land-site-name">⏬ 火星前哨 · 着陆引导走廊</span>
+        <span id="land-speed-badge" class="land-speed-badge is-safe">安全着陆速度 ✓</span>
+      </div>
+      <div class="land-bar-track">
+        <div id="land-bar-fill" class="land-bar-fill" style="width: 0%"></div>
+      </div>
+      <div id="land-hint-text" class="land-hint-text">保持低速 1.8 秒自动降落 · 或按 L 立即泊岸</div>
+    </div>
+
     <!-- Bottom-Left: Hull Integrity / Shield HP & Roche Countdown -->
     <div id="hull-panel" class="hull-panel" data-tier="nominal">
       <div class="hull-header">
         <span class="hull-label">HULL INTEGRITY · 船体护盾</span>
         <span id="hull-mode-badge" class="hull-mode-badge">真实模式 · 一击致命</span>
+      </div>
+      <div id="aegis-shield-pill" class="aegis-shield-pill hidden">
+        🛡 量子偏转护盾 ×1 · 抵消 1 次致命冲击
       </div>
       <div class="hull-bar-track">
         <div id="hull-bar-fill" class="hull-bar-fill" style="width: 100%"></div>
@@ -177,13 +192,35 @@
       <div class="telemetry-footer">
         <span id="tel-attitude" class="attitude-chip" data-state="cruise">方舟巡航 · CRUISE</span>
         <div class="keybind-strip">
-          <span><kbd>WASD</kbd>/<kbd>鼠标拖拽</kbd> 360°转向</span>
+          <span><kbd>WASD</kbd>/<kbd>拖拽</kbd> 转向</span>
           <span><kbd>SHIFT</kbd>/<kbd>右键</kbd> 曲速</span>
-          <span><kbd>V</kbd> 鼠控引导</span>
-          <span><kbd>P</kbd> 拍大片</span>
+          <span><kbd>SPACE</kbd> 减速</span>
+          <span><kbd>L</kbd> 登星</span>
+          <span><kbd>P</kbd> 拍照</span>
           <span><kbd>G</kbd> 抽舰长</span>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- Non-Intrusive Bottom Docked Planet Vista Bar (Leaves 3D Landed Horizon Unobstructed!) -->
+  <section id="docked-panel" class="docked-panel hidden" aria-label="星球着陆泊岸状态">
+    <div class="docked-info">
+      <div class="docked-kicker">ORBITAL TOUCHDOWN COMPLETE · 固态星球泊岸成功</div>
+      <div class="docked-title-row">
+        <strong id="docked-site-title" class="docked-site-title">火星赤砂前哨 · 奥林匹斯着陆坪</strong>
+        <span id="docked-flag-badge" class="docked-flag-badge">🚩 班旗已插下</span>
+      </div>
+      <div id="docked-reward-line" class="docked-reward-line">🛡 真实模式获赠 1 层应急量子偏转护盾 · 可抵消一次致命冲击</div>
+    </div>
+    <div class="docked-actions">
+      <button id="btn-docked-liftoff" class="primary-celestial-btn">
+        <span class="btn-glint"></span>
+        <span>🚀 点火升空 (W / Shift)</span>
+      </button>
+      <button id="btn-docked-snapshot" class="secondary-celestial-btn">
+        📸 拍登星大片 (P)
+      </button>
     </div>
   </section>
 
@@ -257,7 +294,7 @@
         </div>
         <div class="go-stat">
           <span class="go-stat-k">已探索星域</span>
-          <strong id="go-stat-worlds" class="go-stat-v">0 / 4</strong>
+          <strong id="go-stat-worlds" class="go-stat-v">0 / 16</strong>
         </div>
         <div class="go-stat">
           <span class="go-stat-k">最近抵近高度</span>
@@ -305,7 +342,7 @@
         </div>
         <div class="go-stat">
           <span class="go-stat-k">星域探索</span>
-          <strong id="vic-stat-worlds" class="go-stat-v">0 / 13</strong>
+          <strong id="vic-stat-worlds" class="go-stat-v">0 / 16</strong>
         </div>
         <div class="go-stat">
           <span class="go-stat-k">奇遇突破</span>
@@ -397,7 +434,7 @@
             <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
             <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>
-          <p class="host-help">快捷键：<code>WASD / 鼠标左键拖拽</code> 360°转向 · <code>Q/E</code> 滚转 · <code>Shift / 右键</code> 曲速 · <code>V</code> 鼠控引导 · <code>P</code> 拍照 · <code>T</code> 随机奇遇 · <code>X</code> 极端高难天灾 · <code>G</code> 抽舰长 · <code id="help-finale-key">Shift + F</code> 终章</p>
+          <p class="host-help">快捷键：<code>WASD / 鼠标左键拖拽</code> 360°转向 · <code>Q/E</code> 滚转 · <code>Shift / 右键</code> 曲速 · <code>Space</code> 减速 · <code>L</code> 低速登星 · <code>V</code> 鼠控引导 · <code>P</code> 拍照 · <code>T</code> 随机奇遇 · <code>X</code> 极端高难天灾 · <code>G</code> 抽舰长 · <code id="help-finale-key">Shift + F</code> 终章</p>
         </div>
 
         <div class="host-group">

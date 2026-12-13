@@ -24,11 +24,13 @@ class AstralExpeditionApp {
     this.quality = this.session.quality || 'cinematic';
     const savedDifficulty = this.session.difficulty || 'realistic';
 
-    // Unified live universe states: 'flight' | 'cutscene' | 'captain-reveal' | 'gameover' | 'finale-cutscene' | 'shannon'
+    // Unified live universe states: 'flight' | 'landing' | 'landed' | 'cutscene' | 'captain-reveal' | 'gameover' | 'victory' | 'finale-cutscene' | 'shannon'
     this.stage = 'flight';
     this.showStarLabels = false;
     this.mouseFollowEnabled = false;
     this.lastSpeedKmS = 0;
+    this.lastLandingStatus = null;
+    this._dockTickCooldown = 0;
     this.toastTimer = null;
 
     // Core DOM references
@@ -65,6 +67,8 @@ class AstralExpeditionApp {
       onVictorySnapshot: () => this.captureSpaceSnapshot(false),
       onVictoryNextCaptain: () => this.summonNextCaptain(true),
       onVictoryContinue: () => this.continueAfterVictory(),
+      onDockedLiftoff: () => this._liftoffFromPlanet(),
+      onDockedSnapshot: () => this.captureSpaceSnapshot(false),
     });
 
     // 3D Open-Universe Scene
@@ -204,12 +208,36 @@ class AstralExpeditionApp {
     hazardReport,
     corridorBoostLabel,
     encounterReport,
+    landingStatus,
+    spaceTimeFolded,
     encounterLogs,
     waypoints,
     activeFlight,
   }) {
+    this.lastLandingStatus = landingStatus || null;
     if (activeFlight && this.stage === 'flight') {
       this.lastSpeedKmS = flightStats.speed * 18.5;
+
+      // Einstein Finite-Unbounded Space-Time Curvature Fold feedback!
+      if (spaceTimeFolded) {
+        this.audio.playSpaceTimeFold();
+        this.hud.triggerScreenFlash('cyan');
+        this.hud.pushEventLog('success', '✦ 触发爱因斯坦时空曲率折跃！已从有限无界宇宙彼端折返核心星海！');
+        this.hud.triggerSlingshotBanner('✦ 爱因斯坦时空曲率折跃', '有限无界闭合宇宙 · 已平滑折返另一端星海！');
+      }
+
+      // Conditional Planetary Landing lock-on ticks & automatic touchdown!
+      if (this._dockTickCooldown > 0) this._dockTickCooldown = Math.max(0, this._dockTickCooldown - dt);
+      if (landingStatus?.active && landingStatus.speedSafe) {
+        if (landingStatus.triggeredTouchdown) {
+          this._beginPlanetaryLanding(landingStatus.sys, landingStatus.site);
+          return;
+        }
+        if (landingStatus.progress > 0.06 && this._dockTickCooldown <= 0) {
+          this.audio.playDockingTick(landingStatus.progress);
+          this._dockTickCooldown = 0.36;
+        }
+      }
       // Consume real-time 3A encounter radar logs & audio pings
       if (encounterLogs && encounterLogs.length > 0) {
         for (const item of encounterLogs) {
@@ -260,7 +288,14 @@ class AstralExpeditionApp {
         this.hud.triggerSlingshotBanner();
       }
 
-      if (stepEvents.hitTriggered && !stepEvents.gameOverTriggered) {
+      if (stepEvents.aegisTriggered) {
+        this.audio.playAegisSave();
+        this.hud.triggerScreenFlash('cyan');
+        this.hud.pulseHullHit();
+        this.scene.triggerShieldHitFX(false, hazardReport?.collisionHit?.knockback || null);
+        this.hud.pushEventLog('success', '🛡 应急量子偏转护盾触发！硬扛一次致命冲击，惊险救回一命！');
+        this.showToast('🛡 量子偏转护盾替你挡下致命一击！可再次着陆固态星球重新充能');
+      } else if (stepEvents.hitTriggered && !stepEvents.gameOverTriggered) {
         this.audio.playHullHit(stepEvents.damageTaken > 65);
         this.hud.triggerScreenFlash('crimson');
         this.hud.pulseHullHit();
@@ -281,6 +316,7 @@ class AstralExpeditionApp {
         flightStats,
         hazardReport,
         stepEvents,
+        landingStatus,
         waypoints,
       });
 
@@ -296,6 +332,43 @@ class AstralExpeditionApp {
     } else {
       this.audio.updateFlightAudio(0, 0, 0, 0, false);
     }
+  }
+
+  _beginPlanetaryLanding(sys, site) {
+    if (!sys || !site || this.stage !== 'flight') return;
+    this.stage = 'landing';
+    this.lastLandingStatus = null;
+    this.hud.setHudVisible(false);
+    this.audio.updateFlightAudio(0, 0, 0, 0, false);
+    this.audio.playLandingTouchdown();
+    const captainName = this.gameState.captain ? this.gameState.captain.name : '自由试飞员';
+
+    this.scene.playLandingSequence(sys, site, captainName, () => {
+      if (this.stage !== 'landing') return;
+      this.stage = 'landed';
+      const reward = this.gameState.recordPlanetLanding(site);
+      this.hud.triggerScreenFlash(site.isEasterEgg ? 'gold' : 'cyan');
+      this.hud.showDockedPanel(site, captainName, reward);
+      this.hud.pushEventLog(
+        'success',
+        `🚩 成功登陆 ${site.siteName}！${reward.grantedAegis ? '真实模式获赠 1 层量子偏转护盾！' : '护盾已满额修复！'}`
+      );
+      if (site.isEasterEgg) {
+        this.showToast('🏆 发现反方向深空隐藏彩蛋：旅行者 1 号黄金唱片纪念碑！');
+      }
+    });
+  }
+
+  _liftoffFromPlanet() {
+    if (this.stage !== 'landed') return;
+    this.hud.hideDockedPanel();
+    this.audio.playLiftoff();
+    this.hud.triggerScreenFlash('cyan');
+    this.scene.launchFromLandedPlanet(() => {
+      this.stage = 'flight';
+      this.hud.setHudVisible(true);
+      this.hud.triggerSlingshotBanner('🚀 点火升空 · ORBITAL LIFTOFF', '反推跃离星球引力井，重返无尽星海！');
+    });
   }
 
   _triggerVictory() {
@@ -370,8 +443,8 @@ class AstralExpeditionApp {
     this.hud.hideOverlays();
     this.hud.setHudVisible(false);
 
-    // If summoning from Game Over or SHANNON finale, cleanly repair & reposition ship to scenic Jupiter spawn first!
-    if (resetPositionFirst || this.stage === 'gameover' || this.scene.isShannonMode) {
+    // If summoning from Game Over, Landed state, or SHANNON finale, cleanly repair & reposition ship to scenic spawn first!
+    if (resetPositionFirst || this.stage === 'gameover' || this.stage === 'landed' || this.scene.isShannonMode) {
       this.scene.resetShipForNewRun();
     }
 
@@ -542,6 +615,20 @@ class AstralExpeditionApp {
         return;
       }
 
+      // When landed on a solid planet, pressing W / ArrowUp / Space / Shift immediately ignites liftoff!
+      if (
+        this.stage === 'landed' &&
+        (e.code === 'KeyW' ||
+          e.code === 'ArrowUp' ||
+          e.code === 'Space' ||
+          e.code === 'ShiftLeft' ||
+          e.code === 'ShiftRight')
+      ) {
+        e.preventDefault();
+        this._liftoffFromPlanet();
+        return;
+      }
+
       const noMods = !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey;
       if (!noMods) return;
 
@@ -549,11 +636,21 @@ class AstralExpeditionApp {
         e.preventDefault();
         if (
           this.stage === 'flight' ||
+          this.stage === 'landed' ||
           this.stage === 'gameover' ||
           this.stage === 'victory' ||
           this.stage === 'captain-reveal'
         ) {
-          this.summonNextCaptain(this.stage === 'gameover' || this.stage === 'victory');
+          this.summonNextCaptain(this.stage === 'gameover' || this.stage === 'victory' || this.stage === 'landed');
+        }
+      } else if (e.code === 'KeyL') {
+        if (this.stage === 'flight' && this.lastLandingStatus?.active) {
+          e.preventDefault();
+          if (this.lastLandingStatus.speedSafe) {
+            this._beginPlanetaryLanding(this.lastLandingStatus.sys, this.lastLandingStatus.site);
+          } else {
+            this.showToast(`当前航速过快！请先按住 SPACE 刹车降速至 ${this.lastLandingStatus.safeSpeedKmS} km/s 以下再着陆`);
+          }
         }
       } else if (e.code === 'Enter') {
         if (this.stage === 'captain-reveal') {
@@ -567,7 +664,7 @@ class AstralExpeditionApp {
           this.scene.skipCutscene();
         }
       } else if (e.code === 'KeyR') {
-        if (this.stage === 'flight' || this.stage === 'gameover') {
+        if (this.stage === 'flight' || this.stage === 'landed' || this.stage === 'gameover') {
           e.preventDefault();
           this.respawnCurrentCaptain();
         }

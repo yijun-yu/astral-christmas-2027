@@ -42,7 +42,7 @@ export class ExpeditionGameState {
   constructor(initialDifficulty = 'realistic') {
     this.difficultyId = DIFFICULTY_PRESETS[initialDifficulty] ? initialDifficulty : 'realistic';
     this.captain = null;
-    this.totalWorlds = 13; // 4 Outer Solar Giants + 9 Deep-Space Ultimate Wonders across 360° cosmos!
+    this.totalWorlds = 16; // Earth + Mars + 4 Outer Solar Giants + 9 Deep-Space Wonders + Voyager Easter Egg!
     this.resetRun();
   }
 
@@ -82,8 +82,26 @@ export class ExpeditionGameState {
     this.distanceTraveledKm = 0;
     this.slingshotCount = 0;
     this.encountersCleared = 0;
+    this.aegisShields = 0; // Realism-mode one-time life-saving Quantum Deflector earned via Planetary Landing!
+    this.landedWorlds = new Set();
     this.visitedBodies = new Set();
     this._wasInSlingshot = false;
+  }
+
+  recordPlanetLanding(site) {
+    const isFirstTime = !this.landedWorlds.has(site.siteId);
+    this.landedWorlds.add(site.siteId);
+    this.visitedBodies.add(site.siteId);
+    this.hullTempC = 20;
+    this.criticalExposureSec = 0;
+    this.hp = this.maxHp;
+
+    if (this.preset.oneHitKill) {
+      const gainedNewAegis = this.aegisShields < 1;
+      this.aegisShields = 1;
+      return { isFirstTime, grantedAegis: true, gainedNewAegis, healedFull: true };
+    }
+    return { isFirstTime, grantedAegis: false, gainedNewAegis: false, healedFull: true };
   }
 
   healHull(amount) {
@@ -107,6 +125,7 @@ export class ExpeditionGameState {
     else score += 15;
 
     score += this.visitedBodies.size * 7;
+    score += this.landedWorlds.size * 14;
     score += this.encountersCleared * 12;
     if (this.slingshotCount > 0) score += 8;
 
@@ -123,6 +142,7 @@ export class ExpeditionGameState {
   step(dt, flightStats, hazardReport) {
     const events = {
       hitTriggered: false,
+      aegisTriggered: false,
       slingshotTriggered: false,
       gameOverTriggered: false,
       victoryTriggered: false,
@@ -216,6 +236,13 @@ export class ExpeditionGameState {
         events.hitTriggered = true;
 
         if (this.preset.oneHitKill && hit.fatalInRealism) {
+          if (this.aegisShields > 0) {
+            this.aegisShields -= 1;
+            this.hitCooldown = 1.85;
+            this.criticalExposureSec = 0;
+            events.aegisTriggered = true;
+            return events;
+          }
           this._kill(hit.cause);
           events.damageTaken = this.maxHp;
           events.gameOverTriggered = true;
@@ -255,6 +282,14 @@ export class ExpeditionGameState {
           this.hp = Math.max(1, Math.round(this.maxHp * (1 - events.criticalRatio)));
 
           if (this.criticalExposureSec >= limitSec) {
+            if (this.aegisShields > 0) {
+              this.aegisShields -= 1;
+              this.criticalExposureSec = 0;
+              this.hp = this.maxHp;
+              this.hitCooldown = 1.85;
+              events.aegisTriggered = true;
+              return events;
+            }
             this._kill(fatalCause);
             events.hitTriggered = true;
             events.gameOverTriggered = true;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createLandingBeaconRig } from './homeWorlds.js';
 
 function createSoftStarTex() {
   const size = 128;
@@ -571,8 +572,9 @@ export class RogueCryoWorldSystem {
   constructor(sunDir = new THREE.Vector3(0.76, 0.24, 0.6).normalize(), quality = 'cinematic') {
     this.id = 'rogue_cryo_world';
     this.name = '流浪冰晶行星 · GLIESE-X';
-    this.subtitle = '深暗流浪行星 · 幽蓝冰脉与双倾角晶环';
+    this.subtitle = '深暗固态流浪行星 · 可低速着陆补给';
     this.waypointColor = '#7d8eff';
+    this.isLandable = true;
 
     this.radius = 94;
     this.position = new THREE.Vector3(880, -1120, 1780);
@@ -585,6 +587,18 @@ export class RogueCryoWorldSystem {
     this.planetUniforms = { uTime: { value: 0 }, uSunDir: { value: this.sunDir.clone() } };
     this._buildObsidianCryoBody();
     this._buildTwinTiltedCrystalRings();
+
+    // Landing beacon mounted cleanly at the northern obsidian pole between the twin crystal rings!
+    this.landingNormal = new THREE.Vector3(-0.22, 0.94, -0.26).normalize();
+    this.beacon = createLandingBeaconRig({
+      surfaceRadius: this.radius,
+      normalDir: this.landingNormal,
+      colorHex: 0x7cb8ff,
+      beamHeight: 68,
+      padRadius: 10.5,
+    });
+    this.group.add(this.beacon.group);
+    this._worldPadPos = new THREE.Vector3();
   }
 
   _buildObsidianCryoBody() {
@@ -702,21 +716,45 @@ export class RogueCryoWorldSystem {
     this.group.add(this.ring2);
   }
 
+  getLandingSite() {
+    this._worldPadPos.copy(this.position).addScaledVector(this.landingNormal, this.radius + 0.5);
+    return {
+      siteId: this.id,
+      siteName: '流浪冰晶行星 · 黑曜石极地遗迹坪',
+      subtitle: '双晶环极寒着陆点 · 护盾全满 / 真实模式 +1 层量子护盾',
+      worldPos: this._worldPadPos.clone(),
+      surfaceNormal: this.landingNormal.clone(),
+      approachRadius: 76,
+      surfaceRadius: this.radius,
+      safeSpeedKmS: 760,
+      isEasterEgg: false,
+    };
+  }
+
+  plantCaptainFlag(captainName) {
+    this.beacon.plantFlag(captainName);
+  }
+
+  resetLandingState() {
+    this.beacon.resetFlag();
+  }
+
   update(dt, elapsed) {
     this.planetUniforms.uTime.value = elapsed;
     this.planetMesh.rotation.y = elapsed * 0.024;
     this.ring1.rotation.y = elapsed * 0.04;
     this.ring2.rotation.y = -elapsed * 0.055;
+    this.beacon.update(dt, elapsed);
   }
 
-  evaluatePhysics(shipPos) {
+  evaluatePhysics(shipPos, shipVel, shipRadius = 3.6, isSafeLanding = false) {
     const toPlanet = new THREE.Vector3().subVectors(this.position, shipPos);
     const dist = Math.max(1.0, toPlanet.length());
     const forceVector = new THREE.Vector3();
-    if (dist < 380) {
+    if (dist < 380 && !isSafeLanding) {
       forceVector.copy(toPlanet).divideScalar(dist).multiplyScalar(Math.min(48, 260000 / (dist * dist)));
     }
-    const cryo = dist < 245 ? THREE.MathUtils.clamp((245 - dist) / 145, 0, 0.85) : 0;
+    const cryo = dist < 245 && !isSafeLanding ? THREE.MathUtils.clamp((245 - dist) / 145, 0, 0.85) : 0;
 
     return {
       bodyId: this.id,
@@ -733,7 +771,8 @@ export class RogueCryoWorldSystem {
       heatIntensity: 0,
       windIntensity: 0,
       inSlingshotZone: dist >= 130 && dist <= 220,
-      instantFatalCause: dist <= this.radius * 1.05 ? '撞击流浪冰晶行星黑曜石地壳 · 星舰粉碎解体' : null,
+      instantFatalCause:
+        !isSafeLanding && dist <= this.radius * 1.05 ? '超速撞击流浪冰晶行星黑曜石地壳 · 星舰粉碎解体' : null,
       continuousDps: 0,
       collisionHit: null,
       warningLevel: cryo > 0.25 ? 1 : 0,

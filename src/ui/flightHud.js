@@ -28,6 +28,8 @@ export class FlightHudUI {
     onVictorySnapshot,
     onVictoryNextCaptain,
     onVictoryContinue,
+    onDockedLiftoff,
+    onDockedSnapshot,
   }) {
     this.audio = audio;
     this.onLaunchCaptain = onLaunchCaptain;
@@ -37,6 +39,8 @@ export class FlightHudUI {
     this.onVictorySnapshot = onVictorySnapshot;
     this.onVictoryNextCaptain = onVictoryNextCaptain;
     this.onVictoryContinue = onVictoryContinue;
+    this.onDockedLiftoff = onDockedLiftoff;
+    this.onDockedSnapshot = onDockedSnapshot;
 
     this.flashOverlay = document.getElementById('flash-overlay');
     this.flightHudLayer = document.getElementById('flight-hud-layer');
@@ -55,9 +59,24 @@ export class FlightHudUI {
     this.hullBarFill = document.getElementById('hull-bar-fill');
     this.hullValueEl = document.getElementById('hull-value');
     this.hullModeBadge = document.getElementById('hull-mode-badge');
+    this.aegisShieldPill = document.getElementById('aegis-shield-pill');
     this.rocheMeterWrap = document.getElementById('roche-meter-wrap');
     this.rocheMeterFill = document.getElementById('roche-meter-fill');
     this.rocheMeterText = document.getElementById('roche-meter-text');
+
+    // Conditional Planetary Landing Approach HUD & Docked Vista Bar
+    this.landingApproachHud = document.getElementById('landing-approach-hud');
+    this.landSiteName = document.getElementById('land-site-name');
+    this.landSpeedBadge = document.getElementById('land-speed-badge');
+    this.landBarFill = document.getElementById('land-bar-fill');
+    this.landHintText = document.getElementById('land-hint-text');
+
+    this.dockedPanel = document.getElementById('docked-panel');
+    this.dockedSiteTitle = document.getElementById('docked-site-title');
+    this.dockedFlagBadge = document.getElementById('docked-flag-badge');
+    this.dockedRewardLine = document.getElementById('docked-reward-line');
+    this.btnDockedLiftoff = document.getElementById('btn-docked-liftoff');
+    this.btnDockedSnapshot = document.getElementById('btn-docked-snapshot');
 
     // Center Alert Banner
     this.alertBanner = document.getElementById('flight-alert-banner');
@@ -150,6 +169,14 @@ export class FlightHudUI {
       this.hideOverlays();
       if (this.onVictoryContinue) this.onVictoryContinue();
     });
+
+    this.btnDockedLiftoff?.addEventListener('click', () => {
+      if (this.onDockedLiftoff) this.onDockedLiftoff();
+    });
+
+    this.btnDockedSnapshot?.addEventListener('click', () => {
+      if (this.onDockedSnapshot) this.onDockedSnapshot();
+    });
   }
 
   setHudVisible(visible) {
@@ -160,6 +187,29 @@ export class FlightHudUI {
     this.personOverlay?.classList.add('hidden');
     this.gameOverOverlay?.classList.add('hidden');
     this.victoryOverlay?.classList.add('hidden');
+    this.dockedPanel?.classList.add('hidden');
+  }
+
+  showDockedPanel(site, captainName, reward) {
+    this.hideOverlays();
+    if (!this.dockedPanel) return;
+    this.dockedSiteTitle.textContent = site.siteName;
+    this.dockedFlagBadge.textContent = `🚩 班旗已插下 · ${captainName || '香农舰长'}`;
+    if (reward?.grantedAegis) {
+      this.dockedRewardLine.textContent = site.isEasterEgg
+        ? '🏆 隐藏彩蛋奖励：获赠 1 层应急量子偏转护盾 + 舰体热控重置 + 升空超载祝福！'
+        : '🛡 真实模式战略奖励：已装填 1 层【应急量子偏转护盾】，下次遭遇致命撞击将替你挡下一命！';
+    } else {
+      this.dockedRewardLine.textContent = site.isEasterEgg
+        ? '🏆 发现人类深空彩蛋！船体护盾已修复至 100%，随时点火升空开启极速祝福！'
+        : '✦ 船体护盾已全面修复至 100% · 舰体温度回归 20°C 稳态，按 W / Shift 随时点火升空！';
+    }
+    this.dockedPanel.classList.remove('hidden');
+    gsap.fromTo(this.dockedPanel, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' });
+  }
+
+  hideDockedPanel() {
+    this.dockedPanel?.classList.add('hidden');
   }
 
   triggerScreenFlash(colorMode = 'gold') {
@@ -282,7 +332,7 @@ export class FlightHudUI {
   /**
    * High-frequency HUD frame update (zero heavy DOM churn).
    */
-  updateTelemetry({ dt, gameState, flightStats, hazardReport, stepEvents, waypoints }) {
+  updateTelemetry({ dt, gameState, flightStats, hazardReport, stepEvents, landingStatus, waypoints }) {
     const preset = gameState.preset;
     const hpRatio = Math.max(0, Math.min(1, gameState.hp / Math.max(1, gameState.maxHp)));
 
@@ -309,6 +359,27 @@ export class FlightHudUI {
       this.hullModeBadge.textContent = preset.label;
     }
     this.hullModeBadge.style.color = preset.badgeColor;
+    if (this.aegisShieldPill) {
+      this.aegisShieldPill.classList.toggle('hidden', !(gameState.aegisShields > 0));
+    }
+
+    // Conditional Planetary Landing Corridor Approach HUD
+    if (this.landingApproachHud) {
+      const showLand = !!landingStatus?.active;
+      this.landingApproachHud.classList.toggle('hidden', !showLand);
+      if (showLand) {
+        this.landingApproachHud.classList.toggle('is-overspeed', !landingStatus.speedSafe);
+        this.landSiteName.textContent = `⏬ ${landingStatus.site.siteName}`;
+        this.landSpeedBadge.className = `land-speed-badge ${landingStatus.speedSafe ? 'is-safe' : 'is-fast'}`;
+        this.landSpeedBadge.textContent = landingStatus.speedSafe
+          ? '着陆速度达标 ✓'
+          : `超速 ${Math.round(landingStatus.speedKmS)} km/s`;
+        this.landBarFill.style.width = `${Math.round((landingStatus.progress || 0) * 100)}%`;
+        this.landHintText.textContent = landingStatus.speedSafe
+          ? '姿态稳定锁定中 · 保持低速自动泊岸，或按 L 立即着陆！'
+          : `请松开 SHIFT 并按住 SPACE 刹车降速至 ${landingStatus.safeSpeedKmS} km/s 以下！`;
+      }
+    }
 
     // Realistic Mode Lethal Environmental Countdown Bar (Jupiter Roche / Uranus Cryo / Neptune Storm!)
     const showCriticalMeter = preset.oneHitKill && stepEvents?.criticalSecondsLeft !== null;
@@ -421,7 +492,9 @@ export class FlightHudUI {
                   wp.offscreen ? `<span class="wp-arrow" style="color:${c}; transform: rotate(${arrowRot}deg)">▲</span>` : ''
                 }</div>
                 <div class="wp-meta" style="border-left-color:${c}">
-                  <span class="wp-name" style="color:${c}">${wp.name}</span>
+                  <span class="wp-name" style="color:${c}">${wp.name}${
+                    wp.isLandable ? '<span class="wp-land-tag">⏬可着陆</span>' : ''
+                  }</span>
                   <span class="wp-dist">${formatDistanceKm(wp.altKm)}</span>
                 </div>
               </div>

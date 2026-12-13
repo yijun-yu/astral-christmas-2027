@@ -21,6 +21,11 @@ import {
   DysonSphereSystem,
   RogueCryoWorldSystem,
 } from './celestial/extraWonders.js';
+import {
+  EarthHomeworldSystem,
+  MarsOutpostSystem,
+  VoyagerMonumentSystem,
+} from './celestial/homeWorlds.js';
 import { GalacticNebulaField } from './celestial/nebulaField.js';
 import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
 import { DynamicEncounterDirector } from './encounters/encounterDirector.js';
@@ -41,6 +46,7 @@ const ChromaticVignetteShader = {
     uHeatIntensity: { value: 0.0 },
     uSolarFlare: { value: 0.0 },
     uGammaGlitch: { value: 0.0 },
+    uVoidFold: { value: 0.0 },
     uTime: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
@@ -61,6 +67,7 @@ const ChromaticVignetteShader = {
     uniform float uHeatIntensity;
     uniform float uSolarFlare;
     uniform float uGammaGlitch;
+    uniform float uVoidFold;
     uniform float uTime;
     varying vec2 vUv;
 
@@ -149,6 +156,14 @@ const ChromaticVignetteShader = {
       if (uDangerPulse > 0.005) {
         float edge = smoothstep(0.24, 0.78, dist);
         col += vec3(0.95, 0.12, 0.22) * edge * uDangerPulse * 0.65;
+      }
+
+      // Einstein Closed-Universe Outer Rim Dark-Forest spacetime curvature distortion!
+      if (uVoidFold > 0.01) {
+        float rim = smoothstep(0.26, 0.85, dist);
+        float wave = 0.5 + 0.5 * sin(dist * 28.0 - uTime * 7.5);
+        vec3 foldTint = mix(vec3(0.24, 0.14, 0.68), vec3(0.42, 0.86, 1.0), wave * 0.45);
+        col = mix(col, col * 0.8 + foldTint * 0.55, rim * uVoidFold * 0.68);
       }
 
       float vig = smoothstep(0.98, 0.28, dist);
@@ -616,10 +631,12 @@ export class AstralTreeScene {
 
   _initSpaceWorld() {
     this.spaceEnv = new SpaceEnvironment(this.scene, this.sunDir, this.pixelRatio, this.quality);
-    // 14 colossal multi-hued 3D volumetric nebula clouds spanning ALL 360° quadrants!
+    // 20 colossal GPU-wrapped infinite streaming 3D volumetric nebulae spanning ALL 360° quadrants!
     this.galacticNebulaField = new GalacticNebulaField(this.scene, this.pixelRatio, this.quality);
 
-    // 13 Monumental Celestial Landmarks distributed across true 360° astronomical scale!
+    // 16 Monumental Celestial Landmarks across true 360° astronomical scale (including Earth homeport, Mars & Voyager Easter egg!)
+    this.earthHome = new EarthHomeworldSystem(this.sunDir, this.quality);
+    this.marsOutpost = new MarsOutpostSystem(this.sunDir, this.quality);
     this.jupiter = new JupiterSystem(this.sunDir, this.quality);
     this.saturn = new SaturnSystem(this.sunDir, this.quality);
     this.uranus = new UranusSystem(this.sunDir, this.quality);
@@ -632,9 +649,12 @@ export class AstralTreeScene {
     this.helixEye = new HelixEyeSystem(this.quality);
     this.dysonSphere = new DysonSphereSystem(this.quality);
     this.rogueCryoWorld = new RogueCryoWorldSystem(this.sunDir, this.quality);
+    this.voyagerMonument = new VoyagerMonumentSystem(this.quality);
     this.omegaGate = new WormholeGateSystem(this.quality);
 
     this.celestialSystems = [
+      this.earthHome,
+      this.marsOutpost,
       this.jupiter,
       this.saturn,
       this.uranus,
@@ -647,9 +667,25 @@ export class AstralTreeScene {
       this.helixEye,
       this.dysonSphere,
       this.rogueCryoWorld,
+      this.voyagerMonument,
       this.omegaGate,
     ];
     this.celestialSystems.forEach((sys) => this.scene.add(sys.group));
+
+    // Einstein Finite-Unbounded Closed Universe Constants (prevents flying lost into empty infinity!)
+    this.cosmosCenter = new THREE.Vector3(0, 0, -1400);
+    this.cosmosWarnRadius = 6100;
+    this.cosmosFoldRadius = 7500;
+
+    // Conditional Planetary Landing state machine
+    this.landingLockProgress = 0;
+    this.landingTargetSys = null;
+    this.landingTargetSite = null;
+    this.landingCooldown = 0;
+    this.landedSys = null;
+    this.landedSite = null;
+    this.landedOrbitAngle = 0;
+    this._landedFrame = null;
 
     // 3A Non-scripted Deep-Space Dynamic Encounter Director
     this.encounters = new DynamicEncounterDirector(this.scene, this.sunDir, this.celestialSystems, this.quality);
@@ -1464,11 +1500,21 @@ export class AstralTreeScene {
     this.chromaticPass.uniforms.uHeatIntensity.value = 0;
     this.chromaticPass.uniforms.uSolarFlare.value = 0;
     this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+    this.chromaticPass.uniforms.uVoidFold.value = 0;
+    this.landingLockProgress = 0;
+    this.landingTargetSys = null;
+    this.landingTargetSite = null;
+    this.landingCooldown = 0;
+    this.landedSys = null;
+    this.landedSite = null;
+    this._landedFrame = null;
+    this.celestialSystems?.forEach((s) => s.resetLandingState?.());
     this.encounters?.reset();
     this.omegaGate?.resetCooldown();
     this._setSanctuaryBackdropMode(false);
 
     this.flight.resetToSpawn();
+    this.camera.up.set(0, 1, 0);
     this.arkGroup.position.copy(this.flight.position);
     this.arkGroup.quaternion.copy(this.flight.headingQuat);
     this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, 0);
@@ -1670,6 +1716,7 @@ export class AstralTreeScene {
         name: sys.name,
         color: sys.waypointColor || '#f5d58a',
         isGoal: sys.id === 'omega_gate',
+        isLandable: !!sys.isLandable,
         isFar: distUnits > 2600 && sys.id !== 'omega_gate',
         distUnits,
         altKm,
@@ -1961,6 +2008,7 @@ export class AstralTreeScene {
     this.chromaticPass.uniforms.uHeatIntensity.value = 0;
     this.chromaticPass.uniforms.uSolarFlare.value = 0;
     this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+    this.chromaticPass.uniforms.uVoidFold.value = 0;
 
     tl.to(this.warpStreakMat, { opacity: 0.92, duration: 0.45, ease: 'power2.in' }, 0);
     tl.to(this.camera, { fov: 84, duration: 0.58, ease: 'power3.in', onUpdate: () => this.camera.updateProjectionMatrix() }, 0);
@@ -2146,8 +2194,133 @@ export class AstralTreeScene {
     return this.renderer.domElement.toDataURL('image/png');
   }
 
+  /**
+   * Cinema Conditional Orbital Touchdown Sequence (Expansion Batch 1):
+   * Gracefully uprights the Christmas Tree Ark onto the solid world's holographic landing pad,
+   * unfurls the Captain's glowing 3D Class Flag, and settles into a breathtaking low-angle planetary horizon vista!
+   */
+  playLandingSequence(sys, site, captainName = '', onTouchdown = null) {
+    if (!sys || !site) return;
+    this.cancelCutscene();
+    this.isCutscene = true;
+    this.cameraMode = 'landing';
+    this.flight.enabled = false;
+    this.flight.clearInputs();
+    this.controls.enabled = false;
+    this.encounters?.reset();
+    this.landingLockProgress = 0;
+    this.landedSys = sys;
+    this.landedSite = site;
+
+    const upN = site.surfaceNormal.clone().normalize();
+    const landPos = site.worldPos.clone().addScaledVector(upN, 4.4);
+    const startPos = this.arkGroup.position.clone();
+    const startQuat = this.arkGroup.quaternion.clone();
+    const targetQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), upN);
+
+    const refVec = Math.abs(upN.y) < 0.92 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+    const tangA = new THREE.Vector3().crossVectors(refVec, upN).normalize();
+    const tangB = new THREE.Vector3().crossVectors(upN, tangA).normalize();
+    const lookTarget = landPos.clone().addScaledVector(upN, 2.2);
+    const camEndPos = landPos.clone().addScaledVector(tangA, 22.5).addScaledVector(upN, 5.6);
+
+    this._landedFrame = { landPos, upN, tangA, tangB, lookTarget };
+    this.cutsceneLookTarget = lookTarget.clone();
+
+    const startCamUp = this.camera.up.clone().normalize();
+    const blend = { t: 0 };
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        this.isCutscene = false;
+        this.cameraMode = 'landed';
+        this.landedOrbitAngle = 0;
+        if (onTouchdown) onTouchdown(site);
+      },
+    });
+    this.activeTimeline = tl;
+
+    tl.to(this.arkAttitudeGroup.rotation, { x: 0, z: 0, duration: 1.4, ease: 'power2.out' }, 0);
+    tl.to(
+      blend,
+      {
+        t: 1,
+        duration: 1.95,
+        ease: 'power3.inOut',
+        onUpdate: () => {
+          this.arkGroup.position.lerpVectors(startPos, landPos, blend.t);
+          this.arkGroup.quaternion.copy(startQuat).slerp(targetQuat, blend.t);
+          this.camera.up.copy(startCamUp).lerp(upN, blend.t).normalize();
+        },
+      },
+      0
+    );
+    tl.to(
+      this.camera.position,
+      { x: camEndPos.x, y: camEndPos.y, z: camEndPos.z, duration: 2.0, ease: 'power3.inOut' },
+      0
+    );
+    tl.to(
+      this.camera,
+      { fov: 44, duration: 1.8, ease: 'power2.out', onUpdate: () => this.camera.updateProjectionMatrix() },
+      0
+    );
+    tl.call(
+      () => {
+        sys.plantCaptainFlag?.(captainName);
+        this._triggerBurst(new THREE.Vector3(0, -1.5, 0), 0x76f5de, 0.85);
+      },
+      null,
+      1.55
+    );
+  }
+
+  /**
+   * Ignites upward thrusters to launch smoothly off a landed planet back into 360° open-universe flight!
+   */
+  launchFromLandedPlanet(onLaunched = null) {
+    if (this.cameraMode !== 'landed' || !this._landedFrame) return false;
+    const { landPos, upN } = this._landedFrame;
+
+    const launchPos = landPos.clone().addScaledVector(upN, 30);
+    const launchQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), upN);
+
+    this.flight.position.copy(launchPos);
+    this.flight.headingQuat.copy(launchQuat);
+    this.flight._syncBasis();
+    this.flight.velocity.copy(upN).multiplyScalar(68);
+    this.flight.triggerSlingshotBoost();
+    this.flight.camPos
+      .copy(launchPos)
+      .addScaledVector(this.flight.forwardDir, -24)
+      .addScaledVector(this.flight.upDir, 5.5);
+    this.flight.camLookAt.copy(launchPos).addScaledVector(this.flight.forwardDir, 28);
+    this.flight.camUp.copy(this.flight.upDir);
+    this.camera.up.copy(this.flight.upDir);
+
+    this.arkGroup.position.copy(launchPos);
+    this.arkGroup.quaternion.copy(launchQuat);
+    this.propulsion.setVisible(true);
+    this._triggerBurst(new THREE.Vector3(0, -3.0, 0), 0x62dcff, 1.0);
+
+    this.landingCooldown = 6.0;
+    this.landingLockProgress = 0;
+    this.landingTargetSys = null;
+    this.landingTargetSite = null;
+    this.landedSys = null;
+    this.landedSite = null;
+    this._landedFrame = null;
+    this.cameraMode = 'flight';
+    this.flightPaused = false;
+    this.flight.enabled = true;
+
+    if (onLaunched) onLaunched();
+    return true;
+  }
+
   getNearestLandmarkName() {
     if (this.isShannonMode) return '星海彼岸圣域 · 3D SHANNON';
+    if (this.cameraMode === 'landed' && this.landedSite) return `已着陆 · ${this.landedSite.siteName}`;
     let best = null;
     let bestDist = Infinity;
     for (const sys of this.celestialSystems) {
@@ -2208,13 +2381,13 @@ export class AstralTreeScene {
     this.nebulaUniforms.uTime.value = this.elapsed;
     this.chromaticPass.uniforms.uTime.value = this.elapsed;
 
-    // 1) Update all 13 celestial systems + 360° galactic nebula field!
-    this.galacticNebulaField?.update(dt, this.elapsed);
+    // 1) Update all 16 celestial systems + infinite GPU-wrapped 360° galactic nebula field!
+    this.galacticNebulaField?.update(dt, this.elapsed, this.flight.position);
     for (const sys of this.celestialSystems) {
       sys.update(dt, this.elapsed, this.flight.position, this.camera);
     }
 
-    // 2) Active 360° Starship Flight + Real Multi-Planet Physics & Interplanetary Corridor Evaluation
+    // 2) Active 360° Starship Flight + Real Multi-Planet Physics, Conditional Landing & Einstein Closed Cosmos Fold
     let flightStats = {
       speed: 0,
       stepDistance: 0,
@@ -2227,10 +2400,88 @@ export class AstralTreeScene {
     let primaryHazard = null;
     let corridorBoostLabel = null;
     let encounterReport = null;
+    let landingStatus = null;
+    let spaceTimeFolded = false;
     let solarFlareVisual = 0;
     let gammaGlitchVisual = 0;
+    let voidDepthVisual = 0;
 
     if (this.cameraMode === 'flight' && !this.flightPaused) {
+      if (this.landingCooldown > 0) this.landingCooldown = Math.max(0, this.landingCooldown - dt);
+
+      // Evaluate Conditional Orbital Landing Beacon Approach BEFORE planetary surface physics!
+      let safeLandingSysId = null;
+      const curSpeedKmS = this.flight.velocity.length() * 18.5;
+      if (this.landingCooldown <= 0) {
+        let bestLandSys = null;
+        let bestLandSite = null;
+        let bestPadDist = Infinity;
+        for (const sys of this.celestialSystems) {
+          if (!sys.isLandable || !sys.getLandingSite) continue;
+          const site = sys.getLandingSite();
+          const dPad = this.flight.position.distanceTo(site.worldPos);
+          if (dPad < site.approachRadius && dPad < bestPadDist) {
+            bestPadDist = dPad;
+            bestLandSys = sys;
+            bestLandSite = site;
+          }
+        }
+
+        if (bestLandSys && bestLandSite) {
+          const speedSafe = curSpeedKmS <= bestLandSite.safeSpeedKmS;
+          if (speedSafe) {
+            safeLandingSysId = bestLandSys.id;
+            this.landingLockProgress = Math.min(1, this.landingLockProgress + dt / 1.75);
+          } else {
+            this.landingLockProgress = Math.max(0, this.landingLockProgress - dt * 1.6);
+          }
+          this.landingTargetSys = bestLandSys;
+          this.landingTargetSite = bestLandSite;
+          landingStatus = {
+            active: true,
+            sys: bestLandSys,
+            site: bestLandSite,
+            distToPad: bestPadDist,
+            speedKmS: curSpeedKmS,
+            safeSpeedKmS: bestLandSite.safeSpeedKmS,
+            speedSafe,
+            progress: this.landingLockProgress,
+            triggeredTouchdown: this.landingLockProgress >= 1.0,
+          };
+        } else {
+          this.landingLockProgress = Math.max(0, this.landingLockProgress - dt * 2.5);
+          this.landingTargetSys = null;
+          this.landingTargetSite = null;
+        }
+      }
+
+      // Einstein Finite-Unbounded Closed Universe Boundary (Dark Forest Rim -> Space-Time Curvature Fold!)
+      const relCosmos = new THREE.Vector3().subVectors(this.flight.position, this.cosmosCenter);
+      const distCosmos = relCosmos.length();
+      if (distCosmos > this.cosmosWarnRadius) {
+        voidDepthVisual = THREE.MathUtils.clamp(
+          (distCosmos - this.cosmosWarnRadius) / (this.cosmosFoldRadius - this.cosmosWarnRadius),
+          0,
+          1
+        );
+      }
+      if (distCosmos >= this.cosmosFoldRadius) {
+        const oldPos = this.flight.position.clone();
+        const newPos = this.cosmosCenter
+          .clone()
+          .addScaledVector(relCosmos.normalize(), -(this.cosmosWarnRadius - 680));
+        const shiftDelta = new THREE.Vector3().subVectors(newPos, oldPos);
+        this.flight.position.copy(newPos);
+        this.flight.camPos.add(shiftDelta);
+        this.flight.camLookAt.add(shiftDelta);
+        this.encounters?.reset();
+        this.chromaticPass.uniforms.uGlowColor.value.setHex(0x88e6ff);
+        this.chromaticPass.uniforms.uRadialGlow.value = 0.85;
+        gsap.to(this.chromaticPass.uniforms.uRadialGlow, { value: 0, duration: 0.95, ease: 'power2.out' });
+        spaceTimeFolded = true;
+        voidDepthVisual = 0;
+      }
+
       // Sum real forces (gravity wells + Neptune supersonic crosswinds) & pick highest-priority / closest world
       const totalForce = new THREE.Vector3();
       let maxHazardShake = 0;
@@ -2241,7 +2492,12 @@ export class AstralTreeScene {
       let empTorque = 0;
 
       for (const sys of this.celestialSystems) {
-        const rep = sys.evaluatePhysics(this.flight.position, this.flight.velocity, 3.6);
+        const rep = sys.evaluatePhysics(
+          this.flight.position,
+          this.flight.velocity,
+          3.6,
+          safeLandingSysId === sys.id
+        );
         if (rep.forceVector) totalForce.add(rep.forceVector);
         if (rep.altitude < nearestAltitude) nearestAltitude = rep.altitude;
         maxHazardShake = Math.max(maxHazardShake, rep.hazardDepth || 0, (rep.windIntensity || 0) * 0.65);
@@ -2263,7 +2519,7 @@ export class AstralTreeScene {
         }
       }
 
-      // Evaluate 3A Dynamic Deep-Space Encounters (Comet, Meteor Swarm, Solar Flare, Anomaly, USS!)
+      // Evaluate 3A Dynamic Deep-Space Encounters (10 dynamic events + Dark Forest Outer Rim escalation!)
       if (this.encounters) {
         encounterReport = this.encounters.update(
           dt,
@@ -2273,7 +2529,8 @@ export class AstralTreeScene {
           this.flight.rightDir,
           this.flight.upDir,
           this.flight.warpFactor > 0.35,
-          3.6
+          3.6,
+          voidDepthVisual
         );
         if (encounterReport.forceVector) totalForce.add(encounterReport.forceVector);
         solarFlareVisual = encounterReport.solarFlareVisual || 0;
@@ -2389,17 +2646,55 @@ export class AstralTreeScene {
       this.chromaticPass.uniforms.uDangerPulse.value = this.dangerPulse;
       this.chromaticPass.uniforms.uSolarFlare.value = solarFlareVisual;
       this.chromaticPass.uniforms.uGammaGlitch.value = gammaGlitchVisual;
+      this.chromaticPass.uniforms.uVoidFold.value = THREE.MathUtils.lerp(
+        this.chromaticPass.uniforms.uVoidFold.value,
+        voidDepthVisual,
+        Math.min(1, dt * 4)
+      );
+
+      if (voidDepthVisual > 0.04 && primaryHazard && primaryHazard.warningLevel < 2) {
+        primaryHazard = {
+          ...primaryHazard,
+          warningLevel: 1,
+          warningText: '🌌 黑暗森林边界 · OUTER RIM SPACE-TIME CURVATURE',
+          warningSub: '已驶出核心星域，极危天灾频率激增！继续深入将触发爱因斯坦时空曲率折跃！',
+        };
+      }
 
       this.propulsion.update(dt, this.elapsed, flightStats.throttle, flightStats.warpFactor, critPulse);
       if (primaryHazard) primaryHazard.windIntensity = Math.max(primaryHazard.windIntensity || 0, maxWind);
+    } else if (this.cameraMode === 'landed' && this._landedFrame) {
+      this.chromaticPass.uniforms.uSolarFlare.value = 0;
+      this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+      this.chromaticPass.uniforms.uVoidFold.value = 0;
+      this.chromaticPass.uniforms.uDangerPulse.value = 0;
+      this.landedOrbitAngle += dt * 0.14;
+      const { landPos, upN, tangA, tangB, lookTarget } = this._landedFrame;
+      const r = 22.5;
+      this.camera.position
+        .copy(landPos)
+        .addScaledVector(tangA, Math.cos(this.landedOrbitAngle) * r)
+        .addScaledVector(tangB, Math.sin(this.landedOrbitAngle) * r)
+        .addScaledVector(upN, 5.6);
+      this.camera.up.copy(upN);
+      this.camera.lookAt(lookTarget);
+      this.propulsion.update(dt, this.elapsed, 0.12, 0.0, 0.0);
+    } else if (this.cameraMode === 'landing') {
+      this.chromaticPass.uniforms.uSolarFlare.value = 0;
+      this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+      this.chromaticPass.uniforms.uVoidFold.value = 0;
+      if (this.cutsceneLookTarget) this.camera.lookAt(this.cutsceneLookTarget);
+      this.propulsion.update(dt, this.elapsed, 0.35, 0.0, 0.0);
     } else if (this.cameraMode === 'gameover') {
       this.chromaticPass.uniforms.uSolarFlare.value = 0;
       this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+      this.chromaticPass.uniforms.uVoidFold.value = 0;
       this.camera.position.addScaledVector(this.flight.forwardDir, -3.5 * dt);
       this.camera.lookAt(this.arkGroup.position);
     } else {
       this.chromaticPass.uniforms.uSolarFlare.value = 0;
       this.chromaticPass.uniforms.uGammaGlitch.value = 0;
+      this.chromaticPass.uniforms.uVoidFold.value = 0;
       this.propulsion.update(dt, this.elapsed, 0.25, 0.0, 0.0);
     }
 
@@ -2535,6 +2830,8 @@ export class AstralTreeScene {
         hazardReport: primaryHazard,
         corridorBoostLabel,
         encounterReport,
+        landingStatus,
+        spaceTimeFolded,
         encounterLogs: this.encounters ? this.encounters.consumeNotifications() : [],
         waypoints: [...planetWps, ...encWps],
         activeFlight: this.cameraMode === 'flight' && !this.flightPaused,
