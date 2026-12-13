@@ -25,6 +25,7 @@ export class FlightHudUI {
     onGameOverNextCaptain,
     onGameOverRetry,
     onVictoryFinale,
+    onVictorySnapshot,
     onVictoryNextCaptain,
     onVictoryContinue,
   }) {
@@ -33,6 +34,7 @@ export class FlightHudUI {
     this.onGameOverNextCaptain = onGameOverNextCaptain;
     this.onGameOverRetry = onGameOverRetry;
     this.onVictoryFinale = onVictoryFinale;
+    this.onVictorySnapshot = onVictorySnapshot;
     this.onVictoryNextCaptain = onVictoryNextCaptain;
     this.onVictoryContinue = onVictoryContinue;
 
@@ -40,6 +42,7 @@ export class FlightHudUI {
     this.flightHudLayer = document.getElementById('flight-hud-layer');
     this.waypointsLayer = document.getElementById('waypoints-layer');
     this.reticleEl = document.getElementById('flight-reticle');
+    this.mouseSteerPip = document.getElementById('mouse-steer-pip');
 
     // Captain & world discovery top badges
     this.captainNameTop = document.getElementById('captain-name-top');
@@ -97,6 +100,7 @@ export class FlightHudUI {
     this.vicEncountersEl = document.getElementById('vic-stat-encounters');
     this.vicSpeedEl = document.getElementById('vic-stat-speed');
     this.btnVicFinale = document.getElementById('btn-vic-finale');
+    this.btnVicSnapshot = document.getElementById('btn-vic-snapshot');
     this.btnVicNextCaptain = document.getElementById('btn-vic-next-captain');
     this.btnVicContinue = document.getElementById('btn-vic-continue');
 
@@ -129,6 +133,10 @@ export class FlightHudUI {
       this.audio.playClick();
       this.hideOverlays();
       if (this.onVictoryFinale) this.onVictoryFinale();
+    });
+
+    this.btnVicSnapshot?.addEventListener('click', () => {
+      if (this.onVictorySnapshot) this.onVictorySnapshot();
     });
 
     this.btnVicNextCaptain?.addEventListener('click', () => {
@@ -349,11 +357,20 @@ export class FlightHudUI {
       this.telAttitude.dataset.state = 'cruise';
     }
 
-    // 3) Center Reticle reactivity
+    // 3) Center Reticle & Virtual Mouse-Joystick Pip reactivity
     if (this.reticleEl) {
       this.reticleEl.classList.toggle('is-warp', flightStats.isWarping);
       this.reticleEl.classList.toggle('is-slingshot', flightStats.isSlingshot);
       this.reticleEl.classList.toggle('is-danger', !!hazardReport?.inCriticalZone);
+    }
+    if (this.mouseSteerPip) {
+      const showPip = !!flightStats.mouseActive;
+      this.mouseSteerPip.classList.toggle('hidden', !showPip);
+      if (showPip) {
+        const px = (flightStats.mouseSteerX || 0) * 86;
+        const py = -(flightStats.mouseSteerY || 0) * 64;
+        this.mouseSteerPip.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+      }
     }
 
     // 4) Dynamic Warning / Slingshot Center Alert Banner

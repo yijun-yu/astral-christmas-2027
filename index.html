@@ -72,6 +72,18 @@
         <kbd class="mini-kbd">G</kbd>
       </button>
 
+      <!-- Mouse Cursor-Follow Steering Toggle (V) -->
+      <button id="btn-mouse-follow" class="icon-pill-btn" title="切换单手鼠标引导飞行 (V) · 平时也可左键拖拽转向">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="6" y="2" width="12" height="20" rx="6"/><line x1="12" y1="6" x2="12" y2="10"/></svg>
+        <span>鼠控</span>
+      </button>
+
+      <!-- Instant Cinema Space Postcard Snapshot (P) -->
+      <button id="btn-snapshot" class="icon-pill-btn" title="拍摄此刻 16:9 太空纪念大片 (P)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>拍照</span>
+      </button>
+
       <button id="btn-toggle-labels" class="icon-pill-btn" title="显示树上已点亮姓名 (N)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2z"/></svg>
         <span>星名</span>
@@ -100,10 +112,11 @@
     <!-- Real-time 3A Deep-Space Encounter Radar Feed (Top-Left, auto-fades cleanly) -->
     <div id="event-log-feed" class="event-log-feed" aria-live="polite"></div>
 
-    <!-- Center Hairline Flight Reticle -->
+    <!-- Center Hairline Flight Reticle + Dynamic Mouse Steering Pip -->
     <div id="flight-reticle" class="flight-reticle" aria-hidden="true">
       <span class="ret-bracket ret-l"></span>
       <span class="ret-dot"></span>
+      <span id="mouse-steer-pip" class="mouse-steer-pip hidden"></span>
       <span class="ret-bracket ret-r"></span>
     </div>
 
@@ -164,10 +177,10 @@
       <div class="telemetry-footer">
         <span id="tel-attitude" class="attitude-chip" data-state="cruise">方舟巡航 · CRUISE</span>
         <div class="keybind-strip">
-          <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> 360°转向</span>
-          <span><kbd>Q</kbd><kbd>E</kbd> 滚转</span>
-          <span><kbd>SHIFT</kbd> 曲速/融冰</span>
-          <span><kbd>SPACE</kbd> 悬停</span>
+          <span><kbd>WASD</kbd>/<kbd>鼠标拖拽</kbd> 360°转向</span>
+          <span><kbd>SHIFT</kbd>/<kbd>右键</kbd> 曲速</span>
+          <span><kbd>V</kbd> 鼠控引导</span>
+          <span><kbd>P</kbd> 拍大片</span>
           <span><kbd>G</kbd> 抽舰长</span>
         </div>
       </div>
@@ -309,11 +322,14 @@
           <span class="btn-glint"></span>
           <span>✦ 点亮全班 · 触发 3D SHANNON 终章</span>
         </button>
+        <button id="btn-vic-snapshot" class="secondary-celestial-btn">
+          📸 保存通关大片 (P)
+        </button>
         <button id="btn-vic-next-captain" class="secondary-celestial-btn">
-          抽取下一位舰长挑战 (G) ›
+          抽下一位舰长 (G) ›
         </button>
         <button id="btn-vic-continue" class="ghost-celestial-btn">
-          ↺ 继续留守深空自由探索
+          ↺ 继续自由探索
         </button>
       </div>
     </div>
@@ -370,13 +386,17 @@
         </div>
 
         <div class="host-group">
-          <label class="host-label">星舰紧急复位与随机奇遇演示</label>
+          <label class="host-label">太空实景高清拍照与星舰管理</label>
+          <div class="host-action-row">
+            <button id="btn-host-snap-postcard" class="host-btn-sm">📸 导出 16:9 纪念大片 PNG (P)</button>
+            <button id="btn-host-snap-raw" class="host-btn-sm">🖼 导出零字幕纯享壁纸 PNG</button>
+          </div>
           <div class="host-action-row">
             <button id="btn-host-trigger-event" class="host-btn-gold">⚡ 立即触发随机深空事件 (T)</button>
             <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
             <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>
-          <p class="host-help">航行中后台 AI 导演会自动每隔 12~19 秒随机生成彗星、陨石群、太阳耀斑、引力漩涡或未知信号源；班会现场也可随时按 <code>T</code> 立即加戏！</p>
+          <p class="host-help">快捷键：<code>WASD / 鼠标左键拖拽</code> 360°转向 · <code>Q/E</code> 滚转 · <code>Shift / 鼠标右键</code> 曲速平冲 · <code>滚轮</code> 巡航油门 · <code>V</code> 单手鼠标引导 · <code>P</code> 拍照留念 · <code>T</code> 触发奇遇 · <code>G</code> 抽舰长 · <code id="help-finale-key">Shift + F</code> 终章重塑</p>
         </div>
 
         <div class="host-group">

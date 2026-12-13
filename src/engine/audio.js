@@ -299,6 +299,16 @@ export class AstralAudioEngine {
     });
   }
 
+  /** Tactile sci-fi camera shutter click + crystalline capture chime */
+  playCameraShutter() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.075, 4200, 1200, 0.14);
+    this._noiseSweep(t + 0.055, 0.06, 2800, 900, 0.1);
+    this._tone(1318.5, t + 0.06, 0.24, 'sine', 0.06);
+  }
+
   /** Catastrophic Hull Breach / Game Over explosion + radio signal lost drop */
   playGameOverBreach() {
     const ctx = this._ensureContext();

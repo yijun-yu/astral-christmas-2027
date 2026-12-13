@@ -43,9 +43,20 @@ export class FlightController {
 
     // Speed tuning (Local Cruise -> Local Warp -> Deep-Space Hyper-Cruise with automatic proximity braking!)
     this.cruiseSpeed = 42;
+    this.cruiseThrottleMult = 1.0; // Adjustable via mouse wheel (0.05 hover .. 1.8 brisk cruise!)
     this.warpSpeed = 225;
     this.hyperCruiseSpeed = 780;
     this.slingshotBonusSpeed = 120;
+
+    // Optional Mouse Flight state (Drag-to-Steer always works; Mouse-Follow toggle via V!)
+    this.mouseFollowMode = false;
+    this.mouseDragging = false;
+    this.mouseRightWarp = false;
+    this.mouseLeftWarp = false; // In follow mode, LMB = Warp, RMB = Brake!
+    this.mouseNdcX = 0; // -1..+1 relative to viewport center
+    this.mouseNdcY = 0;
+    this.mouseSteerX = 0; // Smoothed -1..+1 yaw deflection
+    this.mouseSteerY = 0; // Smoothed -1..+1 pitch deflection
 
     // Spring-damped cinema chase camera following ship's true 3D local UP vector
     this.camPos = new THREE.Vector3(0, 20, 108);
@@ -75,7 +86,76 @@ export class FlightController {
 
     this.enabled = true;
     this._bindKeyboard();
+    this._bindMouse();
     this.resetToSpawn();
+  }
+
+  setMouseFollowMode(enabled) {
+    this.mouseFollowMode = !!enabled;
+    if (!this.mouseFollowMode) {
+      this.mouseLeftWarp = false;
+      this.mouseSteerX = 0;
+      this.mouseSteerY = 0;
+    }
+  }
+
+  _bindMouse() {
+    const isCanvasTarget = (el) => el && el.id === 'webgl-canvas';
+
+    const updateNdc = (e) => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      this.mouseNdcX = THREE.MathUtils.clamp((e.clientX / w) * 2 - 1, -1, 1);
+      this.mouseNdcY = THREE.MathUtils.clamp(-((e.clientY / h) * 2 - 1), -1, 1);
+    };
+
+    window.addEventListener('pointerdown', (e) => {
+      if (!this.enabled || !isCanvasTarget(e.target)) return;
+      updateNdc(e);
+      if (e.button === 0) {
+        if (this.mouseFollowMode) {
+          this.mouseLeftWarp = true;
+        } else {
+          this.mouseDragging = true;
+        }
+      } else if (e.button === 2) {
+        this.mouseRightWarp = true;
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!this.enabled) return;
+      if (this.mouseFollowMode || this.mouseDragging) {
+        updateNdc(e);
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 0) {
+        this.mouseDragging = false;
+        this.mouseLeftWarp = false;
+      } else if (e.button === 2) {
+        this.mouseRightWarp = false;
+      }
+    });
+
+    // Prevent right-click menu ONLY on the 3D WebGL canvas so RMB Warp/Brake feels like a native 3A game!
+    window.addEventListener('contextmenu', (e) => {
+      if (isCanvasTarget(e.target)) {
+        e.preventDefault();
+      }
+    });
+
+    // Smooth mouse-wheel cruise throttle fine-tuning (scroll down to hover, scroll up to cruise faster!)
+    window.addEventListener(
+      'wheel',
+      (e) => {
+        if (!this.enabled || !isCanvasTarget(e.target)) return;
+        const delta = -Math.sign(e.deltaY) * 0.14;
+        this.cruiseThrottleMult = THREE.MathUtils.clamp(this.cruiseThrottleMult + delta, 0.04, 1.85);
+      },
+      { passive: true }
+    );
   }
 
   _bindKeyboard() {
@@ -125,6 +205,9 @@ export class FlightController {
     window.addEventListener('keydown', (e) => mapKey(e, true));
     window.addEventListener('keyup', (e) => mapKey(e, false));
     window.addEventListener('blur', () => this.clearInputs());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.clearInputs();
+    });
   }
 
   clearInputs() {
@@ -136,6 +219,11 @@ export class FlightController {
     this.keys.rollRight = false;
     this.keys.warp = false;
     this.keys.brake = false;
+    this.mouseDragging = false;
+    this.mouseLeftWarp = false;
+    this.mouseRightWarp = false;
+    this.mouseSteerX = 0;
+    this.mouseSteerY = 0;
   }
 
   resetToSpawn() {
@@ -148,6 +236,7 @@ export class FlightController {
     this.warpFactor = 0;
     this.hyperCruiseFactor = 0;
     this.warpHoldSec = 0;
+    this.cruiseThrottleMult = 1.0;
     this.treePitchTilt = 0.14;
     this.throttle = 0.45;
     this.slingshotBoostTimer = 0;
@@ -198,6 +287,7 @@ export class FlightController {
     let rollInput = 0;
     let wantWarp = false;
     let wantBrake = false;
+    let mouseActive = false;
 
     if (this.enabled) {
       if (this.keys.left) yawInput += 1;
@@ -206,8 +296,40 @@ export class FlightController {
       if (this.keys.down) pitchInput -= 1;
       if (this.keys.rollLeft) rollInput += 1;
       if (this.keys.rollRight) rollInput -= 1;
-      wantWarp = this.keys.warp;
-      wantBrake = this.keys.brake;
+
+      // Seamless Mouse Virtual-Joystick Steering (Drag LMB anytime OR Cursor-Follow mode!)
+      // Keyboard always overrides cleanly if the player touches WASD!
+      const hasKeyboardSteer = yawInput !== 0 || pitchInput !== 0;
+      if (!hasKeyboardSteer && (this.mouseFollowMode || this.mouseDragging)) {
+        mouseActive = true;
+        const deadzone = 0.08;
+        const mag = Math.hypot(this.mouseNdcX, this.mouseNdcY);
+        let sx = 0;
+        let sy = 0;
+        if (mag > deadzone) {
+          const scaled = Math.min(1, (mag - deadzone) / (0.82 - deadzone));
+          // Quadratic response curve: ultra-fine precision near center, brisk 360° turns near edge!
+          const curved = Math.pow(scaled, 1.35);
+          sx = (this.mouseNdcX / mag) * curved;
+          sy = (this.mouseNdcY / mag) * curved;
+        }
+        this.mouseSteerX = THREE.MathUtils.lerp(this.mouseSteerX, sx, Math.min(1, dt * 10));
+        this.mouseSteerY = THREE.MathUtils.lerp(this.mouseSteerY, sy, Math.min(1, dt * 10));
+        // Cursor right (+X) turns ship RIGHT (-yaw); cursor up (+Y) pitches ship UP (+pitch)
+        yawInput = -this.mouseSteerX;
+        pitchInput = this.mouseSteerY;
+      } else {
+        this.mouseSteerX = THREE.MathUtils.lerp(this.mouseSteerX, 0, Math.min(1, dt * 10));
+        this.mouseSteerY = THREE.MathUtils.lerp(this.mouseSteerY, 0, Math.min(1, dt * 10));
+      }
+
+      if (this.mouseFollowMode) {
+        wantWarp = this.keys.warp || this.mouseLeftWarp;
+        wantBrake = this.keys.brake || this.mouseRightWarp;
+      } else {
+        wantWarp = this.keys.warp || this.mouseRightWarp;
+        wantBrake = this.keys.brake;
+      }
     }
 
     // 1) Snappy yet cinema-weighted 360° local-axis angular rates (zero pitch lock!)
@@ -275,9 +397,9 @@ export class FlightController {
     const effectiveCryoPenalty = wantWarp ? cryoSlow * 0.32 : cryoSlow * 0.65;
     const thrustMult = Math.max(0.32, 1.0 - effectiveCryoPenalty);
 
-    let targetSpeed = this.cruiseSpeed * thrustMult;
-    let targetThrottle = 0.45;
-    if (wantBrake) {
+    let targetSpeed = this.cruiseSpeed * this.cruiseThrottleMult * thrustMult;
+    let targetThrottle = Math.min(0.85, 0.45 * this.cruiseThrottleMult);
+    if (wantBrake || this.cruiseThrottleMult <= 0.08) {
       targetSpeed = 1.8;
       targetThrottle = 0.08;
     } else if (wantWarp) {
@@ -361,8 +483,11 @@ export class FlightController {
       throttle: this.throttle,
       isWarping: this.warpFactor > 0.35,
       isHyperCruise: this.hyperCruiseFactor > 0.25,
-      isBraking: wantBrake,
+      isBraking: wantBrake || this.cruiseThrottleMult <= 0.08,
       isSlingshot: this.slingshotBoostTimer > 0,
+      mouseActive,
+      mouseSteerX: this.mouseSteerX,
+      mouseSteerY: this.mouseSteerY,
     };
   }
 }

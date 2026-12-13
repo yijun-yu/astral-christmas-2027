@@ -8,6 +8,7 @@ import {
 import { AstralTreeScene } from './engine/scene3d.js';
 import { AstralAudioEngine } from './engine/audio.js';
 import { ExpeditionGameState, DIFFICULTY_PRESETS } from './engine/gameState.js';
+import { exportSpaceSnapshotPNG } from './engine/snapshotExporter.js';
 import { FlightHudUI } from './ui/flightHud.js';
 import { HostPanelUI, DEFAULT_FINALE_HOTKEY, matchesHotkey } from './ui/hostPanel.js';
 
@@ -26,6 +27,8 @@ class AstralExpeditionApp {
     // Unified live universe states: 'flight' | 'cutscene' | 'captain-reveal' | 'gameover' | 'finale-cutscene' | 'shannon'
     this.stage = 'flight';
     this.showStarLabels = false;
+    this.mouseFollowEnabled = false;
+    this.lastSpeedKmS = 0;
     this.toastTimer = null;
 
     // Core DOM references
@@ -35,6 +38,8 @@ class AstralExpeditionApp {
     this.litCountEl = document.getElementById('lit-count');
     this.totalCountEl = document.getElementById('total-count');
     this.btnWishPerson = document.getElementById('btn-wish-person');
+    this.btnMouseFollow = document.getElementById('btn-mouse-follow');
+    this.btnSnapshot = document.getElementById('btn-snapshot');
     this.btnSkipCutscene = document.getElementById('btn-skip-cutscene');
     this.btnToggleLabels = document.getElementById('btn-toggle-labels');
     this.btnAudio = document.getElementById('btn-audio');
@@ -57,6 +62,7 @@ class AstralExpeditionApp {
       onGameOverNextCaptain: () => this.summonNextCaptain(true),
       onGameOverRetry: () => this.respawnCurrentCaptain(),
       onVictoryFinale: () => this.triggerFinaleCelebration(),
+      onVictorySnapshot: () => this.captureSpaceSnapshot(false),
       onVictoryNextCaptain: () => this.summonNextCaptain(true),
       onVictoryContinue: () => this.continueAfterVictory(),
     });
@@ -78,6 +84,8 @@ class AstralExpeditionApp {
       },
       onSelectDifficulty: (diffId) => this.setDifficulty(diffId),
       onSelectQuality: (q) => this.setQuality(q),
+      onSnapPostcard: () => this.captureSpaceSnapshot(false),
+      onSnapRaw: () => this.captureSpaceSnapshot(true),
       onTriggerEncounter: () => this.triggerImmediateEncounter(),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
@@ -200,6 +208,7 @@ class AstralExpeditionApp {
     activeFlight,
   }) {
     if (activeFlight && this.stage === 'flight') {
+      this.lastSpeedKmS = flightStats.speed * 18.5;
       // Consume real-time 3A encounter radar logs & audio pings
       if (encounterLogs && encounterLogs.length > 0) {
         for (const item of encounterLogs) {
@@ -408,10 +417,51 @@ class AstralExpeditionApp {
     }
   }
 
+  toggleMouseFollow() {
+    this.mouseFollowEnabled = !this.mouseFollowEnabled;
+    this.scene.flight.setMouseFollowMode(this.mouseFollowEnabled);
+    this.btnMouseFollow?.classList.toggle('active', this.mouseFollowEnabled);
+    this.audio.playClick();
+    this.showToast(
+      this.mouseFollowEnabled
+        ? '🖱 单手鼠标引导已开启 · 指哪飞哪（左键曲速 · 右键悬停）'
+        : '🖱 已切回默认拖拽鼠控（左键拖动转向 · 右键曲速 · WASD 随时接管）'
+    );
+  }
+
+  async captureSpaceSnapshot(pureWallpaper = false) {
+    this.audio.playCameraShutter();
+    this.hud.triggerScreenFlash('cyan');
+
+    requestAnimationFrame(async () => {
+      try {
+        const rawDataUrl = this.scene.captureSnapshotDataURL();
+        const fileName = await exportSpaceSnapshotPNG({
+          rawDataUrl,
+          classTitle: this.classTitleDisplay.textContent,
+          captainName: this.gameState.captain ? this.gameState.captain.name : '自由试飞员',
+          difficultyLabel: this.gameState.preset.label,
+          nearestLandmark: this.scene.getNearestLandmarkName(),
+          speedKmS: this.lastSpeedKmS,
+          worldsCount: this.gameState.visitedBodies.size,
+          totalWorlds: this.gameState.totalWorlds,
+          isShannonFinale: this.stage === 'shannon' || this.scene.isShannonMode,
+          pureWallpaper,
+        });
+        this.showToast(`📸 已保存${pureWallpaper ? '纯享壁纸原画' : '16:9 太空纪念大片'}：${fileName}`);
+      } catch {
+        this.showToast('拍照导出失败，请稍后重试');
+      }
+    });
+  }
+
   _bindControls() {
     this.btnWishPerson.addEventListener('click', () => {
       this.summonNextCaptain(this.stage === 'gameover' || this.stage === 'victory');
     });
+
+    this.btnMouseFollow?.addEventListener('click', () => this.toggleMouseFollow());
+    this.btnSnapshot?.addEventListener('click', () => this.captureSpaceSnapshot(false));
 
     this.diffButtons.forEach((btn) => {
       btn.addEventListener('click', () => this.setDifficulty(btn.dataset.diff));
@@ -524,6 +574,14 @@ class AstralExpeditionApp {
           e.preventDefault();
           this.triggerImmediateEncounter();
         }
+      } else if (e.code === 'KeyV') {
+        if (this.stage === 'flight') {
+          e.preventDefault();
+          this.toggleMouseFollow();
+        }
+      } else if (e.code === 'KeyP') {
+        e.preventDefault();
+        this.captureSpaceSnapshot(false);
       } else if (e.code === 'KeyM') {
         this.btnAudio.click();
       } else if (e.code === 'KeyN') {

@@ -2124,6 +2124,28 @@ export class AstralTreeScene {
     });
   }
 
+  /**
+   * Synchronously renders & captures a pure zero-UI WebGL snapshot PNG DataURL!
+   */
+  captureSnapshotDataURL() {
+    this.composer.render();
+    return this.renderer.domElement.toDataURL('image/png');
+  }
+
+  getNearestLandmarkName() {
+    if (this.isShannonMode) return '星海彼岸圣域 · 3D SHANNON';
+    let best = null;
+    let bestDist = Infinity;
+    for (const sys of this.celestialSystems) {
+      const d = this.flight.position.distanceTo(sys.position);
+      if (d < bestDist) {
+        bestDist = d;
+        best = sys;
+      }
+    }
+    return best ? best.name : '深空星海 · DEEP SPACE';
+  }
+
   skipCutscene() {
     if (this.cutsceneSkipCallback) {
       const cb = this.cutsceneSkipCallback;

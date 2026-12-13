@@ -78,6 +78,8 @@ export class HostPanelUI {
     onSaveTitle,
     onSelectDifficulty,
     onSelectQuality,
+    onSnapPostcard,
+    onSnapRaw,
     onTriggerEncounter,
     onResetShip,
     onApplyRoster,
@@ -97,6 +99,8 @@ export class HostPanelUI {
     this.btnSaveTitle = document.getElementById('btn-save-title');
     this.diffChips = Array.from(document.querySelectorAll('.host-diff-chip'));
     this.qualityChips = Array.from(document.querySelectorAll('.host-quality-chip'));
+    this.btnSnapPostcard = document.getElementById('btn-host-snap-postcard');
+    this.btnSnapRaw = document.getElementById('btn-host-snap-raw');
     this.btnTriggerEvent = document.getElementById('btn-host-trigger-event');
     this.btnResetShip = document.getElementById('btn-host-reset-ship');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
@@ -119,6 +123,8 @@ export class HostPanelUI {
       onSaveTitle,
       onSelectDifficulty,
       onSelectQuality,
+      onSnapPostcard,
+      onSnapRaw,
       onTriggerEncounter,
       onResetShip,
       onApplyRoster,
@@ -163,6 +169,16 @@ export class HostPanelUI {
         this._highlightQuality(q);
         if (this.callbacks.onSelectQuality) this.callbacks.onSelectQuality(q);
       });
+    });
+
+    this.btnSnapPostcard?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onSnapPostcard) this.callbacks.onSnapPostcard();
+    });
+
+    this.btnSnapRaw?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onSnapRaw) this.callbacks.onSnapRaw();
     });
 
     this.btnTriggerEvent?.addEventListener('click', () => {
