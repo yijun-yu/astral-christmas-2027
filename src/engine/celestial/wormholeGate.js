@@ -17,7 +17,7 @@ export class WormholeGateSystem {
     this.radius = 58;
     this.gateRadius = 114;
     this.portalTriggerRadius = 56;
-    this.position = new THREE.Vector3(0, 48, -1960);
+    this.position = new THREE.Vector3(0, 220, -6400);
 
     this.quality = quality;
     this.group = new THREE.Group();

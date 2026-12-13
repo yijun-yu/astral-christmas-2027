@@ -21,8 +21,8 @@ export class SaturnSystem {
     this.cassiniInner = 186;
     this.cassiniOuter = 202;
 
-    // Gleaming dramatically on the upper-left horizon right from spawn!
-    this.position = new THREE.Vector3(-355, 72, -565);
+    // Realistic wide outer-solar orbital separation on the far port-forward quadrant!
+    this.position = new THREE.Vector3(-1550, 180, -1750);
     this.surfaceKillRadius = this.radius * 1.04;
     this.gravityRange = this.radius * 4.2;
     this.gravityStrength = 340000;

@@ -16,8 +16,8 @@ export class NeptuneSystem {
     this.waypointColor = '#5b9dff';
 
     this.radius = 74;
-    // Deep cobalt jewel shimmering straight beyond the Jupiter-Saturn-Uranus corridor!
-    this.position = new THREE.Vector3(-36, -110, -960);
+    // Deep outer solar system rim far beyond Jupiter!
+    this.position = new THREE.Vector3(-320, -420, -2950);
     this.surfaceKillRadius = this.radius * 1.04;
     this.stormCriticalRadius = this.radius * 1.5;
     this.stormOuterRadius = this.radius * 2.55;

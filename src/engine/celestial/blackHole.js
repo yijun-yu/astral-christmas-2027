@@ -22,8 +22,8 @@ export class BlackHoleSystem {
     this.diskInner = 78;
     this.diskOuter = 238;
 
-    // Looming monumentally in the Deep Space Frontier beyond Uranus & Neptune!
-    this.position = new THREE.Vector3(285, 165, -1480);
+    // Looming monumentally far out in the Deep Space Frontier!
+    this.position = new THREE.Vector3(1550, 620, -4850);
     this.surfaceKillRadius = this.horizonRadius * 1.12;
     this.criticalRadius = this.horizonRadius * 1.72;
     this.slingshotOuter = this.horizonRadius * 3.6;

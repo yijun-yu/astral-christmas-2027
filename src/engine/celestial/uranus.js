@@ -19,8 +19,8 @@ export class UranusSystem {
     this.ringInner = 112;
     this.ringOuter = 178;
 
-    // Gleaming glacial cyan on the upper-right deep horizon!
-    this.position = new THREE.Vector3(395, 108, -620);
+    // Wide outer-solar separation on the far starboard-forward quadrant!
+    this.position = new THREE.Vector3(1680, 340, -1620);
     this.surfaceKillRadius = this.radius * 1.04;
     this.cryoCriticalRadius = this.radius * 1.46;
     this.cryoFieldRadius = this.radius * 2.65;

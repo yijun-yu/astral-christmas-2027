@@ -148,7 +148,7 @@ export class SpaceEnvironment {
    * Sprawling single-draw-call Interplanetary Asteroid & Ice-Shard Field bridging Jupiter, Saturn, Uranus & Neptune!
    */
   _initInterplanetaryBelt() {
-    const count = this.quality === 'performance' ? 140 : 240;
+    const count = this.quality === 'performance' ? 200 : 340;
     const baseGeo = new THREE.IcosahedronGeometry(1, 0);
     const pos = baseGeo.attributes.position;
     const v = new THREE.Vector3();
@@ -170,11 +170,11 @@ export class SpaceEnvironment {
     this.beltMesh.frustumCulled = false;
 
     const keepOut = [
-      { pos: new THREE.Vector3(-8, 14, 82), r: 65 }, // Spawn clear zone
-      { pos: new THREE.Vector3(46, -12, -310), r: 210 }, // Jupiter clear
-      { pos: new THREE.Vector3(-355, 72, -565), r: 285 }, // Saturn clear
-      { pos: new THREE.Vector3(395, 108, -620), r: 205 }, // Uranus clear
-      { pos: new THREE.Vector3(-36, -110, -960), r: 195 }, // Neptune clear
+      { pos: new THREE.Vector3(0, 15, 0), r: 120 },
+      { pos: new THREE.Vector3(110, -20, -1050), r: 300 },
+      { pos: new THREE.Vector3(-1550, 180, -1750), r: 380 },
+      { pos: new THREE.Vector3(1680, 340, -1620), r: 280 },
+      { pos: new THREE.Vector3(-320, -420, -2950), r: 280 },
     ];
 
     const dummy = new THREE.Object3D();
@@ -185,9 +185,10 @@ export class SpaceEnvironment {
       let py = 0;
       let pz = 0;
       for (let tries = 0; tries < 14; tries++) {
-        px = (Math.random() - 0.5) * 1180;
-        py = (Math.random() - 0.5) * 440;
-        pz = -1240 + Math.random() * 1280;
+        // Spread organic asteroid & ice-shard clusters across the vast 360° inter-sector cosmos!
+        px = (Math.random() - 0.5) * 6200;
+        py = (Math.random() - 0.5) * 2200;
+        pz = -5600 + Math.random() * 7600;
         let ok = true;
         for (const zone of keepOut) {
           if (Math.hypot(px - zone.pos.x, py - zone.pos.y, pz - zone.pos.z) < zone.r) {
@@ -198,7 +199,7 @@ export class SpaceEnvironment {
         if (ok) break;
       }
 
-      const scale = 2.2 + Math.pow(Math.random(), 2.0) * 6.8;
+      const scale = 3.0 + Math.pow(Math.random(), 2.0) * 9.5;
       const entry = {
         pos: new THREE.Vector3(px, py, pz),
         scale,
@@ -222,15 +223,16 @@ export class SpaceEnvironment {
   }
 
   /**
-   * 4 Scenic Interplanetary Starlight Boost Rings floating along the corridors between giant planets!
-   * Flying through any ring triggers a Hyper-Current Speed Boost!
+   * 6 Scenic Inter-Sector Starlight Boost Rings spanning the major 360° galactic highways!
    */
   _initBoostGates() {
     const gateConfigs = [
-      { pos: new THREE.Vector3(-155, 34, -425), lookAt: new THREE.Vector3(-355, 72, -565), color: 0xf7d682, label: '土星航道加速环' },
-      { pos: new THREE.Vector3(215, 52, -460), lookAt: new THREE.Vector3(395, 108, -620), color: 0x7cf0f6, label: '天王星航道加速环' },
-      { pos: new THREE.Vector3(-185, -24, -760), lookAt: new THREE.Vector3(-36, -110, -960), color: 0x6ba6ff, label: '海王星航道加速环' },
-      { pos: new THREE.Vector3(185, -4, -790), lookAt: new THREE.Vector3(-36, -110, -960), color: 0x8be4ff, label: '外太阳系深空洋流环' },
+      { pos: new THREE.Vector3(55, 0, -520), lookAt: new THREE.Vector3(110, -20, -1050), color: 0xf7b972, label: '木星航道加速环' },
+      { pos: new THREE.Vector3(-740, 80, -1420), lookAt: new THREE.Vector3(-1550, 180, -1750), color: 0xf7d682, label: '土星航道加速环' },
+      { pos: new THREE.Vector3(890, 165, -1350), lookAt: new THREE.Vector3(1680, 340, -1620), color: 0x7cf0f6, label: '天王星航道加速环' },
+      { pos: new THREE.Vector3(-120, -220, -2050), lookAt: new THREE.Vector3(-320, -420, -2950), color: 0x6ba6ff, label: '海王星深空洋流环' },
+      { pos: new THREE.Vector3(780, 180, -3950), lookAt: new THREE.Vector3(1550, 620, -4850), color: 0xffb866, label: '卡冈图雅黑洞航标环' },
+      { pos: new THREE.Vector3(-320, 680, 1080), lookAt: new THREE.Vector3(-620, 1380, 2080), color: 0xffe078, label: '远古戴森球跃迁环' },
     ];
 
     this.boostGates = gateConfigs.map((cfg) => {
@@ -431,9 +433,9 @@ export class SpaceEnvironment {
   }
 
   update(dt, elapsed, camera, shipQuat, shipSpeed, warpFactor, isSlingshot = false, solarFlare = 0) {
-    // Keep distant Sun pinned on the infinite sky dome far beyond the entire 2000u cosmos!
-    this.sunSprite.position.copy(camera.position).addScaledVector(this.sunDir, 4200);
-    const pulse = 760 + Math.sin(elapsed * 1.4) * 24 + solarFlare * 620 + Math.sin(elapsed * 18.0) * solarFlare * 45;
+    // Keep distant Sun pinned on the infinite sky dome far beyond the entire 16,000u cosmos!
+    this.sunSprite.position.copy(camera.position).addScaledVector(this.sunDir, 11000);
+    const pulse = 1650 + Math.sin(elapsed * 1.4) * 48 + solarFlare * 1350 + Math.sin(elapsed * 18.0) * solarFlare * 95;
     this.sunSprite.scale.set(pulse, pulse, 1);
     if (solarFlare > 0.02) {
       this.sunSprite.material.color.setRGB(1.0, 0.92 - solarFlare * 0.16, 0.84 - solarFlare * 0.36);

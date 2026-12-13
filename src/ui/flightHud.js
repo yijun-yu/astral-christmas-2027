@@ -335,6 +335,9 @@ export class FlightHudUI {
     if (flightStats.isSlingshot) {
       this.telAttitude.textContent = '星际超载 · BOOST';
       this.telAttitude.dataset.state = 'slingshot';
+    } else if (flightStats.isHyperCruise) {
+      this.telAttitude.textContent = '超光速跃迁 · HYPER-CRUISE';
+      this.telAttitude.dataset.state = 'slingshot';
     } else if (flightStats.isWarping) {
       this.telAttitude.textContent = '曲速平冲 · WARP';
       this.telAttitude.dataset.state = 'warp';
@@ -389,7 +392,7 @@ export class FlightHudUI {
               wp.offscreen ? 'is-offscreen' : '',
               wp.isEncounter ? 'is-encounter' : '',
               wp.isGoal ? 'is-goal' : '',
-              wp.isFar && wp.offscreen ? 'is-far' : '',
+              wp.isFar ? 'is-far' : '',
             ]
               .filter(Boolean)
               .join(' ');

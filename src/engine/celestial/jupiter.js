@@ -18,7 +18,7 @@ export class JupiterSystem {
 
     // Monumental cinema scale relative to the ~8-unit Wandering Christmas Tree Ark
     this.radius = 128;
-    this.position = new THREE.Vector3(46, -12, -310);
+    this.position = new THREE.Vector3(110, -20, -1050);
 
     // Physical boundaries (multipliers of Jupiter radius)
     this.surfaceKillRadius = this.radius * 1.035; // Cloud-top atmospheric crush

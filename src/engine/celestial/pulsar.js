@@ -17,8 +17,8 @@ export class PulsarSystem {
     this.waypointColor = '#6be6ff';
 
     this.radius = 20;
-    this.jetLength = 380; // Each pole extends 380 units -> 760 units total lighthouse beam!
-    this.position = new THREE.Vector3(-495, -55, -1420);
+    this.jetLength = 420; // Each pole extends 420 units -> 840 units total lighthouse beam!
+    this.position = new THREE.Vector3(-1880, -280, -4650);
     this.surfaceKillRadius = 38;
     this.gravityRange = 320;
     this.gravityStrength = 340000;

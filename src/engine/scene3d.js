@@ -15,6 +15,13 @@ import { PulsarSystem } from './celestial/pulsar.js';
 import { NebulaWonderSystem } from './celestial/nebulaWonder.js';
 import { BinaryHypergiantSystem } from './celestial/hypergiant.js';
 import { WormholeGateSystem } from './celestial/wormholeGate.js';
+import {
+  SupernovaRemnantSystem,
+  HelixEyeSystem,
+  DysonSphereSystem,
+  RogueCryoWorldSystem,
+} from './celestial/extraWonders.js';
+import { GalacticNebulaField } from './celestial/nebulaField.js';
 import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
 import { DynamicEncounterDirector } from './encounters/encounterDirector.js';
 import { FlightController } from './flightController.js';
@@ -510,14 +517,15 @@ export class AstralTreeScene {
     if (this.nebulaUniforms) this.nebulaUniforms.uPixelRatio.value = this.pixelRatio;
     if (this.spaceEnv?.dustUniforms) this.spaceEnv.dustUniforms.uPixelRatio.value = this.pixelRatio;
     if (this.propulsion?.exhaustUniforms) this.propulsion.exhaustUniforms.uPixelRatio.value = this.pixelRatio;
+    if (this.galacticNebulaField) this.galacticNebulaField.setPixelRatio(this.pixelRatio);
   }
 
   _initScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(this.theme.three.bgColor);
 
-    // Huge far plane (11000) so Gargantua Black Hole, Pulsar jets & Omega Gate gleam across the deep cosmos!
-    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 11000);
+    // Huge far plane (28000) so the entire 16,000-unit 360° nebula cosmos & distant wonders render cleanly!
+    this.camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.25, 28000);
 
     // TrackballControls kept solely for free 360° spinning in the SHANNON Grand Finale!
     this.controls = new TrackballControls(this.camera, this.canvas);
@@ -562,7 +570,7 @@ export class AstralTreeScene {
     skyTex.anisotropy = 4;
 
     // Enlarged infinite skybox sphere that follows camera.position every frame
-    const skyGeo = new THREE.SphereGeometry(5200, 48, 32);
+    const skyGeo = new THREE.SphereGeometry(13500, 48, 32);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -597,8 +605,10 @@ export class AstralTreeScene {
 
   _initSpaceWorld() {
     this.spaceEnv = new SpaceEnvironment(this.scene, this.sunDir, this.pixelRatio, this.quality);
+    // 14 colossal multi-hued 3D volumetric nebula clouds spanning ALL 360° quadrants!
+    this.galacticNebulaField = new GalacticNebulaField(this.scene, this.pixelRatio, this.quality);
 
-    // Outer Solar System Giants + Deep-Space Ultimate Wonders (9 Monumental Landmarks!)
+    // 13 Monumental Celestial Landmarks distributed across true 360° astronomical scale!
     this.jupiter = new JupiterSystem(this.sunDir, this.quality);
     this.saturn = new SaturnSystem(this.sunDir, this.quality);
     this.uranus = new UranusSystem(this.sunDir, this.quality);
@@ -607,6 +617,10 @@ export class AstralTreeScene {
     this.pulsar = new PulsarSystem(this.quality);
     this.pillarsNebula = new NebulaWonderSystem(this.quality);
     this.binaryHypergiant = new BinaryHypergiantSystem(this.quality);
+    this.supernovaRemnant = new SupernovaRemnantSystem(this.quality);
+    this.helixEye = new HelixEyeSystem(this.quality);
+    this.dysonSphere = new DysonSphereSystem(this.quality);
+    this.rogueCryoWorld = new RogueCryoWorldSystem(this.sunDir, this.quality);
     this.omegaGate = new WormholeGateSystem(this.quality);
 
     this.celestialSystems = [
@@ -614,15 +628,19 @@ export class AstralTreeScene {
       this.saturn,
       this.uranus,
       this.neptune,
-      this.blackHole,
-      this.pulsar,
       this.pillarsNebula,
       this.binaryHypergiant,
+      this.blackHole,
+      this.pulsar,
+      this.supernovaRemnant,
+      this.helixEye,
+      this.dysonSphere,
+      this.rogueCryoWorld,
       this.omegaGate,
     ];
     this.celestialSystems.forEach((sys) => this.scene.add(sys.group));
 
-    // 3A Non-scripted Deep-Space Dynamic Encounter Director (Batch 3)
+    // 3A Non-scripted Deep-Space Dynamic Encounter Director
     this.encounters = new DynamicEncounterDirector(this.scene, this.sunDir, this.celestialSystems, this.quality);
   }
 
@@ -1595,14 +1613,17 @@ export class AstralTreeScene {
   }
 
   /**
-   * Projects all celestial landmarks onto the 2D viewport (with off-screen edge clamping) for diegetic sci-fi HUD waypoints!
+   * Smart clutter-free 360° Celestial Waypoints:
+   * - Shows ALL on-screen landmarks (dimming very distant ones cleanly for cinematic depth)
+   * - For off-screen edge arrows, displays ONLY the 3 nearest landmarks + the golden OMEGA GATE!
    */
   getProjectedWaypoints() {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const margin = 64;
     const shipPos = this.flight.position;
-    const results = [];
+    const onScreen = [];
+    const offScreen = [];
 
     for (const sys of this.celestialSystems) {
       const distUnits = shipPos.distanceTo(sys.position);
@@ -1630,20 +1651,32 @@ export class AstralTreeScene {
         sy = h * 0.5 + Math.sin(ang) * scale;
       }
 
-      results.push({
+      const wp = {
         id: sys.id,
         name: sys.name,
         color: sys.waypointColor || '#f5d58a',
         isGoal: sys.id === 'omega_gate',
-        isFar: distUnits > 1050 && sys.id !== 'omega_gate',
+        isFar: distUnits > 2600 && sys.id !== 'omega_gate',
+        distUnits,
         altKm,
         x: sx,
         y: sy,
         offscreen,
         angleRad: Math.atan2(sy - h * 0.5, sx - w * 0.5),
-      });
+      };
+
+      if (offscreen) offScreen.push(wp);
+      else onScreen.push(wp);
     }
-    return results;
+
+    offScreen.sort((a, b) => a.distUnits - b.distUnits);
+    const keptOff = [];
+    for (const wp of offScreen) {
+      if (wp.isGoal || keptOff.length < 3) {
+        keptOff.push(wp);
+      }
+    }
+    return [...onScreen, ...keptOff];
   }
 
   _triggerBurst(localOrigin, colorHex, power = 1.0) {
@@ -2039,7 +2072,8 @@ export class AstralTreeScene {
     this.nebulaUniforms.uTime.value = this.elapsed;
     this.chromaticPass.uniforms.uTime.value = this.elapsed;
 
-    // 1) Update all 9 celestial systems (passing live camera so Gargantua's lensing arch tracks 360°!)
+    // 1) Update all 13 celestial systems + 360° galactic nebula field!
+    this.galacticNebulaField?.update(dt, this.elapsed);
     for (const sys of this.celestialSystems) {
       sys.update(dt, this.elapsed, this.flight.position, this.camera);
     }
@@ -2065,10 +2099,12 @@ export class AstralTreeScene {
       let maxHazardShake = 0;
       let maxCryo = 0;
       let maxWind = 0;
+      let nearestAltitude = Infinity;
 
       for (const sys of this.celestialSystems) {
         const rep = sys.evaluatePhysics(this.flight.position, this.flight.velocity, 3.6);
         if (rep.forceVector) totalForce.add(rep.forceVector);
+        if (rep.altitude < nearestAltitude) nearestAltitude = rep.altitude;
         maxHazardShake = Math.max(maxHazardShake, rep.hazardDepth || 0, (rep.windIntensity || 0) * 0.65);
         maxCryo = Math.max(maxCryo, rep.cryoIntensity || 0);
         maxWind = Math.max(maxWind, rep.windIntensity || 0);
@@ -2158,7 +2194,7 @@ export class AstralTreeScene {
       flightStats = this.flight.update(
         dt,
         totalForce,
-        { hazardShake: maxHazardShake, cryoSlow: maxCryo },
+        { hazardShake: maxHazardShake, cryoSlow: maxCryo, nearestAltitude },
         this.camera
       );
 

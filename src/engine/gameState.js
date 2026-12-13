@@ -42,7 +42,7 @@ export class ExpeditionGameState {
   constructor(initialDifficulty = 'realistic') {
     this.difficultyId = DIFFICULTY_PRESETS[initialDifficulty] ? initialDifficulty : 'realistic';
     this.captain = null;
-    this.totalWorlds = 9; // 4 Outer Solar System Giants + 5 Deep-Space Ultimate Wonders!
+    this.totalWorlds = 13; // 4 Outer Solar Giants + 9 Deep-Space Ultimate Wonders across 360° cosmos!
     this.resetRun();
   }
 

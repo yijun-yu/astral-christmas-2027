@@ -93,7 +93,7 @@ export class NebulaWonderSystem {
 
     this.radius = 165;
     this.sanctuaryRadius = 195;
-    this.position = new THREE.Vector3(-465, 235, -990);
+    this.position = new THREE.Vector3(-2450, 780, -3200);
 
     this.quality = quality;
     this.group = new THREE.Group();

@@ -17,7 +17,7 @@ export class BinaryHypergiantSystem {
     this.waypointColor = '#ff7847';
 
     this.radius = 86;
-    this.position = new THREE.Vector3(565, -85, -1220);
+    this.position = new THREE.Vector3(2550, -320, -3350);
     this.surfaceKillRadius = this.radius * 1.08;
     this.heatCriticalRadius = this.radius * 1.62;
     this.heatOuterRadius = this.radius * 3.1;

@@ -15,8 +15,8 @@ import * as THREE from 'three';
  */
 export class FlightController {
   constructor() {
-    this.spawnPos = new THREE.Vector3(-8, 14, 82);
-    this.spawnEuler = new THREE.Euler(-0.04, -0.11, 0, 'YXZ');
+    this.spawnPos = new THREE.Vector3(0, 15, 0);
+    this.spawnEuler = new THREE.Euler(-0.02, -0.09, 0, 'YXZ');
 
     this.position = this.spawnPos.clone();
     this.velocity = new THREE.Vector3(0, 0, -28);
@@ -35,14 +35,17 @@ export class FlightController {
 
     // Attitude & propulsion states
     this.warpFactor = 0; // 0 = Upright Ark, 1 = Flat Spearhead Warp Rocket
+    this.hyperCruiseFactor = 0; // 0 = Local Warp (220 u/s), 1 = Deep-Space Hyper-Cruise (780 u/s!)
+    this.warpHoldSec = 0;
     this.treePitchTilt = 0.14;
     this.throttle = 0.45;
     this.slingshotBoostTimer = 0;
 
-    // Speed tuning (brisk enough to warp across both Solar System & Deep Space Frontier in cinema pace!)
-    this.cruiseSpeed = 36;
-    this.warpSpeed = 218;
-    this.slingshotBonusSpeed = 78;
+    // Speed tuning (Local Cruise -> Local Warp -> Deep-Space Hyper-Cruise with automatic proximity braking!)
+    this.cruiseSpeed = 42;
+    this.warpSpeed = 225;
+    this.hyperCruiseSpeed = 780;
+    this.slingshotBonusSpeed = 120;
 
     // Spring-damped cinema chase camera following ship's true 3D local UP vector
     this.camPos = new THREE.Vector3(0, 20, 108);
@@ -143,6 +146,8 @@ export class FlightController {
     this.rollVel = 0;
     this.visualBank = 0;
     this.warpFactor = 0;
+    this.hyperCruiseFactor = 0;
+    this.warpHoldSec = 0;
     this.treePitchTilt = 0.14;
     this.throttle = 0.45;
     this.slingshotBoostTimer = 0;
@@ -185,7 +190,8 @@ export class FlightController {
    */
   update(dt, externalForce = null, envEffects = {}, camera = null) {
     const hazardShake = envEffects.hazardShake || 0;
-    const cryoSlow = envEffects.cryoSlow || 0; // 0..0.62 thrust reduction when frozen near Uranus
+    const cryoSlow = envEffects.cryoSlow || 0;
+    const nearestAlt = envEffects.nearestAltitude ?? Infinity;
 
     let yawInput = 0;
     let pitchInput = 0;
@@ -234,15 +240,31 @@ export class FlightController {
     const targetBank = yawInput * (wantWarp ? 0.56 : 0.36);
     this.visualBank = THREE.MathUtils.lerp(this.visualBank, targetBank, Math.min(1, dt * 5.6));
 
-    // 2) Option A Attitude Morph:
-    //    Cruise: Upright Christmas Tree Ark
-    //    Warp (Shift): Smoothly tilts forward into rocket spearhead!
+    // 2) Option A Attitude Morph + Progressive Deep-Space Hyper-Cruise!
     const targetWarp = wantWarp && !wantBrake ? 1.0 : 0.0;
     this.warpFactor = THREE.MathUtils.lerp(this.warpFactor, targetWarp, Math.min(1, dt * 4.0));
 
+    // Elite-Dangerous-style Supercruise: holding Shift in open deep space accelerates seamlessly up to 780 u/s,
+    // and smoothly auto-brakes back to agile ~225 u/s as you approach any planet/wonder's gravity well!
+    if (wantWarp && !wantBrake) {
+      this.warpHoldSec = Math.min(4.0, this.warpHoldSec + dt);
+    } else {
+      this.warpHoldSec = Math.max(0, this.warpHoldSec - dt * 3.5);
+    }
+    const openSpaceClearance = THREE.MathUtils.smoothstep(nearestAlt, 220, 680);
+    const desiredHyper =
+      wantWarp && !wantBrake && this.warpHoldSec > 0.75
+        ? THREE.MathUtils.clamp((this.warpHoldSec - 0.75) / 1.9, 0, 1) * openSpaceClearance
+        : 0;
+    this.hyperCruiseFactor = THREE.MathUtils.lerp(
+      this.hyperCruiseFactor,
+      desiredHyper,
+      Math.min(1, dt * (desiredHyper < this.hyperCruiseFactor ? 3.8 : 1.9))
+    );
+
     const targetTilt = wantBrake
       ? 0.02
-      : THREE.MathUtils.lerp(0.16, 1.38, this.warpFactor) - pitchInput * 0.14;
+      : THREE.MathUtils.lerp(0.16, 1.4, this.warpFactor) - pitchInput * 0.14;
     this.treePitchTilt = THREE.MathUtils.lerp(this.treePitchTilt, targetTilt, Math.min(1, dt * 4.8));
 
     // 3) Thrust + Cryogenic slowdown + Gravity & Supersonic Wind integration
@@ -250,7 +272,6 @@ export class FlightController {
       this.slingshotBoostTimer = Math.max(0, this.slingshotBoostTimer - dt);
     }
 
-    // Holding Shift melts ice faster and fights cryogenic slowdown with heavy-fusion power
     const effectiveCryoPenalty = wantWarp ? cryoSlow * 0.32 : cryoSlow * 0.65;
     const thrustMult = Math.max(0.32, 1.0 - effectiveCryoPenalty);
 
@@ -260,7 +281,8 @@ export class FlightController {
       targetSpeed = 1.8;
       targetThrottle = 0.08;
     } else if (wantWarp) {
-      targetSpeed = this.warpSpeed * thrustMult;
+      const blendedWarp = THREE.MathUtils.lerp(this.warpSpeed, this.hyperCruiseSpeed, this.hyperCruiseFactor);
+      targetSpeed = blendedWarp * thrustMult;
       targetThrottle = 1.0;
     }
     if (this.slingshotBoostTimer > 0) {
@@ -319,7 +341,11 @@ export class FlightController {
       camera.lookAt(this.camLookAt);
 
       const targetFov =
-        46 + this.warpFactor * 27 + (this.slingshotBoostTimer > 0 ? 6 : 0) + hazardShake * 4;
+        46 +
+        this.warpFactor * 24 +
+        this.hyperCruiseFactor * 11 +
+        (this.slingshotBoostTimer > 0 ? 5 : 0) +
+        hazardShake * 4;
       if (Math.abs(this.currentFov - targetFov) > 0.04) {
         this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 4.4));
         camera.fov = this.currentFov;
@@ -331,8 +357,10 @@ export class FlightController {
       speed: this.velocity.length(),
       stepDistance,
       warpFactor: this.warpFactor,
+      hyperCruiseFactor: this.hyperCruiseFactor,
       throttle: this.throttle,
       isWarping: this.warpFactor > 0.35,
+      isHyperCruise: this.hyperCruiseFactor > 0.25,
       isBraking: wantBrake,
       isSlingshot: this.slingshotBoostTimer > 0,
     };
