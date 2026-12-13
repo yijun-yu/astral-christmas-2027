@@ -1,10 +1,6 @@
 /**
- * Starship Expedition Difficulty, Hull Integrity (HP), Crisis Damage & Game Over State Machine.
- *
- * Three selectable tiers:
- *  - easy      (简单模式): Thick heavy quantum shield (500 HP, reduced damage, forgiving)
- *  - hard      (困难模式): Thin tactical hull (150 HP, amplified hazard damage, low margin for error)
- *  - realistic (真实模式): One-hit lethal realism (collision = instant destruction; Roche Limit breach gives 1.8s emergency escape before total structural breakup!)
+ * Starship Expedition Difficulty, Hull Integrity (HP), Multi-Planet Environmental Hazards,
+ * Discovery Progression & Game Over State Machine (Batch 2).
  */
 export const DIFFICULTY_PRESETS = {
   easy: {
@@ -12,11 +8,10 @@ export const DIFFICULTY_PRESETS = {
     label: '简单模式',
     shortLabel: '简单',
     en: 'EXPLORER · HEAVY SHIELD',
-    desc: '超厚护盾 (500 HP)，容错率极高，适合轻松漫游与欣赏宇宙奇观',
+    desc: '超厚护盾 (500 HP)，容错率极高，适合轻松漫游与欣赏太阳系奇观',
     maxHp: 500,
     damageScale: 0.65,
     oneHitKill: false,
-    rocheFatalSec: Infinity,
     badgeColor: '#56f0c8',
   },
   hard: {
@@ -28,7 +23,6 @@ export const DIFFICULTY_PRESETS = {
     maxHp: 150,
     damageScale: 1.2,
     oneHitKill: false,
-    rocheFatalSec: Infinity,
     badgeColor: '#ffbf5e',
   },
   realistic: {
@@ -36,11 +30,10 @@ export const DIFFICULTY_PRESETS = {
     label: '真实模式',
     shortLabel: '真实',
     en: 'REALISM · ONE-HIT LETHAL',
-    desc: '硬核宇宙铁人：致命撞击一击即毁，坠入洛希极限 1.8 秒未挣脱即解体（班会接力推荐）',
+    desc: '硬核宇宙铁人：致命撞击一击即毁，坠入行星致命险区未在极短窗口内挣脱即解体（班会接力推荐）',
     maxHp: 100,
     damageScale: 1.0,
     oneHitKill: true,
-    rocheFatalSec: 1.8,
     badgeColor: '#ff4d6a',
   },
 };
@@ -48,7 +41,8 @@ export const DIFFICULTY_PRESETS = {
 export class ExpeditionGameState {
   constructor(initialDifficulty = 'realistic') {
     this.difficultyId = DIFFICULTY_PRESETS[initialDifficulty] ? initialDifficulty : 'realistic';
-    this.captain = null; // { id, name } or null (自动驾驶测试态)
+    this.captain = null;
+    this.totalWorlds = 4; // Jupiter, Saturn, Uranus, Neptune
     this.resetRun();
   }
 
@@ -59,11 +53,10 @@ export class ExpeditionGameState {
   setDifficulty(diffId) {
     if (!DIFFICULTY_PRESETS[diffId]) return;
     this.difficultyId = diffId;
-    // Refresh HP proportionally or full if alive
     if (this.isAlive) {
       this.maxHp = this.preset.maxHp;
       this.hp = this.maxHp;
-      this.rocheExposureSec = 0;
+      this.criticalExposureSec = 0;
     }
   }
 
@@ -76,30 +69,52 @@ export class ExpeditionGameState {
     this.hp = this.maxHp;
     this.isAlive = true;
     this.deathCause = '';
-    this.rocheExposureSec = 0;
+    this.criticalExposureSec = 0;
     this.hitCooldown = 0;
 
-    // Telemetry stats for the current expedition run
+    // Hull thermal state (20°C nominal -> -224°C near Uranus!)
+    this.hullTempC = 20;
+
+    // Telemetry & planetary exploration stats
     this.survivalTime = 0;
     this.maxSpeedKmS = 0;
     this.closestAltitudeKm = Infinity;
     this.distanceTraveledKm = 0;
     this.slingshotCount = 0;
+    this.encountersCleared = 0;
+    this.visitedBodies = new Set();
     this._wasInSlingshot = false;
   }
 
+  healHull(amount) {
+    if (!this.isAlive || amount <= 0) return;
+    if (this.preset.oneHitKill) {
+      this.hp = this.maxHp;
+      this.criticalExposureSec = 0;
+      return;
+    }
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+  }
+
+  recordEncounterCleared() {
+    this.encountersCleared += 1;
+  }
+
   /**
-   * Processes one frame of telemetry & celestial hazard physics.
-   * Returns { hitTriggered, slingshotTriggered, gameOverTriggered, damageTaken, rocheCountdownRatio }
+   * Processes one frame of telemetry, multi-planet hazards (Roche, Ring Ice, Cryo Freeze, Supersonic Storm),
+   * and planetary discovery events!
    */
   step(dt, flightStats, hazardReport) {
     const events = {
       hitTriggered: false,
       slingshotTriggered: false,
       gameOverTriggered: false,
+      discoveredBody: null, // { id, name, subtitle }
       damageTaken: 0,
-      rocheCountdownRatio: 0, // 0..1 progress toward structural failure in Realistic mode
-      rocheSecondsLeft: null,
+      criticalRatio: 0,
+      criticalSecondsLeft: null,
+      criticalLabel: '',
+      frostLevel: 0, // 0..1 visual screen frost driven by hullTempC
     };
 
     if (!this.isAlive) return events;
@@ -107,10 +122,27 @@ export class ExpeditionGameState {
     this.survivalTime += dt;
     if (this.hitCooldown > 0) this.hitCooldown = Math.max(0, this.hitCooldown - dt);
 
-    // Scale world units -> immersive sci-fi km/s & km readouts
     const speedKmS = flightStats.speed * 18.5;
     this.maxSpeedKmS = Math.max(this.maxSpeedKmS, speedKmS);
     this.distanceTraveledKm += flightStats.stepDistance * 120;
+
+    // Thermal simulation: Uranus chills hull down to -224°C; holding Shift fusion warp actively heats & de-ices hull!
+    const ambientCryo = hazardReport?.cryoIntensity || 0;
+    if (ambientCryo > 0.02) {
+      const targetTemp = 20 - ambientCryo * 244;
+      const coolRate = flightStats.isWarping ? 0.35 : 0.85;
+      this.hullTempC += (targetTemp - this.hullTempC) * Math.min(1, dt * coolRate);
+      if (flightStats.isWarping) {
+        // Heavy-fusion thermal surge actively thaws the ship!
+        this.hullTempC = Math.min(20, this.hullTempC + 68 * dt);
+      }
+    } else {
+      // Warm back to nominal 20°C outside Uranus cryogenic sphere
+      this.hullTempC += (20 - this.hullTempC) * Math.min(1, dt * (flightStats.isWarping ? 2.4 : 1.1));
+    }
+
+    // Visual frost starts appearing below -25°C and reaches max intensity at -215°C
+    events.frostLevel = Math.max(0, Math.min(1, (-25 - this.hullTempC) / 190));
 
     if (hazardReport) {
       const altKm = hazardReport.altitude * 420;
@@ -118,14 +150,26 @@ export class ExpeditionGameState {
         this.closestAltitudeKm = altKm;
       }
 
-      // Slingshot trigger detection
+      // First close approach discovery of any planet!
+      if (hazardReport.discoveryEligible && !this.visitedBodies.has(hazardReport.bodyId)) {
+        this.visitedBodies.add(hazardReport.bodyId);
+        events.discoveredBody = {
+          id: hazardReport.bodyId,
+          name: hazardReport.bodyName,
+          subtitle: hazardReport.bodySubtitle || '',
+          count: this.visitedBodies.size,
+          total: this.totalWorlds,
+        };
+      }
+
+      // Slingshot boost detection
       if (hazardReport.inSlingshotZone && !this._wasInSlingshot) {
         this.slingshotCount += 1;
         events.slingshotTriggered = true;
       }
       this._wasInSlingshot = !!hazardReport.inSlingshotZone;
 
-      // 1) Instant catastrophic fatal boundary (e.g. Jupiter cloud-top atmospheric crush)
+      // 1) Instant fatal boundary (e.g. cloud-top atmospheric crush)
       if (hazardReport.instantFatalCause) {
         this._kill(hazardReport.instantFatalCause);
         events.hitTriggered = true;
@@ -133,10 +177,10 @@ export class ExpeditionGameState {
         return events;
       }
 
-      // 2) Kinetic collision hit (orbital boulder / moon)
+      // 2) Kinetic collision hit (asteroids, Saturn ice ring chunks, moons)
       if (hazardReport.collisionHit && this.hitCooldown <= 0) {
         const hit = hazardReport.collisionHit;
-        this.hitCooldown = 0.72;
+        this.hitCooldown = 0.65;
         events.hitTriggered = true;
 
         if (this.preset.oneHitKill && hit.fatalInRealism) {
@@ -156,39 +200,54 @@ export class ExpeditionGameState {
         }
       }
 
-      // 3) Roche Limit Tidal Shear zone
-      if (hazardReport.inRocheZone) {
+      // 3) Continuous Lethal Environmental Zones (Jupiter Roche / Uranus Deep Freeze / Neptune Supersonic Storm)
+      const isDeepFreezeFatal = ambientCryo > 0.45 && this.hullTempC <= -175;
+      const inCriticalZone = !!hazardReport.inCriticalZone || isDeepFreezeFatal;
+
+      if (inCriticalZone) {
+        const limitSec = hazardReport.criticalLimitSec || 2.0;
+        const fatalCause =
+          isDeepFreezeFatal && !hazardReport.inCriticalZone
+            ? '天王星 -224℃ 极寒深度冻裂 · 星舰核心推进器彻底停摆解体'
+            : hazardReport.criticalFatalCause || '深空极端环境过载 · 船体结构彻底解体';
+        const critLabel =
+          isDeepFreezeFatal && !hazardReport.inCriticalZone
+            ? '极寒脆裂倒计时'
+            : hazardReport.criticalLabel || '结构解体倒计时';
+
         if (this.preset.oneHitKill) {
-          this.rocheExposureSec += dt;
-          const limit = this.preset.rocheFatalSec;
-          events.rocheCountdownRatio = Math.min(1, this.rocheExposureSec / limit);
-          events.rocheSecondsLeft = Math.max(0, limit - this.rocheExposureSec);
-          // Visually drain HP bar rapidly in sync with structural failure countdown
-          this.hp = Math.max(1, Math.round(this.maxHp * (1 - events.rocheCountdownRatio)));
-          if (this.rocheExposureSec >= limit) {
-            this._kill('深陷木星洛希极限 · 船体被极端潮汐引力撕裂解体');
+          this.criticalExposureSec += dt;
+          events.criticalRatio = Math.min(1, this.criticalExposureSec / limitSec);
+          events.criticalSecondsLeft = Math.max(0, limitSec - this.criticalExposureSec);
+          events.criticalLabel = critLabel;
+          this.hp = Math.max(1, Math.round(this.maxHp * (1 - events.criticalRatio)));
+
+          if (this.criticalExposureSec >= limitSec) {
+            this._kill(fatalCause);
             events.hitTriggered = true;
             events.gameOverTriggered = true;
             return events;
           }
         } else {
-          const dps = hazardReport.continuousDps * this.preset.damageScale;
-          const dmg = dps * dt;
+          const baseDps = Math.max(hazardReport.continuousDps || 0, isDeepFreezeFatal ? 42 : 0);
+          const dmg = baseDps * this.preset.damageScale * dt;
           this.hp = Math.max(0, this.hp - dmg);
           events.damageTaken += dmg;
           if (this.hp <= 0) {
-            this._kill('木星洛希极限潮汐过载 · 能量护盾耗尽解体');
+            this._kill(fatalCause);
             events.hitTriggered = true;
             events.gameOverTriggered = true;
             return events;
           }
         }
       } else {
-        // Recover Roche stress smoothly once escaped outside the red line
-        if (this.rocheExposureSec > 0) {
-          this.rocheExposureSec = Math.max(0, this.rocheExposureSec - dt * 1.6);
+        if (this.criticalExposureSec > 0) {
+          this.criticalExposureSec = Math.max(0, this.criticalExposureSec - dt * 1.5);
           if (this.preset.oneHitKill && this.isAlive) {
-            this.hp = Math.min(this.maxHp, Math.round(this.maxHp * (1 - this.rocheExposureSec / this.preset.rocheFatalSec)));
+            this.hp = Math.min(
+              this.maxHp,
+              Math.round(this.maxHp * (1 - this.criticalExposureSec / 2.0))
+            );
           }
         }
       }

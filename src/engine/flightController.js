@@ -1,59 +1,71 @@
 import * as THREE from 'three';
 
 /**
- * Intuitive Sci-Fi Starship Flight Controller (Scheme B Keyboard + Option A Attitude Morph)
+ * True Omnidirectional 360° × 360° Quaternion Starship Flight Controller (Batch 2)
+ * Zero gimbal lock, zero pitch clamps — loop vertically over poles, dive upside-down across Saturn's rings!
  *
  * Controls:
- *  - W / ArrowUp    : Pitch Up (climb)
- *  - S / ArrowDown  : Pitch Down (dive)
- *  - A / ArrowLeft  : Yaw Left (bank left)
- *  - D / ArrowRight : Yaw Right (bank right)
- *  - Shift          : Warp Overdrive (Christmas Tree tilts forward into spearhead rocket!)
- *  - Space / C      : Hover Brake (slow down smoothly to admire celestial wonders)
+ *  - W / ArrowUp    : Pitch Up (local +X rotation — unlimited 360°!)
+ *  - S / ArrowDown  : Pitch Down (local -X rotation — unlimited 360°!)
+ *  - A / ArrowLeft  : Yaw Left (local +Y rotation — unlimited 360°!)
+ *  - D / ArrowRight : Yaw Right (local -Y rotation — unlimited 360°!)
+ *  - Q / E          : Roll Left / Roll Right (local Z barrel roll!)
+ *  - Shift          : Warp Overdrive (Option A: Tree tilts forward into blazing rocket spearhead!)
+ *  - Space / C      : Hover Brake (slow down smoothly to orbit & admire celestial wonders)
  */
 export class FlightController {
   constructor() {
     this.spawnPos = new THREE.Vector3(-8, 14, 82);
-    this.spawnYaw = -0.11; // Aimed heroically toward Jupiter's sunlit crescent
-    this.spawnPitch = -0.04;
+    this.spawnEuler = new THREE.Euler(-0.04, -0.11, 0, 'YXZ');
 
     this.position = this.spawnPos.clone();
-    this.velocity = new THREE.Vector3(0, 0, -24);
-    this.yaw = this.spawnYaw;
-    this.pitch = this.spawnPitch;
+    this.velocity = new THREE.Vector3(0, 0, -28);
 
-    this.yawVel = 0;
-    this.pitchVel = 0;
-    this.bankAngle = 0; // Visual roll on turns
-    this.warpFactor = 0; // 0 = Upright Ark, 1 = Flat Spearhead Warp Rocket
-    this.treePitchTilt = 0.14; // Local X tilt of the tree (Option A morph)
-    this.throttle = 0.45;
-    this.slingshotBoostTimer = 0;
-
-    // Speed parameters (world units/sec)
-    this.cruiseSpeed = 28;
-    this.warpSpeed = 132;
-    this.slingshotBonusSpeed = 58;
-
-    // Camera spring rig state
-    this.camPos = new THREE.Vector3(0, 20, 108);
-    this.camLookAt = new THREE.Vector3(0, 14, 40);
-    this.currentFov = 46;
-    this.shakeIntensity = 0;
-
-    // Reusable quaternions / vectors
+    // Pure quaternion orientation for true omnidirectional 360° x 360° flight!
     this.headingQuat = new THREE.Quaternion();
     this.forwardDir = new THREE.Vector3(0, 0, -1);
     this.rightDir = new THREE.Vector3(1, 0, 0);
     this.upDir = new THREE.Vector3(0, 1, 0);
-    this._euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
-    // Keyboard input state
+    // Local angular velocities (rad/s)
+    this.yawVel = 0;
+    this.pitchVel = 0;
+    this.rollVel = 0;
+    this.visualBank = 0; // Expressive banking roll added only to visual Ark mesh during turns
+
+    // Attitude & propulsion states
+    this.warpFactor = 0; // 0 = Upright Ark, 1 = Flat Spearhead Warp Rocket
+    this.treePitchTilt = 0.14;
+    this.throttle = 0.45;
+    this.slingshotBoostTimer = 0;
+
+    // Speed tuning (brisk enough to warp between Jupiter -> Saturn -> Uranus -> Neptune in ~5-8s!)
+    this.cruiseSpeed = 34;
+    this.warpSpeed = 168;
+    this.slingshotBonusSpeed = 68;
+
+    // Spring-damped cinema chase camera following ship's true 3D local UP vector
+    this.camPos = new THREE.Vector3(0, 20, 108);
+    this.camLookAt = new THREE.Vector3(0, 14, 40);
+    this.camUp = new THREE.Vector3(0, 1, 0);
+    this.currentFov = 46;
+    this.shakeIntensity = 0;
+
+    // Reusable scratch quaternions/vectors
+    this._qYaw = new THREE.Quaternion();
+    this._qPitch = new THREE.Quaternion();
+    this._qRoll = new THREE.Quaternion();
+    this._axisX = new THREE.Vector3(1, 0, 0);
+    this._axisY = new THREE.Vector3(0, 1, 0);
+    this._axisZ = new THREE.Vector3(0, 0, 1);
+
     this.keys = {
       up: false,
       down: false,
       left: false,
       right: false,
+      rollLeft: false,
+      rollRight: false,
       warp: false,
       brake: false,
     };
@@ -65,7 +77,6 @@ export class FlightController {
 
   _bindKeyboard() {
     const mapKey = (e, pressed) => {
-      // Ignore keyboard flight while typing in Director Console inputs
       const tag = document.activeElement?.tagName;
       if (pressed && (tag === 'INPUT' || tag === 'TEXTAREA')) return;
 
@@ -85,6 +96,12 @@ export class FlightController {
         case 'KeyD':
         case 'ArrowRight':
           this.keys.right = pressed;
+          break;
+        case 'KeyQ':
+          this.keys.rollLeft = pressed;
+          break;
+        case 'KeyE':
+          this.keys.rollRight = pressed;
           break;
         case 'ShiftLeft':
         case 'ShiftRight':
@@ -112,17 +129,19 @@ export class FlightController {
     this.keys.down = false;
     this.keys.left = false;
     this.keys.right = false;
+    this.keys.rollLeft = false;
+    this.keys.rollRight = false;
     this.keys.warp = false;
     this.keys.brake = false;
   }
 
   resetToSpawn() {
     this.position.copy(this.spawnPos);
-    this.yaw = this.spawnYaw;
-    this.pitch = this.spawnPitch;
+    this.headingQuat.setFromEuler(this.spawnEuler);
     this.yawVel = 0;
     this.pitchVel = 0;
-    this.bankAngle = 0;
+    this.rollVel = 0;
+    this.visualBank = 0;
     this.warpFactor = 0;
     this.treePitchTilt = 0.14;
     this.throttle = 0.45;
@@ -132,18 +151,17 @@ export class FlightController {
     this._syncBasis();
     this.velocity.copy(this.forwardDir).multiplyScalar(this.cruiseSpeed * 0.85);
 
-    // Place chase camera directly behind spawn so frame 1 is perfectly framed!
     this.camPos
       .copy(this.position)
       .addScaledVector(this.forwardDir, -22.5)
       .addScaledVector(this.upDir, 5.2);
     this.camLookAt.copy(this.position).addScaledVector(this.forwardDir, 28);
+    this.camUp.copy(this.upDir);
     this.currentFov = 46;
   }
 
   _syncBasis() {
-    this._euler.set(this.pitch, this.yaw, 0, 'YXZ');
-    this.headingQuat.setFromEuler(this._euler);
+    this.headingQuat.normalize();
     this.forwardDir.set(0, 0, -1).applyQuaternion(this.headingQuat).normalize();
     this.rightDir.set(1, 0, 0).applyQuaternion(this.headingQuat).normalize();
     this.upDir.set(0, 1, 0).applyQuaternion(this.headingQuat).normalize();
@@ -158,16 +176,20 @@ export class FlightController {
   }
 
   triggerSlingshotBoost() {
-    this.slingshotBoostTimer = Math.max(this.slingshotBoostTimer, 2.4);
+    this.slingshotBoostTimer = Math.max(this.slingshotBoostTimer, 2.5);
   }
 
   /**
-   * Advances ship physics, external celestial gravity, Option A tree attitude morph, and spring chase camera.
+   * Advances true 360° quaternion orientation, physics forces (gravity + Neptune wind + Uranus cryo slow),
+   * Option A upright-to-spearhead morph, and smooth 3D chase camera!
    */
-  update(dt, externalForce = null, rocheDanger = 0, camera = null) {
-    // 1) Read steering inputs when flight is active
+  update(dt, externalForce = null, envEffects = {}, camera = null) {
+    const hazardShake = envEffects.hazardShake || 0;
+    const cryoSlow = envEffects.cryoSlow || 0; // 0..0.62 thrust reduction when frozen near Uranus
+
     let yawInput = 0;
     let pitchInput = 0;
+    let rollInput = 0;
     let wantWarp = false;
     let wantBrake = false;
 
@@ -176,80 +198,95 @@ export class FlightController {
       if (this.keys.right) yawInput -= 1;
       if (this.keys.up) pitchInput += 1;
       if (this.keys.down) pitchInput -= 1;
+      if (this.keys.rollLeft) rollInput += 1;
+      if (this.keys.rollRight) rollInput -= 1;
       wantWarp = this.keys.warp;
       wantBrake = this.keys.brake;
     }
 
-    // 2) Smooth angular momentum (heavy, majestic starship feel — zero twitchy jitter)
-    const turnRate = wantWarp ? 0.92 : 1.32;
-    const pitchRate = wantWarp ? 0.85 : 1.18;
-    const angDamp = Math.min(1, dt * 5.8);
+    // 1) Snappy yet cinema-weighted 360° local-axis angular rates (zero pitch lock!)
+    const turnRate = wantWarp ? 1.25 : 1.72;
+    const pitchRate = wantWarp ? 1.15 : 1.56;
+    const rollRate = 2.05;
+    const angDamp = Math.min(1, dt * 6.8);
 
     this.yawVel = THREE.MathUtils.lerp(this.yawVel, yawInput * turnRate, angDamp);
     this.pitchVel = THREE.MathUtils.lerp(this.pitchVel, pitchInput * pitchRate, angDamp);
+    this.rollVel = THREE.MathUtils.lerp(this.rollVel, rollInput * rollRate, angDamp);
 
-    this.yaw += this.yawVel * dt;
-    this.pitch = THREE.MathUtils.clamp(this.pitch + this.pitchVel * dt, -1.18, 1.18);
-
-    // Graceful visual bank angle on turns (auto-levels back to horizon when straight)
-    const targetBank = yawInput * (wantWarp ? 0.56 : 0.36);
-    this.bankAngle = THREE.MathUtils.lerp(this.bankAngle, targetBank, Math.min(1, dt * 5.2));
+    // Apply local-frame rotations via quaternion multiplication: unlimited 360° x 360° freedom!
+    if (Math.abs(this.yawVel) > 0.0001) {
+      this._qYaw.setFromAxisAngle(this._axisY, this.yawVel * dt);
+      this.headingQuat.multiply(this._qYaw);
+    }
+    if (Math.abs(this.pitchVel) > 0.0001) {
+      this._qPitch.setFromAxisAngle(this._axisX, this.pitchVel * dt);
+      this.headingQuat.multiply(this._qPitch);
+    }
+    if (Math.abs(this.rollVel) > 0.0001) {
+      this._qRoll.setFromAxisAngle(this._axisZ, this.rollVel * dt);
+      this.headingQuat.multiply(this._qRoll);
+    }
 
     this._syncBasis();
 
-    // 3) Option A Attitude Morph:
-    //    Cruise: Upright Christmas Tree Ark (gentle forward lean ~0.15 rad)
-    //    Warp (Shift): Smoothly tilts forward into spearhead rocket (~1.38 rad = 79° forward!)
+    // Expressive visual bank on the Ark mesh while turning
+    const targetBank = yawInput * (wantWarp ? 0.56 : 0.36);
+    this.visualBank = THREE.MathUtils.lerp(this.visualBank, targetBank, Math.min(1, dt * 5.6));
+
+    // 2) Option A Attitude Morph:
+    //    Cruise: Upright Christmas Tree Ark
+    //    Warp (Shift): Smoothly tilts forward into rocket spearhead!
     const targetWarp = wantWarp && !wantBrake ? 1.0 : 0.0;
-    this.warpFactor = THREE.MathUtils.lerp(this.warpFactor, targetWarp, Math.min(1, dt * 3.8));
+    this.warpFactor = THREE.MathUtils.lerp(this.warpFactor, targetWarp, Math.min(1, dt * 4.0));
 
     const targetTilt = wantBrake
       ? 0.02
-      : THREE.MathUtils.lerp(0.16, 1.38, this.warpFactor) - pitchInput * 0.12;
-    this.treePitchTilt = THREE.MathUtils.lerp(this.treePitchTilt, targetTilt, Math.min(1, dt * 4.5));
+      : THREE.MathUtils.lerp(0.16, 1.38, this.warpFactor) - pitchInput * 0.14;
+    this.treePitchTilt = THREE.MathUtils.lerp(this.treePitchTilt, targetTilt, Math.min(1, dt * 4.8));
 
-    // 4) Thrust & Newtonian External Gravity Integration
+    // 3) Thrust + Cryogenic slowdown + Gravity & Supersonic Wind integration
     if (this.slingshotBoostTimer > 0) {
       this.slingshotBoostTimer = Math.max(0, this.slingshotBoostTimer - dt);
     }
 
-    let targetSpeed = this.cruiseSpeed;
+    // Holding Shift melts ice faster and fights cryogenic slowdown with heavy-fusion power
+    const effectiveCryoPenalty = wantWarp ? cryoSlow * 0.32 : cryoSlow * 0.65;
+    const thrustMult = Math.max(0.32, 1.0 - effectiveCryoPenalty);
+
+    let targetSpeed = this.cruiseSpeed * thrustMult;
     let targetThrottle = 0.45;
     if (wantBrake) {
-      targetSpeed = 2.0;
+      targetSpeed = 1.8;
       targetThrottle = 0.08;
     } else if (wantWarp) {
-      targetSpeed = this.warpSpeed;
+      targetSpeed = this.warpSpeed * thrustMult;
       targetThrottle = 1.0;
     }
     if (this.slingshotBoostTimer > 0) {
       targetSpeed += this.slingshotBonusSpeed * Math.min(1, this.slingshotBoostTimer);
-      targetThrottle = Math.max(targetThrottle, 0.92);
+      targetThrottle = Math.max(targetThrottle, 0.94);
     }
 
     this.throttle = THREE.MathUtils.lerp(this.throttle, targetThrottle, Math.min(1, dt * 4.5));
 
     const desiredVel = this.forwardDir.clone().multiplyScalar(targetSpeed);
-    // Smooth aerodynamic-like space thruster vectoring toward desired heading velocity
-    const engineAuthority = wantWarp ? 3.2 : wantBrake ? 3.8 : 2.1;
+    const engineAuthority = wantWarp ? 3.4 : wantBrake ? 4.0 : 2.3;
     this.velocity.lerp(desiredVel, Math.min(1, dt * engineAuthority));
 
-    // Apply real Newtonian gravity / environmental forces AFTER engine vectoring so gravity authentically bends orbit!
     if (externalForce && externalForce.lengthSq() > 0.0001) {
       this.velocity.addScaledVector(externalForce, dt);
     }
 
-    // Integrate world position
     const prevPos = this.position.clone();
     this.position.addScaledVector(this.velocity, dt);
     const stepDistance = this.position.distanceTo(prevPos);
 
-    // 5) Cinema Spring Chase Camera + Dynamic FOV + Screen Shake
+    // 4) True 3D Quaternion Spring Chase Camera (follows ship local UP so 360° loops never flip!)
     if (camera) {
-      // Pull camera slightly further back & lower during Warp Spearhead so plasma jet & planet fill frame dramatically!
       const followDist = THREE.MathUtils.lerp(22.0, 27.5, this.warpFactor);
       const followHeight = THREE.MathUtils.lerp(4.8, 3.0, this.warpFactor);
-      const lateralLag = -this.bankAngle * 3.8;
+      const lateralLag = -this.visualBank * 3.8;
 
       const desiredCamPos = this.position
         .clone()
@@ -257,35 +294,34 @@ export class FlightController {
         .addScaledVector(this.upDir, followHeight)
         .addScaledVector(this.rightDir, lateralLag);
 
-      const camFollowRate = wantWarp ? 6.8 : 5.4;
+      const camFollowRate = wantWarp ? 7.2 : 5.8;
       this.camPos.lerp(desiredCamPos, Math.min(1, dt * camFollowRate));
 
       const desiredLookAt = this.position
         .clone()
-        .addScaledVector(this.forwardDir, THREE.MathUtils.lerp(22, 42, this.warpFactor))
-        .addScaledVector(this.upDir, THREE.MathUtils.lerp(1.2, 0.2, this.warpFactor));
-      this.camLookAt.lerp(desiredLookAt, Math.min(1, dt * 8.0));
+        .addScaledVector(this.forwardDir, THREE.MathUtils.lerp(22, 44, this.warpFactor))
+        .addScaledVector(this.upDir, THREE.MathUtils.lerp(1.1, 0.2, this.warpFactor));
+      this.camLookAt.lerp(desiredLookAt, Math.min(1, dt * 8.6));
 
-      // Continuous subtle structural vibration when inside Roche Limit + decay impact shake
-      const rocheShake = rocheDanger * 0.72;
+      // Smoothly align camera UP with ship local UP for silky omnidirectional loops
+      this.camUp.lerp(this.upDir, Math.min(1, dt * 6.5)).normalize();
+
       this.shakeIntensity = Math.max(0, this.shakeIntensity - dt * 2.8);
-      const totalShake = Math.max(this.shakeIntensity, rocheShake);
+      const totalShake = Math.max(this.shakeIntensity, hazardShake * 0.78);
 
       camera.position.copy(this.camPos);
       if (totalShake > 0.005) {
-        camera.position.x += (Math.random() - 0.5) * totalShake;
-        camera.position.y += (Math.random() - 0.5) * totalShake;
-        camera.position.z += (Math.random() - 0.5) * totalShake * 0.5;
+        camera.position.addScaledVector(this.rightDir, (Math.random() - 0.5) * totalShake);
+        camera.position.addScaledVector(this.upDir, (Math.random() - 0.5) * totalShake);
       }
 
-      camera.up.lerp(new THREE.Vector3(0, 1, 0), Math.min(1, dt * 5.0)).normalize();
+      camera.up.copy(this.camUp);
       camera.lookAt(this.camLookAt);
 
-      // Cinema Warp FOV widening (46° cruise -> 73° warp -> 79° slingshot!)
       const targetFov =
-        46 + this.warpFactor * 26 + (this.slingshotBoostTimer > 0 ? 6 : 0) + rocheDanger * 4;
+        46 + this.warpFactor * 27 + (this.slingshotBoostTimer > 0 ? 6 : 0) + hazardShake * 4;
       if (Math.abs(this.currentFov - targetFov) > 0.04) {
-        this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 4.2));
+        this.currentFov = THREE.MathUtils.lerp(this.currentFov, targetFov, Math.min(1, dt * 4.4));
         camera.fov = this.currentFov;
         camera.updateProjectionMatrix();
       }

@@ -7,11 +7,15 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import gsap from 'gsap';
 import { MASTER_THEME } from '../data/themes.js';
 import { JupiterSystem } from './celestial/jupiter.js';
+import { SaturnSystem } from './celestial/saturn.js';
+import { UranusSystem } from './celestial/uranus.js';
+import { NeptuneSystem } from './celestial/neptune.js';
 import { SpaceEnvironment, ArkPropulsionRig } from './celestial/spaceEnvironment.js';
+import { DynamicEncounterDirector } from './encounters/encounterDirector.js';
 import { FlightController } from './flightController.js';
 
 /**
- * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Red Danger Pulse
+ * Custom Post-Processing Shader: Cinema Chromatic Aberration + Optical Vignette + Red Danger Pulse + Cryogenic Frost + Solar Flare EM Interference!
  */
 const ChromaticVignetteShader = {
   uniforms: {
@@ -21,6 +25,9 @@ const ChromaticVignetteShader = {
     uGlowColor: { value: new THREE.Color(0xffd770) },
     uVignette: { value: 0.24 },
     uDangerPulse: { value: 0.0 },
+    uFrostIntensity: { value: 0.0 },
+    uSolarFlare: { value: 0.0 },
+    uTime: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -36,30 +43,77 @@ const ChromaticVignetteShader = {
     uniform vec3 uGlowColor;
     uniform float uVignette;
     uniform float uDangerPulse;
+    uniform float uFrostIntensity;
+    uniform float uSolarFlare;
+    uniform float uTime;
     varying vec2 vUv;
 
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float frostNoise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
     void main() {
-      vec2 centered = vUv - 0.5;
+      vec2 uv = vUv;
+
+      // Solar Flare CME electromagnetic scanline jitter!
+      if (uSolarFlare > 0.05) {
+        float band = floor(uv.y * 120.0);
+        float glitch = step(0.92 - uSolarFlare * 0.16, hash21(vec2(band, floor(uTime * 18.0))));
+        uv.x += (hash21(vec2(band, uTime)) - 0.5) * 0.018 * glitch * uSolarFlare;
+      }
+
+      vec2 centered = uv - 0.5;
       float dist = length(centered);
 
       vec3 col;
-      if (uAberration > 0.0008) {
+      float effAberr = uAberration + uSolarFlare * 0.008;
+      if (effAberr > 0.0008) {
         vec2 dir = dist > 0.0001 ? centered / dist : vec2(0.0);
-        float shift = uAberration * (0.35 + dist * 1.45);
+        float shift = effAberr * (0.35 + dist * 1.45);
         col = vec3(
-          texture2D(tDiffuse, vUv + dir * shift).r,
-          texture2D(tDiffuse, vUv).g,
-          texture2D(tDiffuse, vUv - dir * shift).b
+          texture2D(tDiffuse, uv + dir * shift).r,
+          texture2D(tDiffuse, uv).g,
+          texture2D(tDiffuse, uv - dir * shift).b
         );
       } else {
-        col = texture2D(tDiffuse, vUv).rgb;
+        col = texture2D(tDiffuse, uv).rgb;
       }
 
       if (uRadialGlow > 0.001) {
         col += uGlowColor * exp(-dist * 2.4) * uRadialGlow;
       }
 
-      // Sci-fi crimson edge warning vignette when taking damage or breaching Roche Limit
+      // Solar Flare warm blinding amber-gold radiation wash + fine EM static grain
+      if (uSolarFlare > 0.01) {
+        float grain = (hash21(uv * 320.0 + vec2(uTime * 37.0)) - 0.5) * 0.14 * uSolarFlare;
+        float flareWash = (0.16 + smoothstep(0.2, 0.9, dist) * 0.34) * uSolarFlare;
+        col += vec3(1.0, 0.68, 0.22) * flareWash + vec3(grain);
+      }
+
+      // Uranus -224°C Cryogenic Screen Frost creeping organically inward from viewport edges!
+      if (uFrostIntensity > 0.01) {
+        float n1 = frostNoise(vUv * 18.0);
+        float n2 = frostNoise(vUv * 42.0 + vec2(n1 * 2.5));
+        float crystal = smoothstep(0.32, 0.85, n1 * 0.55 + n2 * 0.45);
+        float rim = smoothstep(0.66 - uFrostIntensity * 0.34, 0.78, dist + (crystal - 0.5) * 0.24);
+        vec3 frostCol = mix(vec3(0.45, 0.86, 0.98), vec3(0.88, 0.98, 1.0), crystal);
+        col = mix(col, col * 0.72 + frostCol * 0.52, rim * uFrostIntensity * 0.82);
+      }
+
+      // Sci-fi crimson edge warning vignette when taking damage or breaching critical zone
       if (uDangerPulse > 0.005) {
         float edge = smoothstep(0.24, 0.78, dist);
         col += vec3(0.95, 0.12, 0.22) * edge * uDangerPulse * 0.65;
@@ -410,7 +464,7 @@ export class AstralTreeScene {
       });
     }
 
-    this._animate();
+    requestAnimationFrame(() => this._animate());
   }
 
   _initRenderer() {
@@ -530,10 +584,34 @@ export class AstralTreeScene {
   _initSpaceWorld() {
     this.spaceEnv = new SpaceEnvironment(this.scene, this.sunDir, this.pixelRatio, this.quality);
 
-    // Modular celestial systems list — Batch 2 simply appends Saturn, Uranus, Neptune!
+    // Outer Solar System Grand Panorama: Jupiter, Saturn, Uranus & Neptune in one continuous open universe!
     this.jupiter = new JupiterSystem(this.sunDir, this.quality);
-    this.celestialSystems = [this.jupiter];
+    this.saturn = new SaturnSystem(this.sunDir, this.quality);
+    this.uranus = new UranusSystem(this.sunDir, this.quality);
+    this.neptune = new NeptuneSystem(this.sunDir, this.quality);
+
+    this.celestialSystems = [this.jupiter, this.saturn, this.uranus, this.neptune];
     this.celestialSystems.forEach((sys) => this.scene.add(sys.group));
+
+    // 3A Non-scripted Deep-Space Dynamic Encounter Director (Batch 3)
+    this.encounters = new DynamicEncounterDirector(this.scene, this.sunDir, this.celestialSystems, this.quality);
+  }
+
+  triggerManualEncounter(preferredType = null) {
+    if (!this.encounters) return null;
+    return this.encounters.triggerRandomEncounter(
+      this.flight.position,
+      this.flight.forwardDir,
+      this.flight.rightDir,
+      this.flight.upDir,
+      preferredType
+    );
+  }
+
+  setFrostIntensity(val) {
+    if (this.chromaticPass?.uniforms?.uFrostIntensity) {
+      this.chromaticPass.uniforms.uFrostIntensity.value = THREE.MathUtils.clamp(val, 0, 1);
+    }
   }
 
   _initArkPropulsion() {
@@ -1314,6 +1392,9 @@ export class AstralTreeScene {
     this.propulsion.setVisible(true);
     this.dangerPulse = 0;
     this.chromaticPass.uniforms.uDangerPulse.value = 0;
+    this.chromaticPass.uniforms.uFrostIntensity.value = 0;
+    this.chromaticPass.uniforms.uSolarFlare.value = 0;
+    this.encounters?.reset();
 
     this.flight.resetToSpawn();
     this.arkGroup.position.copy(this.flight.position);
@@ -1512,6 +1593,7 @@ export class AstralTreeScene {
       results.push({
         id: sys.id,
         name: sys.name,
+        color: sys.waypointColor || '#f5d58a',
         altKm,
         x: sx,
         y: sy,
@@ -1913,13 +1995,14 @@ export class AstralTreeScene {
 
     this.galaxyStarUniforms.uTime.value = this.elapsed;
     this.nebulaUniforms.uTime.value = this.elapsed;
+    this.chromaticPass.uniforms.uTime.value = this.elapsed;
 
-    // 1) Update all celestial bodies in open space
+    // 1) Update all 4 outer solar system giant worlds in open space
     for (const sys of this.celestialSystems) {
       sys.update(dt, this.elapsed, this.flight.position);
     }
 
-    // 2) Active Starship Flight + Real Physics Evaluation
+    // 2) Active 360° Starship Flight + Real Multi-Planet Physics & Interplanetary Corridor Evaluation
     let flightStats = {
       speed: 0,
       stepDistance: 0,
@@ -1930,48 +2013,141 @@ export class AstralTreeScene {
       isSlingshot: false,
     };
     let primaryHazard = null;
+    let corridorBoostLabel = null;
+    let encounterReport = null;
+    let solarFlareVisual = 0;
 
     if (this.cameraMode === 'flight' && !this.flightPaused) {
-      // Sum Newtonian gravitational acceleration from all planets & select closest/highest-priority hazard
-      const totalGravity = new THREE.Vector3();
+      // Sum real forces (gravity wells + Neptune supersonic crosswinds) & pick highest-priority / closest world
+      const totalForce = new THREE.Vector3();
+      let maxHazardShake = 0;
+      let maxCryo = 0;
+      let maxWind = 0;
+
       for (const sys of this.celestialSystems) {
         const rep = sys.evaluatePhysics(this.flight.position, this.flight.velocity, 3.6);
-        totalGravity.add(rep.gravityForce);
-        if (!primaryHazard || rep.warningLevel > primaryHazard.warningLevel || rep.dist < primaryHazard.dist) {
+        if (rep.forceVector) totalForce.add(rep.forceVector);
+        maxHazardShake = Math.max(maxHazardShake, rep.hazardDepth || 0, (rep.windIntensity || 0) * 0.65);
+        maxCryo = Math.max(maxCryo, rep.cryoIntensity || 0);
+        maxWind = Math.max(maxWind, rep.windIntensity || 0);
+
+        const isMoreUrgent =
+          !primaryHazard ||
+          rep.collisionHit ||
+          rep.instantFatalCause ||
+          (!primaryHazard.collisionHit &&
+            !primaryHazard.instantFatalCause &&
+            (rep.warningLevel > primaryHazard.warningLevel ||
+              (rep.warningLevel === primaryHazard.warningLevel && rep.dist < primaryHazard.dist)));
+        if (isMoreUrgent) {
           primaryHazard = rep;
         }
+      }
+
+      // Evaluate 3A Dynamic Deep-Space Encounters (Comet, Meteor Swarm, Solar Flare, Anomaly, USS!)
+      if (this.encounters) {
+        encounterReport = this.encounters.update(
+          dt,
+          this.elapsed,
+          this.flight.position,
+          this.flight.forwardDir,
+          this.flight.rightDir,
+          this.flight.upDir,
+          this.flight.warpFactor > 0.35,
+          3.6
+        );
+        if (encounterReport.forceVector) totalForce.add(encounterReport.forceVector);
+        solarFlareVisual = encounterReport.solarFlareVisual || 0;
+        maxHazardShake = Math.max(maxHazardShake, encounterReport.hazardDepth || 0);
+        if (encounterReport.triggerBoost) {
+          this.flight.triggerSlingshotBoost();
+        }
+        // Merge dynamic encounter crisis/warnings seamlessly into primaryHazard
+        if (primaryHazard) {
+          if (encounterReport.instantFatalCause && !primaryHazard.instantFatalCause) {
+            primaryHazard = { ...primaryHazard, instantFatalCause: encounterReport.instantFatalCause };
+          }
+          if (encounterReport.collisionHit && !primaryHazard.collisionHit) {
+            primaryHazard = { ...primaryHazard, collisionHit: encounterReport.collisionHit };
+          }
+          if (encounterReport.inCriticalZone && !primaryHazard.inCriticalZone) {
+            primaryHazard = {
+              ...primaryHazard,
+              inCriticalZone: true,
+              criticalLimitSec: encounterReport.criticalLimitSec,
+              criticalFatalCause: encounterReport.criticalFatalCause,
+              criticalLabel: encounterReport.criticalLabel,
+              continuousDps: (primaryHazard.continuousDps || 0) + (encounterReport.continuousDps || 0),
+              hazardDepth: Math.max(primaryHazard.hazardDepth || 0, encounterReport.hazardDepth || 0),
+            };
+          } else if (encounterReport.continuousDps > 0) {
+            primaryHazard = {
+              ...primaryHazard,
+              continuousDps: (primaryHazard.continuousDps || 0) + encounterReport.continuousDps,
+            };
+          }
+          if (encounterReport.warningLevel >= primaryHazard.warningLevel && encounterReport.warningText) {
+            primaryHazard = {
+              ...primaryHazard,
+              warningLevel: encounterReport.warningLevel,
+              warningText: encounterReport.warningText,
+              warningSub: encounterReport.warningSub,
+            };
+          }
+        }
+      }
+
+      // Evaluate interplanetary asteroid belt & starlight boost rings between planets!
+      const corridor = this.spaceEnv.evaluateCorridor(dt, this.flight.position, 3.6);
+      if (corridor.boostGateLabel) {
+        corridorBoostLabel = corridor.boostGateLabel;
+        this.flight.triggerSlingshotBoost();
+      }
+      if (corridor.collisionHit && primaryHazard && !primaryHazard.collisionHit && !primaryHazard.instantFatalCause) {
+        primaryHazard = { ...primaryHazard, collisionHit: corridor.collisionHit };
       }
 
       if (primaryHazard?.inSlingshotZone) {
         this.flight.triggerSlingshotBoost();
       }
 
-      const rocheDepth = primaryHazard?.rocheDepth || 0;
-      flightStats = this.flight.update(dt, totalGravity, rocheDepth, this.camera);
+      flightStats = this.flight.update(
+        dt,
+        totalForce,
+        { hazardShake: maxHazardShake, cryoSlow: maxCryo },
+        this.camera
+      );
 
-      // Sync Ark world transform & Option A upright-to-spearhead warp attitude!
+      // Sync Ark 360° world transform & Option A upright-to-spearhead warp attitude!
       this.arkGroup.position.copy(this.flight.position);
       this.arkGroup.quaternion.copy(this.flight.headingQuat);
-      this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, this.flight.bankAngle);
+      this.arkAttitudeGroup.rotation.set(-this.flight.treePitchTilt, 0, this.flight.visualBank);
 
-      // Dynamic post-processing for speed & Roche limit stress
-      const warpAberr = 0.0005 + flightStats.warpFactor * 0.0095 + (flightStats.isSlingshot ? 0.004 : 0) + rocheDepth * 0.011;
+      // Dynamic post-processing for warp speed, slingshot, solar flare & critical hazard stress
+      const warpAberr =
+        0.0005 +
+        flightStats.warpFactor * 0.0095 +
+        (flightStats.isSlingshot ? 0.004 : 0) +
+        maxHazardShake * 0.011;
       this.chromaticPass.uniforms.uAberration.value = THREE.MathUtils.lerp(
         this.chromaticPass.uniforms.uAberration.value,
         warpAberr,
         Math.min(1, dt * 6)
       );
 
-      this.dangerPulse = Math.max(rocheDepth * 0.85, Math.max(0, this.dangerPulse - dt * 2.2));
+      const critPulse = primaryHazard?.inCriticalZone ? Math.max(0.42, primaryHazard.hazardDepth || 0.5) : 0;
+      this.dangerPulse = Math.max(critPulse, Math.max(0, this.dangerPulse - dt * 2.2));
       this.chromaticPass.uniforms.uDangerPulse.value = this.dangerPulse;
+      this.chromaticPass.uniforms.uSolarFlare.value = solarFlareVisual;
 
-      this.propulsion.update(dt, this.elapsed, flightStats.throttle, flightStats.warpFactor, rocheDepth);
+      this.propulsion.update(dt, this.elapsed, flightStats.throttle, flightStats.warpFactor, critPulse);
+      if (primaryHazard) primaryHazard.windIntensity = Math.max(primaryHazard.windIntensity || 0, maxWind);
     } else if (this.cameraMode === 'gameover') {
-      // Slow tragic camera pull-back orbit around the shattered Ark
+      this.chromaticPass.uniforms.uSolarFlare.value = 0;
       this.camera.position.addScaledVector(this.flight.forwardDir, -3.5 * dt);
       this.camera.lookAt(this.arkGroup.position);
     } else {
-      // Cutscene or SHANNON finale
+      this.chromaticPass.uniforms.uSolarFlare.value = 0;
       this.propulsion.update(dt, this.elapsed, 0.25, 0.0, 0.0);
     }
 
@@ -1985,7 +2161,8 @@ export class AstralTreeScene {
       this.arkGroup.quaternion,
       flightStats.speed,
       flightStats.warpFactor,
-      flightStats.isSlingshot
+      flightStats.isSlingshot,
+      solarFlareVisual
     );
 
     // 4) JWST summit star scintillation
@@ -2095,11 +2272,19 @@ export class AstralTreeScene {
 
     // 8) Notify App Orchestrator for Game State, HUD Telemetry, and Spatial Audio
     if (this.onTelemetryTick) {
+      const planetWps = this.cameraMode === 'flight' ? this.getProjectedWaypoints() : [];
+      const encWps =
+        this.cameraMode === 'flight' && this.encounters
+          ? this.encounters.getProjectedWaypoints(this.camera, this.flight.position)
+          : [];
       this.onTelemetryTick({
         dt,
         flightStats,
         hazardReport: primaryHazard,
-        waypoints: this.cameraMode === 'flight' ? this.getProjectedWaypoints() : [],
+        corridorBoostLabel,
+        encounterReport,
+        encounterLogs: this.encounters ? this.encounters.consumeNotifications() : [],
+        waypoints: [...planetWps, ...encWps],
         activeFlight: this.cameraMode === 'flight' && !this.flightPaused,
       });
     }

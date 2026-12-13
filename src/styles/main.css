@@ -2094,6 +2094,30 @@ body {
   letter-spacing: 0.08em;
 }
 
+.worlds-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(10, 18, 40, 0.72);
+  border: 1px solid rgba(232, 201, 130, 0.28);
+  backdrop-filter: blur(12px);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.worlds-tag {
+  color: var(--gold-primary);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.worlds-pill strong {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--gold-bright);
+}
+
 .diff-switcher {
   display: inline-flex;
   align-items: center;
@@ -2601,6 +2625,11 @@ body {
   text-shadow: 0 0 14px rgba(255, 68, 95, 0.65);
 }
 
+.tel-v.is-cryo {
+  color: #7df6ff;
+  text-shadow: 0 0 16px rgba(108, 240, 255, 0.78);
+}
+
 .tel-unit {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -2748,8 +2777,8 @@ body {
   margin-top: 28px;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
   padding: 16px 0;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -2803,25 +2832,102 @@ body {
   }
 }
 
-@media (max-width: 920px) {
+@media (max-width: 1080px) {
   .hull-panel {
     left: 16px;
     bottom: 16px;
-    width: min(300px, 43vw);
+    width: min(295px, 38vw);
     padding: 10px 12px;
+  }
+  .hull-label {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+  }
+  .hull-mode-badge {
+    font-size: 10px;
   }
   .telemetry-panel {
     right: 16px;
     bottom: 16px;
   }
   .telemetry-grid {
-    gap: 12px;
+    gap: 10px;
     padding: 9px 12px;
   }
   .tel-cell {
-    min-width: 68px;
+    min-width: 64px;
   }
   .tel-v {
-    font-size: 16px;
+    font-size: 15px;
   }
+}
+
+
+/* ==========================================================================
+   BATCH 3 · 3A DYNAMIC ENCOUNTER RADAR LOG FEED & PULSING SIGNAL WAYPOINTS
+   ========================================================================== */
+.event-log-feed {
+  position: fixed;
+  top: 90px;
+  left: 32px;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(440px, 46vw);
+  pointer-events: none;
+}
+
+.event-log-item {
+  padding: 8px 14px;
+  background: rgba(6, 12, 28, 0.78);
+  border-left: 3px solid var(--cyan-plasma);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  font-size: 12.5px;
+  line-height: 1.45;
+  letter-spacing: 0.04em;
+  color: #e8f4ff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  animation: logSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.event-log-item.is-alert {
+  border-left-color: #ff5b73;
+  background: rgba(34, 8, 16, 0.84);
+  color: #ffe6ea;
+}
+
+.event-log-item.is-success {
+  border-left-color: #56f5c8;
+  background: rgba(6, 28, 26, 0.82);
+  color: #e4fff6;
+}
+
+.event-log-item.is-fading {
+  opacity: 0;
+  transform: translateX(-18px);
+}
+
+.waypoint-marker.is-encounter .wp-diamond {
+  animation: encounterPulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes logSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes encounterPulse {
+  from { transform: rotate(45deg) scale(0.92); opacity: 0.8; }
+  to { transform: rotate(45deg) scale(1.2); opacity: 1; }
 }

@@ -30,8 +30,11 @@ export class FlightHudUI {
     this.waypointsLayer = document.getElementById('waypoints-layer');
     this.reticleEl = document.getElementById('flight-reticle');
 
-    // Captain & difficulty top badges
+    // Captain & world discovery top badges
     this.captainNameTop = document.getElementById('captain-name-top');
+    this.worldsCountEl = document.getElementById('worlds-count');
+    this.encountersCountEl = document.getElementById('encounters-count');
+    this.eventLogFeed = document.getElementById('event-log-feed');
 
     // Bottom-left Hull Integrity / Shield HP
     this.hullPanel = document.getElementById('hull-panel');
@@ -50,6 +53,7 @@ export class FlightHudUI {
     // Bottom-right Flight Telemetry
     this.telSpeed = document.getElementById('tel-speed');
     this.telGravity = document.getElementById('tel-gravity');
+    this.telTemp = document.getElementById('tel-temp');
     this.telAltitude = document.getElementById('tel-altitude');
     this.telAttitude = document.getElementById('tel-attitude');
 
@@ -66,11 +70,14 @@ export class FlightHudUI {
     this.goDiffEl = document.getElementById('go-stat-diff');
     this.goTimeEl = document.getElementById('go-stat-time');
     this.goSpeedEl = document.getElementById('go-stat-speed');
+    this.goWorldsEl = document.getElementById('go-stat-worlds');
     this.goAltEl = document.getElementById('go-stat-alt');
     this.btnGoNextCaptain = document.getElementById('btn-go-next-captain');
     this.btnGoRetry = document.getElementById('btn-go-retry');
 
     this._slingshotBannerTimer = 0;
+    this._slingshotBannerTitle = '✦ 引力弹弓加速 · GRAVITY SLINGSHOT';
+    this._slingshotBannerSub = '成功借力行星引力场甩尾提速！';
     this._bindEvents();
   }
 
@@ -126,8 +133,32 @@ export class FlightHudUI {
     this.hullPanel.classList.add('is-hit');
   }
 
-  triggerSlingshotBanner() {
+  pushEventLog(kind = 'radar', text = '') {
+    if (!this.eventLogFeed || !text) return;
+    const item = document.createElement('div');
+    item.className = `event-log-item is-${kind}`;
+    item.textContent = text;
+    this.eventLogFeed.appendChild(item);
+
+    // Keep at most 3 crisp rolling entries so the viewport stays clean & cinematic
+    while (this.eventLogFeed.children.length > 3) {
+      this.eventLogFeed.removeChild(this.eventLogFeed.firstChild);
+    }
+
+    setTimeout(() => {
+      item.classList.add('is-fading');
+      setTimeout(() => item.remove(), 600);
+    }, 6800);
+  }
+
+  clearEventLog() {
+    if (this.eventLogFeed) this.eventLogFeed.innerHTML = '';
+  }
+
+  triggerSlingshotBanner(title = null, sub = null) {
     this._slingshotBannerTimer = 2.4;
+    this._slingshotBannerTitle = title || '✦ 引力弹弓加速 · GRAVITY SLINGSHOT';
+    this._slingshotBannerSub = sub || '成功借力行星引力场/风暴切线提速冲刺！';
   }
 
   updateCaptainDisplay(member) {
@@ -164,6 +195,9 @@ export class FlightHudUI {
     this.goDiffEl.style.color = preset.badgeColor;
     this.goTimeEl.textContent = formatDuration(gameState.survivalTime);
     this.goSpeedEl.textContent = `${Math.round(gameState.maxSpeedKmS).toLocaleString()} km/s`;
+    if (this.goWorldsEl) {
+      this.goWorldsEl.textContent = `${gameState.visitedBodies.size} / ${gameState.totalWorlds}`;
+    }
     this.goAltEl.textContent = formatDistanceKm(gameState.closestAltitudeKm);
 
     this.gameOverOverlay.classList.remove('hidden');
@@ -179,12 +213,18 @@ export class FlightHudUI {
     const preset = gameState.preset;
     const hpRatio = Math.max(0, Math.min(1, gameState.hp / Math.max(1, gameState.maxHp)));
 
-    // 1) Hull Integrity Bar
+    // 1) Hull Integrity Bar & World / Encounter Counters
+    if (this.worldsCountEl) {
+      this.worldsCountEl.textContent = String(gameState.visitedBodies.size);
+    }
+    if (this.encountersCountEl) {
+      this.encountersCountEl.textContent = String(gameState.encountersCleared || 0);
+    }
     this.hullBarFill.style.width = `${(hpRatio * 100).toFixed(1)}%`;
     this.hullPanel.dataset.tier =
-      !gameState.isAlive || hpRatio <= 0.28 || hazardReport?.inRocheZone
+      !gameState.isAlive || hpRatio <= 0.28 || hazardReport?.inCriticalZone
         ? 'critical'
-        : hpRatio <= 0.58
+        : hpRatio <= 0.58 || gameState.hullTempC < -80
           ? 'caution'
           : 'nominal';
 
@@ -197,13 +237,14 @@ export class FlightHudUI {
     }
     this.hullModeBadge.style.color = preset.badgeColor;
 
-    // Roche Limit structural failure countdown bar (Realistic mode)
-    const showRocheMeter = preset.oneHitKill && stepEvents?.rocheSecondsLeft !== null && hazardReport?.inRocheZone;
-    this.rocheMeterWrap.classList.toggle('hidden', !showRocheMeter);
-    if (showRocheMeter) {
-      const remPct = Math.max(0, (1 - stepEvents.rocheCountdownRatio) * 100);
+    // Realistic Mode Lethal Environmental Countdown Bar (Jupiter Roche / Uranus Cryo / Neptune Storm!)
+    const showCriticalMeter = preset.oneHitKill && stepEvents?.criticalSecondsLeft !== null;
+    this.rocheMeterWrap.classList.toggle('hidden', !showCriticalMeter);
+    if (showCriticalMeter) {
+      const remPct = Math.max(0, (1 - stepEvents.criticalRatio) * 100);
       this.rocheMeterFill.style.width = `${remPct.toFixed(1)}%`;
-      this.rocheMeterText.textContent = `结构解体倒计时 ${stepEvents.rocheSecondsLeft.toFixed(1)}s · 按 SHIFT 挣脱！`;
+      const label = stepEvents.criticalLabel || '结构解体倒计时';
+      this.rocheMeterText.textContent = `${label} ${stepEvents.criticalSecondsLeft.toFixed(1)}s · 按 SHIFT 挣脱！`;
     }
 
     // 2) Telemetry numbers
@@ -214,13 +255,19 @@ export class FlightHudUI {
 
     const gVal = hazardReport ? hazardReport.gravityG : 0;
     this.telGravity.textContent = `${gVal.toFixed(2)} G`;
-    this.telGravity.classList.toggle('is-danger', gVal > 3.2);
+    this.telGravity.classList.toggle('is-danger', gVal > 3.0);
+
+    if (this.telTemp) {
+      const tc = Math.round(gameState.hullTempC);
+      this.telTemp.textContent = `${tc >= 0 ? '+' : ''}${tc}°C`;
+      this.telTemp.classList.toggle('is-cryo', tc <= -40);
+    }
 
     const altKm = hazardReport ? hazardReport.altitude * 420 : Infinity;
     this.telAltitude.textContent = formatDistanceKm(altKm);
 
     if (flightStats.isSlingshot) {
-      this.telAttitude.textContent = '引力弹弓超载';
+      this.telAttitude.textContent = '星际超载 · BOOST';
       this.telAttitude.dataset.state = 'slingshot';
     } else if (flightStats.isWarping) {
       this.telAttitude.textContent = '曲速平冲 · WARP';
@@ -233,11 +280,11 @@ export class FlightHudUI {
       this.telAttitude.dataset.state = 'cruise';
     }
 
-    // 3) Center Reticle Warp/Slingshot reactivity
+    // 3) Center Reticle reactivity
     if (this.reticleEl) {
       this.reticleEl.classList.toggle('is-warp', flightStats.isWarping);
       this.reticleEl.classList.toggle('is-slingshot', flightStats.isSlingshot);
-      this.reticleEl.classList.toggle('is-danger', !!hazardReport?.inRocheZone);
+      this.reticleEl.classList.toggle('is-danger', !!hazardReport?.inCriticalZone);
     }
 
     // 4) Dynamic Warning / Slingshot Center Alert Banner
@@ -253,8 +300,8 @@ export class FlightHudUI {
     } else if (this._slingshotBannerTimer > 0) {
       this.alertBanner.classList.remove('hidden');
       this.alertBanner.dataset.level = 'slingshot';
-      this.alertTitle.textContent = '✦ 引力弹弓加速 · GRAVITY SLINGSHOT';
-      this.alertSub.textContent = '成功借力木星引力井甩尾提速！继续保持切线轨道！';
+      this.alertTitle.textContent = this._slingshotBannerTitle;
+      this.alertSub.textContent = this._slingshotBannerSub;
     } else if (hazardReport && hazardReport.warningLevel === 1) {
       this.alertBanner.classList.remove('hidden');
       this.alertBanner.dataset.level = 'caution';
@@ -264,20 +311,29 @@ export class FlightHudUI {
       this.alertBanner.classList.add('hidden');
     }
 
-    // 5) Diegetic 3D Celestial Waypoints
+    // 5) Color-Coded Diegetic 3D Celestial Waypoints for All 4 Outer Planets!
     if (this.waypointsLayer) {
       if (!waypoints || waypoints.length === 0) {
         if (this.waypointsLayer.childElementCount > 0) this.waypointsLayer.innerHTML = '';
       } else {
         this.waypointsLayer.innerHTML = waypoints
           .map((wp) => {
-            const cls = wp.offscreen ? 'waypoint-marker is-offscreen' : 'waypoint-marker';
+            const cls = [
+              'waypoint-marker',
+              wp.offscreen ? 'is-offscreen' : '',
+              wp.isEncounter ? 'is-encounter' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
             const arrowRot = ((wp.angleRad * 180) / Math.PI + 90).toFixed(1);
+            const c = wp.color || '#f5d58a';
             return `
               <div class="${cls}" style="transform: translate3d(${wp.x.toFixed(1)}px, ${wp.y.toFixed(1)}px, 0)">
-                <div class="wp-diamond">${wp.offscreen ? `<span class="wp-arrow" style="transform: rotate(${arrowRot}deg)">▲</span>` : ''}</div>
-                <div class="wp-meta">
-                  <span class="wp-name">${wp.name}</span>
+                <div class="wp-diamond" style="border-color:${c}; box-shadow: 0 0 12px ${c}66">${
+                  wp.offscreen ? `<span class="wp-arrow" style="color:${c}; transform: rotate(${arrowRot}deg)">▲</span>` : ''
+                }</div>
+                <div class="wp-meta" style="border-left-color:${c}">
+                  <span class="wp-name" style="color:${c}">${wp.name}</span>
                   <span class="wp-dist">${formatDistanceKm(wp.altKm)}</span>
                 </div>
               </div>

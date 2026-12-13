@@ -45,6 +45,16 @@
         <span class="captain-tag">舰长</span>
         <strong id="captain-name-top">自由试飞</strong>
       </div>
+
+      <div class="worlds-pill" title="本轮已近距探索的外太阳系巨行星">
+        <span class="worlds-tag">星域</span>
+        <strong id="worlds-count">0</strong>
+        <span class="lit-sep">/</span>
+        <span>4</span>
+        <span class="lit-sep">·</span>
+        <span class="worlds-tag">奇遇</span>
+        <strong id="encounters-count">0</strong>
+      </div>
     </div>
 
     <div class="hud-controls">
@@ -86,6 +96,9 @@
   <section id="flight-hud-layer" class="flight-hud-layer" aria-label="星舰飞行遥测界面">
     <!-- 3D Projected Celestial Waypoints -->
     <div id="waypoints-layer" class="waypoints-layer" aria-hidden="true"></div>
+
+    <!-- Real-time 3A Deep-Space Encounter Radar Feed (Top-Left, auto-fades cleanly) -->
+    <div id="event-log-feed" class="event-log-feed" aria-live="polite"></div>
 
     <!-- Center Hairline Flight Reticle -->
     <div id="flight-reticle" class="flight-reticle" aria-hidden="true">
@@ -139,6 +152,10 @@
           <strong id="tel-gravity" class="tel-v">0.00 G</strong>
         </div>
         <div class="tel-cell">
+          <span class="tel-k">舰体温度 · TEMP</span>
+          <strong id="tel-temp" class="tel-v">+20°C</strong>
+        </div>
+        <div class="tel-cell">
           <span class="tel-k">距天体表面 · ALT</span>
           <strong id="tel-altitude" class="tel-v">—</strong>
         </div>
@@ -147,8 +164,9 @@
       <div class="telemetry-footer">
         <span id="tel-attitude" class="attitude-chip" data-state="cruise">方舟巡航 · CRUISE</span>
         <div class="keybind-strip">
-          <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> 转向</span>
-          <span><kbd>SHIFT</kbd> 曲速平冲</span>
+          <span><kbd>WASD</kbd>/<kbd>↑↓←→</kbd> 360°转向</span>
+          <span><kbd>Q</kbd><kbd>E</kbd> 滚转</span>
+          <span><kbd>SHIFT</kbd> 曲速/融冰</span>
           <span><kbd>SPACE</kbd> 悬停</span>
           <span><kbd>G</kbd> 抽舰长</span>
         </div>
@@ -225,6 +243,10 @@
           <strong id="go-stat-speed" class="go-stat-v">0 km/s</strong>
         </div>
         <div class="go-stat">
+          <span class="go-stat-k">已探索星域</span>
+          <strong id="go-stat-worlds" class="go-stat-v">0 / 4</strong>
+        </div>
+        <div class="go-stat">
           <span class="go-stat-k">最近抵近高度</span>
           <strong id="go-stat-alt" class="go-stat-v">—</strong>
         </div>
@@ -294,11 +316,13 @@
         </div>
 
         <div class="host-group">
-          <label class="host-label">星舰紧急复位与记录</label>
+          <label class="host-label">星舰紧急复位与随机奇遇演示</label>
           <div class="host-action-row">
-            <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置星舰回木星初始航线 (R)</button>
-            <button id="btn-reset-session" class="host-btn-danger">重置全班点亮记录</button>
+            <button id="btn-host-trigger-event" class="host-btn-gold">⚡ 立即触发随机深空事件 (T)</button>
+            <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
+            <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>
+          <p class="host-help">航行中后台 AI 导演会自动每隔 12~19 秒随机生成彗星、陨石群、太阳耀斑、引力漩涡或未知信号源；班会现场也可随时按 <code>T</code> 立即加戏！</p>
         </div>
 
         <div class="host-group">
@@ -313,7 +337,7 @@
             <button id="btn-record-finale-key" class="host-btn-sm" type="button">设置快捷键</button>
             <button id="btn-reset-finale-key" class="host-btn-ghost" type="button" title="恢复默认 Shift + F">恢复默认</button>
           </div>
-          <p class="host-help">快捷键：<code>WASD / ↑↓←→</code> 转向 · <code>Shift</code> 曲速平冲 · <code>Space / C</code> 悬停 · <code>G</code> 随时抽舰长 · <code>R</code> 重置航线 · <code id="help-finale-key">Shift + F</code> 终章重塑 · <code>N</code> 星名 · <code>M</code> 静音 · <code>F</code> 全屏</p>
+          <p class="host-help">快捷键：<code>WASD / ↑↓←→</code> 全方位360°转向 · <code>Q / E</code> 滚转 · <code>Shift</code> 曲速平冲/融冰 · <code>Space / C</code> 悬停 · <code>G</code> 随时抽舰长 · <code>R</code> 重置航线 · <code id="help-finale-key">Shift + F</code> 终章重塑 · <code>N</code> 星名 · <code>M</code> 静音 · <code>F</code> 全屏</p>
         </div>
       </div>
 

@@ -103,9 +103,9 @@ export class AstralAudioEngine {
   }
 
   /**
-   * Smoothly modulates continuous fusion thruster & Roche gravity hum every frame.
+   * Smoothly modulates continuous fusion thruster, Neptune supersonic wind howl & critical danger alarm every frame.
    */
-  updateFlightAudio(speedNorm, warpFactor, rocheDanger, active) {
+  updateFlightAudio(speedNorm, warpFactor, criticalDanger, windIntensity = 0, active = true) {
     if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
     if (!this.engineStarted) {
       if (!active) return;
@@ -121,12 +121,13 @@ export class AstralAudioEngine {
     }
 
     const clampedSpeed = Math.min(1.5, Math.max(0, speedNorm));
-    const targetFreq = 38 + clampedSpeed * 28 + warpFactor * 36 + rocheDanger * 16;
-    const targetLpf = 95 + clampedSpeed * 120 + warpFactor * 320 + rocheDanger * 90;
-    const targetSubVol = 0.028 + clampedSpeed * 0.032 + warpFactor * 0.068 + rocheDanger * 0.055;
+    const targetFreq = 38 + clampedSpeed * 28 + warpFactor * 36 + criticalDanger * 16;
+    const targetLpf = 95 + clampedSpeed * 120 + warpFactor * 320 + criticalDanger * 90;
+    const targetSubVol = 0.028 + clampedSpeed * 0.032 + warpFactor * 0.068 + criticalDanger * 0.055;
 
-    const targetNoiseFreq = 210 + warpFactor * 780 + rocheDanger * 220;
-    const targetNoiseVol = 0.006 + warpFactor * 0.055 + rocheDanger * 0.025;
+    // Neptune supersonic storm crosswind adds eerie howling roar into the bandpass noise channel!
+    const targetNoiseFreq = 210 + warpFactor * 780 + windIntensity * 540 + criticalDanger * 220;
+    const targetNoiseVol = 0.006 + warpFactor * 0.055 + windIntensity * 0.075 + criticalDanger * 0.025;
 
     this.engineSubOsc.frequency.setTargetAtTime(targetFreq, t, 0.08);
     this.engineSubFilter.frequency.setTargetAtTime(targetLpf, t, 0.08);
@@ -135,12 +136,11 @@ export class AstralAudioEngine {
     this.engineNoiseFilter.frequency.setTargetAtTime(targetNoiseFreq, t, 0.08);
     this.engineNoiseGain.gain.setTargetAtTime(targetNoiseVol, t, 0.1);
 
-    // Periodic sci-fi Roche Limit alarm klaxon when inside red tidal danger zone
-    if (rocheDanger > 0.06) {
-      const interval = Math.max(0.28, 0.72 - rocheDanger * 0.42);
+    if (criticalDanger > 0.06) {
+      const interval = Math.max(0.28, 0.72 - criticalDanger * 0.42);
       if (t - this._lastWarningTime > interval) {
         this._lastWarningTime = t;
-        this.playWarningPing(rocheDanger);
+        this.playWarningPing(criticalDanger);
       }
     }
   }
@@ -232,7 +232,7 @@ export class AstralAudioEngine {
     this._noiseSweep(t, 0.38, 1800, 160, isHeavy ? 0.16 : 0.11);
   }
 
-  /** Euphoric Gravity Slingshot boost harmonic */
+  /** Euphoric Gravity Slingshot / Starlight Gate boost harmonic */
   playSlingshotBoost() {
     const ctx = this._ensureContext();
     if (!ctx) return;
@@ -241,6 +241,48 @@ export class AstralAudioEngine {
     const notes = [392.0, 587.33, 783.99, 1174.66];
     notes.forEach((f, i) => {
       this._tone(f, t + i * 0.045, 0.95, 'sine', 0.075);
+    });
+  }
+
+  /** Majestic celestial discovery chord when entering orbit of a new world */
+  playDiscoveryChime() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes = [261.63, 392.0, 493.88, 659.25, 987.77];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.08, 1.85, 'sine', 0.072);
+      this._tone(f * 2, t + i * 0.08 + 0.03, 1.1, 'triangle', 0.025);
+    });
+  }
+
+  /** Crisp deep-space sonar ping when a USS signal, comet, or anomaly enters radar range */
+  playRadarPing() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._tone(1046.5, t, 0.42, 'sine', 0.075);
+    this._tone(1567.98, t + 0.11, 0.55, 'sine', 0.06);
+  }
+
+  /** Ominous geomagnetic swell when a Solar Flare CME storm erupts */
+  playSolarFlareSiren() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 1.1, 180, 1800, 0.11);
+    this._tone(220, t, 0.85, 'sawtooth', 0.055);
+    this._tone(311.13, t + 0.22, 0.9, 'triangle', 0.065);
+  }
+
+  /** Triumphant luminous sci-fi chime upon completing Comet Sampling / USS Decoding / Event Survival */
+  playEventSuccess() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.055, 1.15, 'sine', 0.072);
     });
   }
 

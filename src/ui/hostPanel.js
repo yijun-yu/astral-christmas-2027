@@ -78,6 +78,7 @@ export class HostPanelUI {
     onSaveTitle,
     onSelectDifficulty,
     onSelectQuality,
+    onTriggerEncounter,
     onResetShip,
     onApplyRoster,
     onFinaleLightAll,
@@ -96,6 +97,7 @@ export class HostPanelUI {
     this.btnSaveTitle = document.getElementById('btn-save-title');
     this.diffChips = Array.from(document.querySelectorAll('.host-diff-chip'));
     this.qualityChips = Array.from(document.querySelectorAll('.host-quality-chip'));
+    this.btnTriggerEvent = document.getElementById('btn-host-trigger-event');
     this.btnResetShip = document.getElementById('btn-host-reset-ship');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
     this.btnMorphToTree = document.getElementById('btn-morph-to-tree');
@@ -117,6 +119,7 @@ export class HostPanelUI {
       onSaveTitle,
       onSelectDifficulty,
       onSelectQuality,
+      onTriggerEncounter,
       onResetShip,
       onApplyRoster,
       onFinaleLightAll,
@@ -160,6 +163,11 @@ export class HostPanelUI {
         this._highlightQuality(q);
         if (this.callbacks.onSelectQuality) this.callbacks.onSelectQuality(q);
       });
+    });
+
+    this.btnTriggerEvent?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onTriggerEncounter) this.callbacks.onTriggerEncounter();
     });
 
     this.btnResetShip?.addEventListener('click', () => {

@@ -13,7 +13,8 @@ export class JupiterSystem {
   constructor(sunDir = new THREE.Vector3(0.76, 0.24, 0.6).normalize(), quality = 'cinematic') {
     this.id = 'jupiter';
     this.name = '木星 · JUPITER';
-    this.subtitle = '气态巨行星 · 洛希极限引力场';
+    this.subtitle = '气态巨行星 · 洛希极限引力弹弓';
+    this.waypointColor = '#f2a96b';
 
     // Monumental cinema scale relative to the ~8-unit Wandering Christmas Tree Ark
     this.radius = 128;
@@ -574,19 +575,28 @@ export class JupiterSystem {
     const result = {
       bodyId: this.id,
       bodyName: this.name,
+      bodySubtitle: this.subtitle,
       dist,
       altitude,
-      gravityForce: new THREE.Vector3(),
+      discoveryEligible: dist < this.radius * 2.75,
+      forceVector: new THREE.Vector3(),
       gravityG: 0,
       inGravityWell: dist < this.gravityRange,
       inRocheZone: dist < this.rocheRadius,
-      rocheDepth: 0, // 0 at boundary -> 1 at atmospheric crush
+      inCriticalZone: dist < this.rocheRadius,
+      hazardDepth: 0,
+      rocheDepth: 0,
+      criticalLimitSec: 1.8,
+      criticalFatalCause: '深陷木星洛希极限 · 船体被极端潮汐引力撕裂解体',
+      criticalLabel: '洛希解体倒计时',
+      cryoIntensity: 0,
+      windIntensity: 0,
       inSlingshotZone: false,
       slingshotBonus: 0,
       instantFatalCause: null,
       continuousDps: 0,
-      collisionHit: null, // { cause, damage, knockback }
-      warningLevel: 0, // 0 none, 1 caution, 2 critical
+      collisionHit: null,
+      warningLevel: 0,
       warningText: '',
       warningSub: '',
     };
@@ -597,7 +607,7 @@ export class JupiterSystem {
       // Smooth fade at outer edge of gravity well so no sudden pop
       const edgeFade = THREE.MathUtils.smoothstep(this.gravityRange - dist, 0, this.radius * 0.9);
       const accelMag = Math.min(82, (this.gravityStrength / (dist * dist)) * edgeFade);
-      result.gravityForce.copy(dir).multiplyScalar(accelMag);
+      result.forceVector.copy(dir).multiplyScalar(accelMag);
       result.gravityG = accelMag / 9.8;
 
       // 2) Authentic Gravity Slingshot detection: high tangential speed skimming outside Roche Limit!
@@ -630,6 +640,7 @@ export class JupiterSystem {
         1
       );
       result.rocheDepth = depth;
+      result.hazardDepth = depth;
       result.continuousDps = 26 + depth * 68;
       result.warningLevel = 2;
       result.warningText = '⚠ 洛希极限告警 · ROCHE LIMIT BREACH';

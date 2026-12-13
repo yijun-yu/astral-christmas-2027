@@ -52,6 +52,9 @@ export class SpaceEnvironment {
 
     this._initLights();
     this._initDistantSun();
+    this._initAmbientNebulaVeils();
+    this._initInterplanetaryBelt();
+    this._initBoostGates();
     this._initInfiniteParallaxDust(pixelRatio);
     this._initWarpSpeedLines();
   }
@@ -81,6 +84,225 @@ export class SpaceEnvironment {
     this.sunSprite = new THREE.Sprite(mat);
     this.sunSprite.scale.set(420, 420, 1);
     this.scene.add(this.sunSprite);
+  }
+
+  /**
+   * Distant multi-hue cosmic nebula veils painting rich IMAX deep-space depth in every 360° direction.
+   */
+  _initAmbientNebulaVeils() {
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+    let seed = 7919;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < 28; i++) {
+      const a = rand() * Math.PI * 2;
+      const d = Math.pow(rand(), 0.72) * size * 0.28;
+      const x = size * 0.5 + Math.cos(a) * d;
+      const y = size * 0.5 + Math.sin(a) * d;
+      const r = size * (0.16 + rand() * 0.24);
+      const alpha = 0.045 + rand() * 0.065;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+      g.addColorStop(0.5, `rgba(255,255,255,${alpha * 0.35})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const veilTex = new THREE.CanvasTexture(c);
+    veilTex.needsUpdate = true;
+
+    const veilConfigs = [
+      { pos: [-950, 260, -1450], scale: 1250, color: 0x2e64b8, opacity: 0.26 },
+      { pos: [1080, 320, -1250], scale: 1180, color: 0x2496a8, opacity: 0.22 },
+      { pos: [260, -480, -1720], scale: 1380, color: 0x8f3f6c, opacity: 0.19 },
+      { pos: [-560, -180, 920], scale: 1150, color: 0xb87638, opacity: 0.17 },
+    ];
+
+    this.nebulaVeils = veilConfigs.map((cfg) => {
+      const mat = new THREE.SpriteMaterial({
+        map: veilTex,
+        color: cfg.color,
+        transparent: true,
+        opacity: cfg.opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(...cfg.pos);
+      sp.scale.set(cfg.scale, cfg.scale * 0.68, 1);
+      this.scene.add(sp);
+      return sp;
+    });
+  }
+
+  /**
+   * Sprawling single-draw-call Interplanetary Asteroid & Ice-Shard Field bridging Jupiter, Saturn, Uranus & Neptune!
+   */
+  _initInterplanetaryBelt() {
+    const count = this.quality === 'performance' ? 140 : 240;
+    const baseGeo = new THREE.IcosahedronGeometry(1, 0);
+    const pos = baseGeo.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      const n = 0.72 + 0.42 * Math.sin(v.x * 4.7 + v.y * 5.3) * Math.cos(v.z * 5.1);
+      v.multiplyScalar(n);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+    baseGeo.computeVertexNormals();
+
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0x9aa4b2,
+      roughness: 0.84,
+      metalness: 0.12,
+    });
+
+    this.beltMesh = new THREE.InstancedMesh(baseGeo, mat, count);
+    this.beltMesh.frustumCulled = false;
+
+    const keepOut = [
+      { pos: new THREE.Vector3(-8, 14, 82), r: 65 }, // Spawn clear zone
+      { pos: new THREE.Vector3(46, -12, -310), r: 210 }, // Jupiter clear
+      { pos: new THREE.Vector3(-355, 72, -565), r: 285 }, // Saturn clear
+      { pos: new THREE.Vector3(395, 108, -620), r: 205 }, // Uranus clear
+      { pos: new THREE.Vector3(-36, -110, -960), r: 195 }, // Neptune clear
+    ];
+
+    const dummy = new THREE.Object3D();
+    this.beltRocks = [];
+
+    for (let i = 0; i < count; i++) {
+      let px = 0;
+      let py = 0;
+      let pz = 0;
+      for (let tries = 0; tries < 14; tries++) {
+        px = (Math.random() - 0.5) * 1180;
+        py = (Math.random() - 0.5) * 440;
+        pz = -1240 + Math.random() * 1280;
+        let ok = true;
+        for (const zone of keepOut) {
+          if (Math.hypot(px - zone.pos.x, py - zone.pos.y, pz - zone.pos.z) < zone.r) {
+            ok = false;
+            break;
+          }
+        }
+        if (ok) break;
+      }
+
+      const scale = 2.2 + Math.pow(Math.random(), 2.0) * 6.8;
+      const entry = {
+        pos: new THREE.Vector3(px, py, pz),
+        scale,
+        rotX: Math.random() * Math.PI,
+        rotY: Math.random() * Math.PI,
+        spinX: (Math.random() - 0.5) * 0.45,
+        spinY: (Math.random() - 0.5) * 0.45,
+      };
+      this.beltRocks.push(entry);
+
+      dummy.position.copy(entry.pos);
+      dummy.rotation.set(entry.rotX, entry.rotY, 0);
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      this.beltMesh.setMatrixAt(i, dummy.matrix);
+    }
+
+    this.beltMesh.instanceMatrix.needsUpdate = true;
+    this.scene.add(this.beltMesh);
+    this._beltDummy = dummy;
+  }
+
+  /**
+   * 4 Scenic Interplanetary Starlight Boost Rings floating along the corridors between giant planets!
+   * Flying through any ring triggers a Hyper-Current Speed Boost!
+   */
+  _initBoostGates() {
+    const gateConfigs = [
+      { pos: new THREE.Vector3(-155, 34, -425), lookAt: new THREE.Vector3(-355, 72, -565), color: 0xf7d682, label: '土星航道加速环' },
+      { pos: new THREE.Vector3(215, 52, -460), lookAt: new THREE.Vector3(395, 108, -620), color: 0x7cf0f6, label: '天王星航道加速环' },
+      { pos: new THREE.Vector3(-185, -24, -760), lookAt: new THREE.Vector3(-36, -110, -960), color: 0x6ba6ff, label: '海王星航道加速环' },
+      { pos: new THREE.Vector3(185, -4, -790), lookAt: new THREE.Vector3(-36, -110, -960), color: 0x8be4ff, label: '外太阳系深空洋流环' },
+    ];
+
+    this.boostGates = gateConfigs.map((cfg) => {
+      const grp = new THREE.Group();
+      grp.position.copy(cfg.pos);
+      grp.lookAt(cfg.lookAt);
+
+      const outerGeo = new THREE.TorusGeometry(22, 0.55, 12, 64);
+      const outerMat = new THREE.MeshBasicMaterial({
+        color: cfg.color,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const outerRing = new THREE.Mesh(outerGeo, outerMat);
+      grp.add(outerRing);
+
+      const innerGeo = new THREE.TorusGeometry(17.5, 0.25, 8, 48);
+      const innerMat = new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const innerRing = new THREE.Mesh(innerGeo, innerMat);
+      grp.add(innerRing);
+
+      this.scene.add(grp);
+      return {
+        pos: cfg.pos.clone(),
+        radius: 23,
+        group: grp,
+        outerRing,
+        innerRing,
+        label: cfg.label,
+        cooldown: 0,
+      };
+    });
+  }
+
+  /**
+   * Evaluates interplanetary asteroid collisions and starlight boost gate pass-throughs.
+   */
+  evaluateCorridor(dt, shipPos, shipRadius = 3.6) {
+    let boostGateLabel = null;
+    for (const g of this.boostGates) {
+      if (g.cooldown > 0) g.cooldown = Math.max(0, g.cooldown - dt);
+      if (g.cooldown <= 0 && shipPos.distanceToSquared(g.pos) < g.radius * g.radius) {
+        g.cooldown = 4.5;
+        boostGateLabel = g.label;
+      }
+    }
+
+    let collisionHit = null;
+    for (let i = 0; i < this.beltRocks.length; i++) {
+      const r = this.beltRocks[i];
+      const hitR = r.scale * 0.88 + shipRadius;
+      if (shipPos.distanceToSquared(r.pos) < hitR * hitR) {
+        const knock = new THREE.Vector3().subVectors(shipPos, r.pos).normalize();
+        collisionHit = {
+          cause: '高速撞击行星际漂浮陨石 · 舰首护盾瞬间击穿',
+          damage: 58 + Math.round(r.scale * 7),
+          knockback: knock.multiplyScalar(42),
+          fatalInRealism: true,
+        };
+        break;
+      }
+    }
+
+    return { boostGateLabel, collisionHit };
   }
 
   _initInfiniteParallaxDust(pixelRatio) {
@@ -208,11 +430,38 @@ export class SpaceEnvironment {
     this.scene.add(this.warpLines);
   }
 
-  update(dt, elapsed, camera, shipQuat, shipSpeed, warpFactor, isSlingshot = false) {
-    // Keep distant Sun pinned on the infinite sky dome relative to camera
+  update(dt, elapsed, camera, shipQuat, shipSpeed, warpFactor, isSlingshot = false, solarFlare = 0) {
+    // Keep distant Sun pinned on the infinite sky dome relative to camera — flares dramatically during CME storms!
     this.sunSprite.position.copy(camera.position).addScaledVector(this.sunDir, 2200);
-    const pulse = 410 + Math.sin(elapsed * 1.4) * 14;
+    const pulse = 410 + Math.sin(elapsed * 1.4) * 14 + solarFlare * 360 + Math.sin(elapsed * 18.0) * solarFlare * 28;
     this.sunSprite.scale.set(pulse, pulse, 1);
+    if (solarFlare > 0.02) {
+      this.sunSprite.material.color.setRGB(1.0, 0.92 - solarFlare * 0.16, 0.84 - solarFlare * 0.36);
+    } else {
+      this.sunSprite.material.color.setHex(0xfff8eb);
+    }
+
+    // Slowly tumble interplanetary asteroids & spin starlight boost gates
+    if (this.beltRocks && this.beltMesh) {
+      for (let i = 0; i < this.beltRocks.length; i++) {
+        const r = this.beltRocks[i];
+        r.rotX += r.spinX * dt;
+        r.rotY += r.spinY * dt;
+        this._beltDummy.position.copy(r.pos);
+        this._beltDummy.rotation.set(r.rotX, r.rotY, 0);
+        this._beltDummy.scale.setScalar(r.scale);
+        this._beltDummy.updateMatrix();
+        this.beltMesh.setMatrixAt(i, this._beltDummy.matrix);
+      }
+      this.beltMesh.instanceMatrix.needsUpdate = true;
+    }
+
+    if (this.boostGates) {
+      for (const g of this.boostGates) {
+        g.outerRing.rotation.z = elapsed * 0.45;
+        g.innerRing.rotation.z = -elapsed * 0.85;
+      }
+    }
 
     // Update infinite space dust
     const speedNorm = THREE.MathUtils.clamp(shipSpeed / 120, 0, 1.4);

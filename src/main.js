@@ -75,6 +75,7 @@ class AstralExpeditionApp {
       },
       onSelectDifficulty: (diffId) => this.setDifficulty(diffId),
       onSelectQuality: (q) => this.setQuality(q),
+      onTriggerEncounter: () => this.triggerImmediateEncounter(),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
@@ -179,11 +180,63 @@ class AstralExpeditionApp {
     this.showToast(this.quality === 'performance' ? '已切换至大屏极速流畅模式' : '已切换至电影高画质模式');
   }
 
-  _handleTelemetryFrame({ dt, flightStats, hazardReport, waypoints, activeFlight }) {
+  triggerImmediateEncounter() {
+    if (this.stage !== 'flight') return;
+    this.audio.playClick();
+    this.scene.triggerManualEncounter();
+  }
+
+  _handleTelemetryFrame({
+    dt,
+    flightStats,
+    hazardReport,
+    corridorBoostLabel,
+    encounterReport,
+    encounterLogs,
+    waypoints,
+    activeFlight,
+  }) {
     if (activeFlight && this.stage === 'flight') {
+      // Consume real-time 3A encounter radar logs & audio pings
+      if (encounterLogs && encounterLogs.length > 0) {
+        for (const item of encounterLogs) {
+          this.hud.pushEventLog(item.kind, item.text);
+          if (item.sound === 'radar') this.audio.playRadarPing();
+          else if (item.sound === 'flare') this.audio.playSolarFlareSiren();
+          else if (item.sound === 'success') this.audio.playEventSuccess();
+        }
+      }
+
+      if (encounterReport) {
+        if (encounterReport.healAmount > 0) {
+          this.gameState.healHull(encounterReport.healAmount);
+          this.hud.triggerScreenFlash('cyan');
+        }
+        if (encounterReport.encounterCleared) {
+          this.gameState.recordEncounterCleared();
+        }
+        if (encounterReport.triggerBoost && encounterReport.boostTitle) {
+          this.hud.triggerSlingshotBanner(encounterReport.boostTitle, encounterReport.boostSub);
+        }
+      }
+
       const stepEvents = this.gameState.step(dt, flightStats, hazardReport);
 
-      if (stepEvents.slingshotTriggered) {
+      // Drive Uranus -224°C screen-edge crystalline frost shader!
+      this.scene?.setFrostIntensity(stepEvents.frostLevel || 0);
+
+      if (stepEvents.discoveredBody) {
+        const d = stepEvents.discoveredBody;
+        this.audio.playDiscoveryChime();
+        this.showToast(`✦ 抵达新星域：${d.name}（${d.count}/${d.total}）· ${d.subtitle}`);
+        this.hud.pushEventLog('success', `✦ 星图更新：已抵近 ${d.name} (${d.count}/${d.total})`);
+      }
+
+      if (corridorBoostLabel) {
+        this.audio.playSlingshotBoost();
+        this.hud.triggerScreenFlash('cyan');
+        this.hud.triggerSlingshotBanner(`✦ 穿越 ${corridorBoostLabel}`, '星际洋流注入推力，航速突破极限！');
+      } else if (stepEvents.slingshotTriggered) {
         this.audio.playSlingshotBoost();
         this.hud.triggerSlingshotBanner();
       }
@@ -213,9 +266,16 @@ class AstralExpeditionApp {
       });
 
       const speedNorm = flightStats.speed / 120;
-      this.audio.updateFlightAudio(speedNorm, flightStats.warpFactor, hazardReport?.rocheDepth || 0, true);
+      const critDanger = hazardReport?.inCriticalZone ? Math.max(0.35, hazardReport.hazardDepth || 0.5) : 0;
+      this.audio.updateFlightAudio(
+        speedNorm,
+        flightStats.warpFactor,
+        critDanger,
+        hazardReport?.windIntensity || 0,
+        true
+      );
     } else {
-      this.audio.updateFlightAudio(0, 0, 0, false);
+      this.audio.updateFlightAudio(0, 0, 0, 0, false);
     }
   }
 
@@ -223,7 +283,7 @@ class AstralExpeditionApp {
     this.stage = 'gameover';
     this.hud.setHudVisible(false);
     this.hud.triggerScreenFlash('crimson');
-    this.audio.updateFlightAudio(0, 0, 0, false);
+    this.audio.updateFlightAudio(0, 0, 0, 0, false);
     this.audio.playGameOverBreach();
     this.scene.playHullBreachSequence();
 
@@ -238,6 +298,7 @@ class AstralExpeditionApp {
   respawnCurrentCaptain() {
     this.audio.playClick();
     this.hud.hideOverlays();
+    this.hud.clearEventLog();
     this.stage = 'flight';
     this.gameState.resetRun();
     this.scene.resetShipForNewRun();
@@ -424,6 +485,11 @@ class AstralExpeditionApp {
         if (this.stage === 'flight' || this.stage === 'gameover') {
           e.preventDefault();
           this.respawnCurrentCaptain();
+        }
+      } else if (e.code === 'KeyT') {
+        if (this.stage === 'flight') {
+          e.preventDefault();
+          this.triggerImmediateEncounter();
         }
       } else if (e.code === 'KeyM') {
         this.btnAudio.click();
