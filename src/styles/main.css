@@ -4411,3 +4411,201 @@ body {
 .qd-chip.hidden {
   display: none;
 }
+
+/* ==========================================================================
+   MARS VISTA LAUNCH CTA & 3D CANYON ROVER RUNNER HUD (Subway Surfers Style!)
+   ========================================================================== */
+.mars-vista-hud,
+.mars-runner-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.mars-vista-hud.hidden,
+.mars-runner-hud.hidden {
+  display: none;
+}
+
+.mars-vista-launch-box {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.mars-runner-launch-btn {
+  padding: 15px 34px !important;
+  font-size: 16px !important;
+  letter-spacing: 0.1em !important;
+  border-radius: 999px !important;
+}
+
+.mr-top-bar {
+  position: absolute;
+  top: 20px;
+  left: 24px;
+  right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: auto;
+}
+
+.mr-card {
+  padding: 10px 16px;
+  background: rgba(14, 10, 14, 0.72);
+  border: 1px solid rgba(255, 178, 112, 0.36);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mr-k {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: rgba(255, 204, 148, 0.82);
+}
+
+.mr-shields-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 18px;
+}
+
+.mr-shield-pip.is-active {
+  filter: drop-shadow(0 0 8px rgba(96, 238, 255, 0.9));
+}
+
+.mr-shield-pip.is-lost {
+  opacity: 0.22;
+  filter: grayscale(1);
+}
+
+.mr-progress-card {
+  flex: 1;
+  max-width: 480px;
+}
+
+.mr-prog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mr-dist-val {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: #ffe28c;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-prog-track {
+  height: 9px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mr-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff7a3c, #ffd46a, #6effd4);
+  box-shadow: 0 0 14px rgba(255, 188, 78, 0.72);
+  transition: width 0.08s linear;
+}
+
+.mr-speed-val {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  color: #6ef2ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-flash-banner {
+  position: absolute;
+  top: 104px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 24px;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: rgba(8, 16, 30, 0.8);
+  border: 1.5px solid rgba(102, 240, 255, 0.75);
+  color: #9ef6ff;
+  text-shadow: 0 0 16px rgba(102, 240, 255, 0.85);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mr-flash-banner.hidden {
+  display: none;
+}
+
+.mr-flash-banner[data-tone="gold"] {
+  border-color: rgba(255, 218, 108, 0.9);
+  color: #ffe894;
+  text-shadow: 0 0 18px rgba(255, 200, 72, 0.9);
+}
+
+.mr-flash-banner[data-tone="danger"] {
+  border-color: rgba(255, 76, 108, 0.9);
+  color: #ff9cb0;
+  text-shadow: 0 0 18px rgba(255, 62, 92, 0.9);
+}
+
+.mr-flash-banner.is-pop {
+  animation: afComboBounce 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mr-bottom-bar {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  pointer-events: auto;
+  flex-wrap: wrap;
+}
+
+.mr-key-hints {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 8px 18px;
+  background: rgba(12, 10, 16, 0.68);
+  border: 1px solid rgba(255, 198, 138, 0.28);
+  backdrop-filter: blur(8px);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: rgba(240, 240, 248, 0.9);
+}
+
+.mr-key-hints kbd {
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 212, 146, 0.48);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #ffe09e;
+}
+
+.mr-touch-pads {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

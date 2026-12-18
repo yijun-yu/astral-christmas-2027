@@ -248,101 +248,114 @@
     </div>
   </section>
 
-  <!-- 3A PHOTOREALISTIC FIRST-PERSON MARS SURFACE EVA & QUANTUM RESONANCE MINI-GAME -->
-  <section id="mars-eva-overlay" class="mars-eva-overlay hidden" aria-label="火星地表第一视角探索">
+  <!-- 3A PHOTOREALISTIC FIRST-PERSON MARS VISTA + 3D CANYON ROVER RUNNER (SUBWAY SURFERS STYLE!) -->
+  <section id="mars-eva-overlay" class="mars-eva-overlay hidden" aria-label="火星地表第一视角与峡谷越野跑酷">
     <canvas id="mars-eva-canvas" class="mars-eva-canvas"></canvas>
 
     <!-- Subtle Curved Astronaut Helmet Visor Frame Vignette -->
     <div class="mars-visor-frame" aria-hidden="true"></div>
 
-    <!-- Projected 3D Ancient Beacon Interactive Markers -->
-    <div id="mars-beacon-markers" class="mars-beacon-markers"></div>
-
-    <!-- Top Astronaut Visor Telemetry & Live 360° Compass Bar -->
-    <header class="mars-visor-top">
-      <div class="mars-visor-badge">
-        <span class="mvb-dot"></span>
-        <div class="mvb-text">
-          <div class="mvb-en">MARS SURFACE EVA · VALLES MARINERIS RIDGE</div>
-          <div class="mvb-cn">火星地表第一视角 · -63°C · 0.38 G · CO₂ 95.3%</div>
+    <!-- MODE 1: 3A FIRST-PERSON MARS VISTA HUD -->
+    <div id="mars-vista-hud" class="mars-vista-hud">
+      <header class="mars-visor-top">
+        <div class="mars-visor-badge">
+          <span class="mvb-dot"></span>
+          <div class="mvb-text">
+            <div class="mvb-en">MARS SURFACE EVA · VALLES MARINERIS RIDGE</div>
+            <div class="mvb-cn">火星地表第一视角 · -63°C · 0.38 G · CO₂ 95.3%</div>
+          </div>
         </div>
-      </div>
 
-      <div class="mars-compass-box" aria-hidden="true">
-        <div class="mc-center-caret">▼</div>
-        <div id="mars-compass-strip" class="mars-compass-strip"></div>
-        <div id="mars-compass-heading" class="mars-compass-heading">000°</div>
-      </div>
-
-      <div class="mars-visor-right">
-        <div class="mars-beacon-pill">
-          <span class="mbp-k">量子信标同步</span>
-          <strong id="mars-beacon-counter" class="mbp-v">0 / 3</strong>
+        <div class="mars-compass-box" aria-hidden="true">
+          <div class="mc-center-caret">▼</div>
+          <div id="mars-compass-strip" class="mars-compass-strip"></div>
+          <div id="mars-compass-heading" class="mars-compass-heading">000°</div>
         </div>
-        <button id="btn-mars-return-orbit" class="mars-exit-btn" type="button">
-          ← 返回轨道星舰 (ESC)
+
+        <div class="mars-visor-right">
+          <button id="btn-mars-return-orbit" class="mars-exit-btn" type="button">
+            ← 返回轨道星舰 (ESC)
+          </button>
+        </div>
+      </header>
+
+      <div class="mars-vista-launch-box">
+        <button id="btn-mars-start-runner" class="primary-celestial-btn mars-eva-cta mars-runner-launch-btn" type="button">
+          <span class="btn-glint"></span>
+          <span>🏎️ 驾驶火星越野车 · 峡谷极速跑酷夺密钥</span>
         </button>
       </div>
-    </header>
 
-    <!-- Center Astronaut Helmet Aim Reticle -->
-    <div id="mars-visor-reticle" class="mars-visor-reticle" aria-hidden="true">
-      <span class="mvr-ring"></span>
-      <span class="mvr-dot"></span>
+      <div class="mars-visor-footer">
+        <span>🖱 按住左键拖拽或 <kbd>WASD</kbd> 360° 自由环顾 3A 火星水手峡谷奇景</span>
+        <span>✦ 按 <kbd>SPACE</kbd> / 点击上方按钮立即驾驶火星越野车冲刺 1,600m 夺取【赤穹密钥】</span>
+      </div>
     </div>
 
-    <!-- Contextual Scan Lock-On Prompt when Reticle Aims at a 3D Martian Beacon -->
-    <div id="mars-scan-prompt" class="mars-scan-prompt hidden">
-      <div id="mars-scan-prompt-title" class="msp-title">水手峡谷地脉信标 · 信号已捕获</div>
-      <button id="btn-mars-start-scan" class="primary-celestial-btn msp-btn" type="button">
-        <span class="btn-glint"></span>
-        <span>✦ 启动量子频谱破译 (SPACE)</span>
-      </button>
+    <!-- MODE 2: 3D MARTIAN CANYON ROVER RUNNER HUD -->
+    <div id="mars-runner-hud" class="mars-runner-hud hidden">
+      <header class="mr-top-bar">
+        <div class="mr-card mr-shields-card">
+          <span class="mr-k">越野车护盾 · ARMOR</span>
+          <div id="mr-shields" class="mr-shields-row">
+            <span class="mr-shield-pip is-active">🛡</span>
+            <span class="mr-shield-pip is-active">🛡</span>
+            <span class="mr-shield-pip is-active">🛡</span>
+          </div>
+        </div>
+
+        <div class="mr-card mr-progress-card">
+          <div class="mr-prog-head">
+            <span class="mr-k">水手峡谷突袭进度 · ARES MONOLITH</span>
+            <strong id="mr-dist-text" class="mr-dist-val">0 / 1600 m</strong>
+          </div>
+          <div class="mr-prog-track">
+            <div id="mr-dist-bar" class="mr-prog-fill" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="mr-card mr-speed-card">
+          <span class="mr-k">实时车速 · SPEED</span>
+          <strong id="mr-speed-text" class="mr-speed-val">173 km/h</strong>
+        </div>
+
+        <button id="btn-mr-back-vista" class="mars-exit-btn" type="button">← 火星全景 (ESC)</button>
+      </header>
+
+      <div id="mr-flash-banner" class="mr-flash-banner hidden" data-tone="cyan">⚡ 涡轮加速！</div>
+
+      <footer class="mr-bottom-bar">
+        <div class="mr-key-hints">
+          <span><kbd>A</kbd> / <kbd>D</kbd> 左右变道</span>
+          <span><kbd>SPACE</kbd> / <kbd>W</kbd> 飞跃激光栅栏与熔岩断崖</span>
+          <span><kbd>S</kbd> 空中急降</span>
+          <span>⚡ 吃青金光球涡轮冲刺</span>
+        </div>
+        <div class="mr-touch-pads">
+          <button class="af-pad-btn" type="button" data-mr-action="left">◀ 左道</button>
+          <button class="af-pad-btn is-super" type="button" data-mr-action="jump">⬆ 飞跃</button>
+          <button class="af-pad-btn" type="button" data-mr-action="right">右道 ▶</button>
+        </div>
+      </footer>
     </div>
 
-    <!-- Translucent Holographic Quantum Oscilloscope Mini-Game Panel -->
-    <div id="mars-tuner-panel" class="mars-tuner-panel hidden" role="dialog" aria-label="火星量子频谱共振破译">
-      <div class="mtp-header">
-        <div>
-          <div class="mtp-kicker">QUANTUM HARMONIC DECODER // ARES SINGULARITY LOCK</div>
-          <h3 id="mars-tuner-title" class="mtp-title">量子频谱破译 · 水手峡谷地脉信标</h3>
+    <!-- ROVER CRASH RETRY MODAL -->
+    <div id="mars-crash-modal" class="mars-key-modal hidden" role="dialog" aria-modal="true">
+      <div class="mars-key-card">
+        <div class="mkc-kicker">ROVER ARMOR DEPLETED // CANYON RUN</div>
+        <div class="mkc-emblem">💥 🏎️ 💥</div>
+        <h2 class="mkc-title">火星越野车抛锚！</h2>
+        <p id="mars-crash-dist" class="mkc-sub">已突破水手峡谷 0 m / 1600 m</p>
+        <div class="af-res-actions">
+          <button id="btn-mars-crash-retry" class="primary-celestial-btn mars-eva-cta" type="button">
+            <span class="btn-glint"></span>
+            <span>↺ 立刻重启再冲一次 (R / SPACE)</span>
+          </button>
+          <button id="btn-mars-crash-exit" class="ghost-celestial-btn" type="button">
+            ← 返回 3A 火星全景
+          </button>
         </div>
-        <button id="btn-mars-close-tuner" class="close-x-btn" type="button" aria-label="退出调频">✕</button>
       </div>
-
-      <div class="mtp-osc-wrap">
-        <canvas id="mars-osc-canvas" width="520" height="128"></canvas>
-        <div class="mtp-legend">
-          <span><i class="leg-gold"></i> 火星远古目标波</span>
-          <span><i class="leg-cyan"></i> 方舟谐振发射波</span>
-        </div>
-      </div>
-
-      <div class="mtp-controls">
-        <label class="mtp-slider-row">
-          <span class="mtp-lbl">频率 · FREQ <kbd>A / D</kbd></span>
-          <input id="mars-slider-freq" class="mtp-range" type="range" min="0.05" max="0.95" step="0.004" value="0.2" />
-        </label>
-        <label id="mars-phase-row" class="mtp-slider-row hidden">
-          <span class="mtp-lbl">相位 · PHASE <kbd>W / S</kbd></span>
-          <input id="mars-slider-phase" class="mtp-range" type="range" min="0.0" max="1.0" step="0.005" value="0.2" />
-        </label>
-      </div>
-
-      <div class="mtp-lock-row">
-        <span class="mtp-lock-k">谐振锁定进度</span>
-        <div class="mtp-lock-track">
-          <div id="mars-lock-fill" class="mtp-lock-fill" style="width: 0%"></div>
-        </div>
-        <strong id="mars-lock-pct" class="mtp-lock-pct">0%</strong>
-      </div>
-      <p id="mars-tuner-hint" class="mtp-hint">拖动滑块或按 A / D 调节频率，使青色方舟波形与金色火星地脉波完全重合！</p>
-    </div>
-
-    <!-- Bottom First-Person Navigation Hint Bar -->
-    <div class="mars-visor-footer">
-      <span>🖱 按住左键拖拽或 <kbd>WASD</kbd>/<kbd>方向键</kbd> 360° 环顾火星奇景</span>
-      <span>✦ 寻找并点击/对准 3 处蓝色量子光柱信标，破译频谱夺取【赤穹密钥】</span>
     </div>
 
     <!-- ARES KEY ACQUIRED CINEMA OVERLAY -->
@@ -351,7 +364,7 @@
         <div class="mkc-kicker">SINGULARITY KEY SYNCHRONIZED // 1 OF 2</div>
         <div class="mkc-emblem">✦ 🔑 ✦</div>
         <h2 class="mkc-title">获得【赤穹密钥 · ARES KEY】</h2>
-        <p id="mars-key-captain-text" class="mkc-sub">已完成火星全境 3 处远古地脉信标谐振 · 成功同步第 1 枚时空奇点密钥！</p>
+        <p id="mars-key-captain-text" class="mkc-sub">成功驾驶火星越野车冲破 1,600m 水手峡谷 · 夺取第 1 枚时空奇点密钥！</p>
         <button id="btn-mars-key-continue" class="primary-celestial-btn" type="button">
           <span class="btn-glint"></span>
           <span>🚀 返回星舰轨道 · 继续深空远征</span>

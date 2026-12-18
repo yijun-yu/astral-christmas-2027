@@ -882,4 +882,44 @@ export class AstralAudioEngine {
       this._tone(f, t + 0.04 + i * 0.065, 2.4, 'triangle', 0.032, i % 2 === 0 ? 5 : -5);
     });
   }
+
+  /** Mars Canyon Rover Runner SFX (Subway Surfers / Temple Run style!) */
+  playRoverLaneSwap() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.12, 680, 1950, 0.07);
+    this._tone(420, t, 0.09, 'triangle', 0.05);
+  }
+
+  playRoverJump() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(590, t + 0.18);
+    g.gain.setValueAtTime(0.11, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.24);
+    this._noiseSweep(t, 0.18, 420, 2200, 0.075);
+  }
+
+  playRoverOrbPickup(streak = 1) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const base = 587.33 * Math.pow(1.06, Math.min(8, streak));
+    this._tone(base, t, 0.18, 'sine', 0.095);
+    this._tone(base * 1.5, t + 0.045, 0.28, 'triangle', 0.065);
+  }
+
+  playRoverCrash() {
+    this.playHullHit(false);
+  }
 }

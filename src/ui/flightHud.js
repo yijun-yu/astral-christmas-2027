@@ -257,8 +257,8 @@ export class FlightHudUI {
 
     if (isMars) {
       this.dockedRewardLine.textContent = hasAresKey
-        ? '🔑 火星地脉【赤穹密钥 · ARES KEY】已同步至方舟核心！随时点火升空或再赏火星奇景'
-        : '🔑 探测到水手峡谷 3 处远古地脉量子信标！点击「开启舱门」第一视角踏上火星夺取【赤穹密钥】';
+        ? '🔑 火星【赤穹密钥 · ARES KEY】已同步至方舟核心！随时点火升空或再玩一把火星峡谷越野跑酷'
+        : '🏎️ 开启舱门进入 3A 第一视角火星奇景，驾驶火星越野车极速冲刺 1,600m 水手峡谷夺取【赤穹密钥】！';
     } else if (isSupernova) {
       this.dockedRewardLine.textContent = hasNovaKey
         ? '🔑 超新星外星领主已被击败！【原初密钥 · NOVA KEY】已同步至方舟核心！'
