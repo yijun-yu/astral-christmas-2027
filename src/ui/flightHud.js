@@ -439,16 +439,12 @@ export class FlightHudUI {
       const showLand = !!landingStatus?.active;
       this.landingApproachHud.classList.toggle('hidden', !showLand);
       if (showLand) {
-        this.landingApproachHud.classList.toggle('is-overspeed', !landingStatus.speedSafe);
+        this.landingApproachHud.classList.remove('is-overspeed');
         this.landSiteName.textContent = `⏬ ${landingStatus.site.siteName}`;
-        this.landSpeedBadge.className = `land-speed-badge ${landingStatus.speedSafe ? 'is-safe' : 'is-fast'}`;
-        this.landSpeedBadge.textContent = landingStatus.speedSafe
-          ? '着陆速度达标 ✓'
-          : `超速 ${Math.round(landingStatus.speedKmS)} km/s`;
+        this.landSpeedBadge.className = 'land-speed-badge is-safe';
+        this.landSpeedBadge.textContent = '自动着陆引导已接管 ✓';
         this.landBarFill.style.width = `${Math.round((landingStatus.progress || 0) * 100)}%`;
-        this.landHintText.textContent = landingStatus.speedSafe
-          ? '姿态稳定锁定中 · 保持低速自动泊岸，或按 L 立即着陆！'
-          : `请松开 SHIFT 并按住 SPACE 刹车降速至 ${landingStatus.safeSpeedKmS} km/s 以下！`;
+        this.landHintText.textContent = '继续向前靠近即自动泊岸登陆 · 也可按 L 立即着陆！';
       }
     }
 

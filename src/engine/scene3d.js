@@ -1487,13 +1487,13 @@ export class AstralTreeScene {
     if (!this.marsOutpost) return;
     this.resetShipForNewRun();
     const site = this.marsOutpost.getLandingSite();
-    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 58);
+    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 84);
     this.flight.position.copy(approachPos);
     const lookDir = new THREE.Vector3().subVectors(site.worldPos, approachPos).normalize();
     this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
     this.flight._syncBasis();
-    this.flight.velocity.copy(lookDir).multiplyScalar(14);
-    this.flight.cruiseThrottleMult = 0.25;
+    this.flight.velocity.copy(lookDir).multiplyScalar(32);
+    this.flight.cruiseThrottleMult = 0.75;
     this.flight.camPos
       .copy(approachPos)
       .addScaledVector(this.flight.forwardDir, -22)
@@ -1510,13 +1510,13 @@ export class AstralTreeScene {
     if (!this.supernovaRemnant?.getLandingSite) return;
     this.resetShipForNewRun();
     const site = this.supernovaRemnant.getLandingSite();
-    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 66);
+    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 108);
     this.flight.position.copy(approachPos);
     const lookDir = new THREE.Vector3().subVectors(site.worldPos, approachPos).normalize();
     this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
     this.flight._syncBasis();
-    this.flight.velocity.copy(lookDir).multiplyScalar(14);
-    this.flight.cruiseThrottleMult = 0.25;
+    this.flight.velocity.copy(lookDir).multiplyScalar(34);
+    this.flight.cruiseThrottleMult = 0.75;
     this.flight.camPos
       .copy(approachPos)
       .addScaledVector(this.flight.forwardDir, -24)
@@ -2548,18 +2548,27 @@ export class AstralTreeScene {
     if (this.cameraMode === 'flight' && !this.flightPaused) {
       if (this.landingCooldown > 0) this.landingCooldown = Math.max(0, this.landingCooldown - dt);
 
-      // Evaluate Conditional Orbital Landing Beacon Approach BEFORE planetary surface physics!
+      // Direct Arrival Auto-Landing: flying near ANY side of a landable world docks cleanly with zero speed wall!
       let safeLandingSysId = null;
       const curSpeedKmS = this.flight.velocity.length() * 18.5;
       if (this.landingCooldown <= 0) {
         let bestLandSys = null;
         let bestLandSite = null;
+        let bestAlt = Infinity;
+        let bestTriggerAlt = 48;
         let bestPadDist = Infinity;
+
         for (const sys of this.celestialSystems) {
           if (!sys.isLandable || !sys.getLandingSite) continue;
           const site = sys.getLandingSite();
+          const altFromSurface = this.flight.position.distanceTo(sys.position) - sys.radius;
           const dPad = this.flight.position.distanceTo(site.worldPos);
-          if (dPad < site.approachRadius && dPad < bestPadDist) {
+          const triggerAlt = Math.max(48, sys.radius * 0.24);
+          const guideAlt = triggerAlt + 65;
+
+          if ((altFromSurface < guideAlt || dPad < site.approachRadius) && altFromSurface < bestAlt) {
+            bestAlt = altFromSurface;
+            bestTriggerAlt = triggerAlt;
             bestPadDist = dPad;
             bestLandSys = sys;
             bestLandSite = site;
@@ -2567,13 +2576,14 @@ export class AstralTreeScene {
         }
 
         if (bestLandSys && bestLandSite) {
-          const speedSafe = curSpeedKmS <= bestLandSite.safeSpeedKmS;
-          if (speedSafe) {
-            safeLandingSysId = bestLandSys.id;
-            this.landingLockProgress = Math.min(1, this.landingLockProgress + dt / 1.75);
-          } else {
-            this.landingLockProgress = Math.max(0, this.landingLockProgress - dt * 1.6);
-          }
+          safeLandingSysId = bestLandSys.id;
+          const arrived = bestAlt <= bestTriggerAlt || bestPadDist <= bestLandSite.approachRadius * 0.65;
+          const proximityProg = THREE.MathUtils.clamp(
+            1 - (bestAlt - bestTriggerAlt) / 65,
+            0.12,
+            1.0
+          );
+          this.landingLockProgress = arrived ? 1.0 : proximityProg;
           this.landingTargetSys = bestLandSys;
           this.landingTargetSite = bestLandSite;
           landingStatus = {
@@ -2583,12 +2593,12 @@ export class AstralTreeScene {
             distToPad: bestPadDist,
             speedKmS: curSpeedKmS,
             safeSpeedKmS: bestLandSite.safeSpeedKmS,
-            speedSafe,
+            speedSafe: true,
             progress: this.landingLockProgress,
-            triggeredTouchdown: this.landingLockProgress >= 1.0,
+            triggeredTouchdown: arrived,
           };
         } else {
-          this.landingLockProgress = Math.max(0, this.landingLockProgress - dt * 2.5);
+          this.landingLockProgress = 0;
           this.landingTargetSys = null;
           this.landingTargetSite = null;
         }
