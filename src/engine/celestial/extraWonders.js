@@ -363,8 +363,19 @@ export class HelixEyeSystem {
     this.group.lookAt(0, 0, -900);
 
     this.eyeUniforms = { uTime: { value: 0 } };
+    this.calibrationReady = false;
+    this.calibrated = false;
     this._buildCosmicIris();
     this._buildWhiteDwarfPupil();
+    this._buildCalibrationPortalRing();
+  }
+
+  setCalibrationState(ready, done) {
+    this.calibrationReady = !!ready;
+    this.calibrated = !!done;
+    if (this.calRingGroup) {
+      this.calRingGroup.visible = this.calibrationReady || this.calibrated;
+    }
   }
 
   _buildCosmicIris() {
@@ -460,22 +471,62 @@ export class HelixEyeSystem {
     this.dwarf = dwarf;
   }
 
+  _buildCalibrationPortalRing() {
+    // Luminous Golden-Emerald Spacetime Calibration Ring illuminating the Helix Pupil once both keys are collected!
+    this.calRingGroup = new THREE.Group();
+    this.calRingGroup.visible = false;
+
+    this.calRingOuter = new THREE.Mesh(
+      new THREE.TorusGeometry(118, 2.2, 12, 72),
+      new THREE.MeshBasicMaterial({
+        color: 0xffe27a,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.calRingInner = new THREE.Mesh(
+      new THREE.TorusGeometry(86, 1.4, 10, 64),
+      new THREE.MeshBasicMaterial({
+        color: 0x56f7d8,
+        transparent: true,
+        opacity: 0.78,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    this.calRingGroup.add(this.calRingOuter, this.calRingInner);
+    this.group.add(this.calRingGroup);
+  }
+
   update(dt, elapsed) {
     this.eyeUniforms.uTime.value = elapsed;
     const p = 64 + Math.sin(elapsed * 3.1) * 6;
     this.dwarf.scale.set(p, p, 1);
+    if (this.calRingGroup && this.calRingGroup.visible) {
+      this.calRingOuter.rotation.z += dt * 0.48;
+      this.calRingInner.rotation.z -= dt * 0.72;
+      const pulse = 0.72 + Math.sin(elapsed * 4.2) * 0.2;
+      this.calRingOuter.material.opacity = this.calibrated ? 0.42 : pulse;
+    }
   }
 
   evaluatePhysics(shipPos) {
     const dist = shipPos.distanceTo(this.position);
-    const inPupil = dist < 165;
+    const inPupil = dist < 175;
+    const calibrationTriggered = this.calibrationReady && !this.calibrated && dist < 170;
+
     return {
       bodyId: this.id,
       bodyName: this.name,
-      bodySubtitle: this.subtitle,
+      bodySubtitle: this.calibrationReady && !this.calibrated
+        ? '双密钥共鸣就绪 · 穿越瞳孔校准最终关卡坐标！'
+        : this.subtitle,
       dist,
       altitude: Math.max(0, dist - 40),
       discoveryEligible: dist < this.radius * 1.65,
+      helixCalibrationTriggered: calibrationTriggered,
       forceVector: new THREE.Vector3(),
       gravityG: 0,
       inCriticalZone: false,
@@ -485,12 +536,23 @@ export class HelixEyeSystem {
       windIntensity: 0,
       sanctuaryHealRate: inPupil ? 22 : 0,
       inSlingshotZone: false,
-      instantFatalCause: dist < 14 ? '撞击上帝之眼中央炽热白矮星 · 船体解体' : null,
+      // Safe to fly straight through the Helix Pupil during calibration!
+      instantFatalCause: !this.calibrationReady && !this.calibrated && dist < 12 ? '撞击上帝之眼中央炽热白矮星 · 船体解体' : null,
       continuousDps: 0,
       collisionHit: null,
-      warningLevel: inPupil ? 1 : 0,
-      warningText: inPupil ? '✦ 穿行「上帝之眼」星云瞳孔 · HELIX SANCTUARY' : '',
-      warningSub: inPupil ? '古老白矮星柔和星风正在修复量子护盾 (+22 HP/s)' : '',
+      warningLevel: inPupil || (this.calibrationReady && !this.calibrated && dist < 380) ? 1 : 0,
+      warningText:
+        this.calibrationReady && !this.calibrated
+          ? '👁 穿越「上帝之眼」虹膜瞳孔 · 时空校准准备就绪！'
+          : inPupil
+            ? '✦ 穿行「上帝之眼」星云瞳孔 · HELIX SANCTUARY'
+            : '',
+      warningSub:
+        this.calibrationReady && !this.calibrated
+          ? '双密钥共鸣强烈！直穿中央星云瞳孔以解封隐藏最终关卡坐标！'
+          : inPupil
+            ? '古老白矮星柔和星风正在修复量子护盾 (+22 HP/s)'
+            : '',
     };
   }
 }

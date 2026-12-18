@@ -111,6 +111,20 @@ export class ExpeditionGameState {
     return (this.singularityKeys.ares ? 1 : 0) + (this.singularityKeys.nova ? 1 : 0);
   }
 
+  get allKeysCollected() {
+    return this.singularityKeyCount >= 2;
+  }
+
+  get wormholeUnlocked() {
+    return this.allKeysCollected && !!this.helixCalibrated;
+  }
+
+  markHelixCalibrated() {
+    if (!this.allKeysCollected || this.helixCalibrated) return false;
+    this.helixCalibrated = true;
+    return true;
+  }
+
   recordPlanetLanding(site) {
     const isFirstTime = !this.landedWorlds.has(site.siteId);
     this.landedWorlds.add(site.siteId);

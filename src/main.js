@@ -85,12 +85,19 @@ class AstralExpeditionApp {
       audio: this.audio,
       onKeyClaimed: () => {
         const isNew = this.gameState.claimSingularityKey('ares');
+        this.scene.setQuestState(this.gameState);
         this.hud.updateKeysDisplay(this.gameState);
         if (isNew) {
           this.hud.pushEventLog(
             'success',
             `🔑 同步成功！已获得第 1 枚时空奇点密钥【赤穹密钥 · ARES KEY】（${this.gameState.singularityKeyCount}/2）`
           );
+          if (this.gameState.allKeysCollected) {
+            this.hud.pushEventLog(
+              'success',
+              '👁 双密钥已集齐！立刻飞往【上帝之眼 · 赫利克斯星云】穿越瞳孔完成时空校准！'
+            );
+          }
         }
       },
       onExitToOrbit: ({ claimedKeyNow }) => {
@@ -102,7 +109,11 @@ class AstralExpeditionApp {
         }
         if (claimedKeyNow) {
           this.hud.triggerScreenFlash('gold');
-          this.showToast(`🔑 已同步【赤穹密钥 · ARES KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`);
+          this.showToast(
+            this.gameState.allKeysCollected
+              ? '👁 双密钥已集齐！起飞前往【上帝之眼 · 赫利克斯星云】穿越瞳孔完成校准！'
+              : `🔑 已同步【赤穹密钥 · ARES KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`
+          );
         }
       },
     });
@@ -112,12 +123,19 @@ class AstralExpeditionApp {
       audio: this.audio,
       onKeyClaimed: () => {
         const isNew = this.gameState.claimSingularityKey('nova');
+        this.scene.setQuestState(this.gameState);
         this.hud.updateKeysDisplay(this.gameState);
         if (isNew) {
           this.hud.pushEventLog(
             'success',
             `🔑 格斗胜出！已夺取第 2 枚时空奇点密钥【原初密钥 · NOVA KEY】（${this.gameState.singularityKeyCount}/2）`
           );
+          if (this.gameState.allKeysCollected) {
+            this.hud.pushEventLog(
+              'success',
+              '👁 双密钥已集齐！立刻飞往【上帝之眼 · 赫利克斯星云】穿越瞳孔完成时空校准！'
+            );
+          }
         }
       },
       onExitToOrbit: ({ claimedKeyNow }) => {
@@ -129,7 +147,11 @@ class AstralExpeditionApp {
         }
         if (claimedKeyNow) {
           this.hud.triggerScreenFlash('gold');
-          this.showToast(`🔑 已夺取【原初密钥 · NOVA KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`);
+          this.showToast(
+            this.gameState.allKeysCollected
+              ? '👁 双密钥已集齐！起飞前往【上帝之眼 · 赫利克斯星云】穿越瞳孔完成校准！'
+              : `🔑 已夺取【原初密钥 · NOVA KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`
+          );
         }
       },
     });
@@ -157,6 +179,7 @@ class AstralExpeditionApp {
       onTriggerExtreme: () => this.triggerImmediateEncounter(true),
       onWarpMars: () => this._warpNearMarsDemo(),
       onWarpSupernova: () => this._warpNearSupernovaDemo(),
+      onWarpHelix: () => this._warpNearHelixDemo(),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
@@ -207,6 +230,7 @@ class AstralExpeditionApp {
     this.classTitleDisplay.textContent = this.session.classTitle || '流浪星海圣诞树 · 2027';
     this._syncDifficultyButtons(this.gameState.difficultyId);
     this.hud.updateCaptainDisplay(null);
+    this.scene.setQuestState(this.gameState);
     this.hud.updateKeysDisplay(this.gameState);
     this._updateCounts();
     this._syncHostPanel();
@@ -329,6 +353,33 @@ class AstralExpeditionApp {
       }
 
       const stepEvents = this.gameState.step(dt, flightStats, hazardReport);
+
+      // Scheme B: Deflected by sealed unknown megastructure when attempting early rush!
+      if (hazardReport?.sealedBlocked) {
+        this.audio.playSealedBounce();
+        this.hud.triggerScreenFlash('crimson');
+        this.hud.pushEventLog('alert', `🔒 未知封印巨构无法开启！${hazardReport.sealedReasonSub}`);
+        this.showToast(`🔒 巨构已锁闭 · ${hazardReport.sealedReasonSub}`);
+      }
+
+      // Scheme B Climax: Passing through the Helix Eye ("Eye of God") with both keys unveils the TRUE Final Stage!
+      if (hazardReport?.helixCalibrationTriggered && this.gameState.markHelixCalibrated()) {
+        this.scene.setQuestState(this.gameState);
+        this.hud.updateKeysDisplay(this.gameState);
+        this.scene.flight.triggerSlingshotBoost();
+        this.audio.playWormholeRevealFanfare();
+        this.hud.triggerScreenFlash('gold');
+        this.hud.triggerSlingshotBanner(
+          '✦ 上帝之眼时空校准完成 · 最终关卡正式揭晓！',
+          '最终目标已解封：前往【香农虫洞星门 · OMEGA GATE】穿越终点通关！',
+          5.8
+        );
+        this.hud.pushEventLog(
+          'success',
+          '🌀 最终关卡坐标已解封！请沿金色主线航标冲入【香农虫洞星门 · OMEGA GATE】！'
+        );
+        this.showToast('🌀 最终关卡正式揭晓：香农虫洞星门已解封！快沿金色航标冲向终点！');
+      }
 
       // Drive Uranus -224°C screen frost & Binary Hypergiant +1200°C fiery thermal shimmer!
       this.scene?.setThermalFX(stepEvents.frostLevel || 0, stepEvents.heatLevel || 0);
@@ -470,7 +521,21 @@ class AstralExpeditionApp {
     this.hud.setHudVisible(true);
     this.scene.setRenderPaused(false);
     this.scene.warpNearSupernovaApproach();
-    this.showToast('⚔ 已跃迁至超新星外星要塞着陆走廊 · 按 L 泊岸迎战外星领主！');
+    this.showToast('⚔ 已跃迁至超新星外星要塞 · 飞近即自动泊岸迎战外星领主！');
+  }
+
+  _warpNearHelixDemo() {
+    this.audio.playClick();
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.hud.setHudVisible(true);
+    this.scene.setRenderPaused(false);
+    this.scene.warpNearHelixEyeApproach();
+    this.showToast(
+      this.gameState.allKeysCollected
+        ? '👁 已跃迁至【上帝之眼】前！直穿瞳孔即可校准并揭晓最终关卡！'
+        : '👁 已跃迁至【上帝之眼】前（需先集齐 2 枚密钥后再穿越方可触发校准）'
+    );
   }
 
   _liftoffFromPlanet() {
@@ -527,6 +592,7 @@ class AstralExpeditionApp {
     this.hud.clearEventLog();
     this.stage = 'flight';
     this.gameState.resetRun();
+    this.scene.setQuestState(this.gameState);
     this.hud.updateKeysDisplay(this.gameState);
     this.scene.setRenderPaused(false);
     this.scene.resetShipForNewRun();
@@ -587,6 +653,7 @@ class AstralExpeditionApp {
         this.scene.illuminateMember(member.id, true);
         this.gameState.setCaptain(member);
         this.gameState.resetRun();
+        this.scene.setQuestState(this.gameState);
         this.hud.updateCaptainDisplay(member);
         this.hud.updateKeysDisplay(this.gameState);
         this._updateCounts();

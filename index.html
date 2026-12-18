@@ -120,6 +120,14 @@
     <!-- Real-time 3A Deep-Space Encounter Radar Feed (Top-Left, auto-fades cleanly) -->
     <div id="event-log-feed" class="event-log-feed" aria-live="polite"></div>
 
+    <!-- Compact Main Quest Directive Strip (Scheme B: Keys -> Helix Eye -> Secret Final Wormhole!) -->
+    <div id="quest-directive-bar" class="quest-directive-bar" data-phase="keys" aria-live="polite">
+      <span class="qd-tag">主线任务</span>
+      <span id="quest-directive-text" class="qd-text">集齐 2 枚时空奇点密钥</span>
+      <span id="quest-chip-ares" class="qd-chip">☐ 火星·赤穹密钥</span>
+      <span id="quest-chip-nova" class="qd-chip">☐ 超新星·原初密钥</span>
+    </div>
+
     <!-- Center Hairline Flight Reticle + Dynamic Mouse Steering Pip -->
     <div id="flight-reticle" class="flight-reticle" aria-hidden="true">
       <span class="ret-bracket ret-l"></span>
@@ -660,6 +668,7 @@
             <button id="btn-host-trigger-extreme" class="host-btn-danger">☠ 极端高难天灾 (X)</button>
             <button id="btn-host-warp-mars" class="host-btn-sm">🔴 跃迁至火星轨道(测试)</button>
             <button id="btn-host-warp-supernova" class="host-btn-sm">⚔ 跃迁至超新星要塞(测试)</button>
+            <button id="btn-host-warp-helix" class="host-btn-sm">👁 跃迁至上帝之眼(测试)</button>
             <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
             <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>

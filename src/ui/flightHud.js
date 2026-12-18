@@ -58,6 +58,10 @@ export class FlightHudUI {
     this.encountersCountEl = document.getElementById('encounters-count');
     this.keysPillEl = document.getElementById('keys-pill');
     this.keysCountEl = document.getElementById('keys-count');
+    this.questBar = document.getElementById('quest-directive-bar');
+    this.questText = document.getElementById('quest-directive-text');
+    this.questChipAres = document.getElementById('quest-chip-ares');
+    this.questChipNova = document.getElementById('quest-chip-nova');
     this.eventLogFeed = document.getElementById('event-log-feed');
 
     // Bottom-left Hull Integrity / Shield HP
@@ -275,8 +279,40 @@ export class FlightHudUI {
   updateKeysDisplay(gameState) {
     if (!gameState) return;
     const count = gameState.singularityKeyCount || 0;
+    const hasAres = !!gameState.hasSingularityKey?.('ares');
+    const hasNova = !!gameState.hasSingularityKey?.('nova');
+    const calibrated = !!gameState.helixCalibrated;
+    const unlocked = !!gameState.wormholeUnlocked;
+
     if (this.keysCountEl) this.keysCountEl.textContent = String(count);
     if (this.keysPillEl) this.keysPillEl.classList.toggle('has-keys', count > 0);
+
+    if (this.questBar && this.questText) {
+      if (unlocked) {
+        this.questBar.dataset.phase = 'finale';
+        this.questText.textContent = '🌀 最终关卡已揭晓！突破防线穿越【香农虫洞星门 · OMEGA GATE】通关！';
+        this.questChipAres?.classList.add('hidden');
+        this.questChipNova?.classList.add('hidden');
+      } else if (count >= 2 && !calibrated) {
+        this.questBar.dataset.phase = 'helix';
+        this.questText.textContent = '👁 双密钥已齐！必须飞往【上帝之眼 · 赫利克斯星云】穿越瞳孔完成时空校准！';
+        this.questChipAres?.classList.add('hidden');
+        this.questChipNova?.classList.add('hidden');
+      } else {
+        this.questBar.dataset.phase = 'keys';
+        this.questText.textContent = '集齐 2 枚时空奇点密钥：';
+        if (this.questChipAres) {
+          this.questChipAres.classList.remove('hidden');
+          this.questChipAres.classList.toggle('is-done', hasAres);
+          this.questChipAres.textContent = hasAres ? '✓ 火星·赤穹密钥' : '☐ 火星·赤穹密钥';
+        }
+        if (this.questChipNova) {
+          this.questChipNova.classList.remove('hidden');
+          this.questChipNova.classList.toggle('is-done', hasNova);
+          this.questChipNova.textContent = hasNova ? '✓ 超新星·原初密钥' : '☐ 超新星·原初密钥';
+        }
+      }
+    }
   }
 
   hideDockedPanel() {
@@ -328,8 +364,8 @@ export class FlightHudUI {
     if (this.eventLogFeed) this.eventLogFeed.innerHTML = '';
   }
 
-  triggerSlingshotBanner(title = null, sub = null) {
-    this._slingshotBannerTimer = 2.4;
+  triggerSlingshotBanner(title = null, sub = null, durationSec = 2.4) {
+    this._slingshotBannerTimer = durationSec;
     this._slingshotBannerTitle = title || '✦ 引力弹弓加速 · GRAVITY SLINGSHOT';
     this._slingshotBannerSub = sub || '成功借力行星引力场/风暴切线提速冲刺！';
   }

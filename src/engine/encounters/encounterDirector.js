@@ -984,7 +984,7 @@ export class DynamicEncounterDirector {
     // 1) ANTI-BEELINE OMEGA GATE GUARDIAN INTERCEPTION!
     // Anyone rushing within 1,100u of the Omega Wormhole MUST survive a guaranteed extreme guardian crisis!
     const omegaGate = this.celestialSystems.find((c) => c.id === 'omega_gate');
-    if (omegaGate && !this.omegaGuardianTriggered) {
+    if (omegaGate && omegaGate.unlocked && !this.omegaGuardianTriggered) {
       const dOmega = shipPos.distanceTo(omegaGate.position);
       if (dOmega < 1100 && dOmega > 240) {
         this.omegaGuardianTriggered = true;

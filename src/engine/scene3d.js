@@ -691,6 +691,30 @@ export class AstralTreeScene {
 
     // 3A Non-scripted Deep-Space Dynamic Encounter Director
     this.encounters = new DynamicEncounterDirector(this.scene, this.sunDir, this.celestialSystems, this.quality);
+
+    // Stage 4 Scheme B Quest State (controls hidden Wormhole seal & Helix Eye Calibration)
+    this.questState = {
+      hasAres: false,
+      hasNova: false,
+      keyCount: 0,
+      helixCalibrated: false,
+      wormholeUnlocked: false,
+    };
+    this.omegaGate?.setUnlocked(false);
+    this.helixEye?.setCalibrationState(false, false);
+  }
+
+  setQuestState(gameState) {
+    if (!gameState) return;
+    const hasAres = !!gameState.hasSingularityKey?.('ares');
+    const hasNova = !!gameState.hasSingularityKey?.('nova');
+    const keyCount = gameState.singularityKeyCount || 0;
+    const helixCalibrated = !!gameState.helixCalibrated;
+    const wormholeUnlocked = !!gameState.wormholeUnlocked;
+
+    this.questState = { hasAres, hasNova, keyCount, helixCalibrated, wormholeUnlocked };
+    this.helixEye?.setCalibrationState(keyCount >= 2 && !helixCalibrated, helixCalibrated);
+    this.omegaGate?.setUnlocked(wormholeUnlocked);
   }
 
   setThermalFX(frostVal = 0, heatVal = 0) {
@@ -1504,6 +1528,30 @@ export class AstralTreeScene {
   }
 
   /**
+   * Positions the ship right in front of the Helix Eye ("Eye of God") Nebula for quick Stage 4 calibration testing.
+   */
+  warpNearHelixEyeApproach() {
+    if (!this.helixEye) return;
+    this.resetShipForNewRun();
+    const eyePos = this.helixEye.position.clone();
+    const dirToCenter = new THREE.Vector3(0, 0, -900).sub(eyePos).normalize();
+    const startPos = eyePos.clone().addScaledVector(dirToCenter, 360);
+    this.flight.position.copy(startPos);
+    const lookDir = new THREE.Vector3().subVectors(eyePos, startPos).normalize();
+    this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
+    this.flight._syncBasis();
+    this.flight.velocity.copy(lookDir).multiplyScalar(42);
+    this.flight.cruiseThrottleMult = 1.0;
+    this.flight.camPos
+      .copy(startPos)
+      .addScaledVector(this.flight.forwardDir, -24)
+      .addScaledVector(this.flight.upDir, 5.4);
+    this.flight.camLookAt.copy(eyePos);
+    this.arkGroup.position.copy(startPos);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+  }
+
+  /**
    * Positions the ship right on approach to Supernova Remnant SN-2027 Alien Citadel for instant testing/demo.
    */
   warpNearSupernovaApproach() {
@@ -1523,6 +1571,30 @@ export class AstralTreeScene {
       .addScaledVector(this.flight.upDir, 5.6);
     this.flight.camLookAt.copy(site.worldPos);
     this.arkGroup.position.copy(approachPos);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+  }
+
+  /**
+   * Positions the ship right in front of the Helix Eye ("Eye of God") Nebula for quick Stage 4 calibration testing.
+   */
+  warpNearHelixEyeApproach() {
+    if (!this.helixEye) return;
+    this.resetShipForNewRun();
+    const eyePos = this.helixEye.position.clone();
+    const dirToCenter = new THREE.Vector3(0, 0, -900).sub(eyePos).normalize();
+    const startPos = eyePos.clone().addScaledVector(dirToCenter, 360);
+    this.flight.position.copy(startPos);
+    const lookDir = new THREE.Vector3().subVectors(eyePos, startPos).normalize();
+    this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
+    this.flight._syncBasis();
+    this.flight.velocity.copy(lookDir).multiplyScalar(42);
+    this.flight.cruiseThrottleMult = 1.0;
+    this.flight.camPos
+      .copy(startPos)
+      .addScaledVector(this.flight.forwardDir, -24)
+      .addScaledVector(this.flight.upDir, 5.4);
+    this.flight.camLookAt.copy(eyePos);
+    this.arkGroup.position.copy(startPos);
     this.arkGroup.quaternion.copy(this.flight.headingQuat);
   }
 
@@ -1741,8 +1813,17 @@ export class AstralTreeScene {
     const onScreen = [];
     const offScreen = [];
 
+    const qs = this.questState || {};
+
     for (const sys of this.celestialSystems) {
       const distUnits = shipPos.distanceTo(sys.position);
+      const isWormhole = sys.id === 'omega_gate';
+
+      // SCHEME B: Hide Omega Wormhole from radar completely until unlocked, unless visually approached up close!
+      if (isWormhole && !qs.wormholeUnlocked && distUnits > 2400) {
+        continue;
+      }
+
       const altKm = Math.max(0, (distUnits - sys.radius) * 420);
       const p = sys.position.clone().project(this.camera);
       const isBehind = p.z > 1;
@@ -1756,6 +1837,12 @@ export class AstralTreeScene {
       }
 
       const offscreen = isBehind || sx < margin || sx > w - margin || sy < margin || sy > h - margin;
+
+      // Never pin the still-secret sealed wormhole to off-screen edge arrows!
+      if (isWormhole && !qs.wormholeUnlocked && offscreen) {
+        continue;
+      }
+
       if (offscreen) {
         const dx = sx - w * 0.5;
         const dy = sy - h * 0.5;
@@ -1767,13 +1854,42 @@ export class AstralTreeScene {
         sy = h * 0.5 + Math.sin(ang) * scale;
       }
 
+      // Dynamic Quest Objective Waypoint Highlighting
+      let displayName = sys.name;
+      let wpColor = sys.waypointColor || '#f5d58a';
+      let isGoal = false;
+
+      if (isWormhole) {
+        if (qs.wormholeUnlocked) {
+          displayName = '✦ 最终关卡：香农虫洞星门 · OMEGA GATE';
+          wpColor = '#ffe285';
+          isGoal = true;
+        } else {
+          displayName = '❖ 未知封印巨构 · ???';
+          wpColor = '#9b88cc';
+          isGoal = false;
+        }
+      } else if (sys.id === 'helix_eye' && qs.keyCount >= 2 && !qs.helixCalibrated) {
+        displayName = '👁 上帝之眼 · 时空校准目标';
+        wpColor = '#6effd8';
+        isGoal = true;
+      } else if (sys.id === 'mars_outpost' && !qs.hasAres) {
+        displayName = '🔑 火星前哨 · 夺取赤穹密钥';
+        wpColor = '#ff9d62';
+        isGoal = true;
+      } else if (sys.id === 'supernova_remnant' && !qs.hasNova) {
+        displayName = '🔑 超新星外星要塞 · 夺取原初密钥';
+        wpColor = '#ff6ab4';
+        isGoal = true;
+      }
+
       const wp = {
         id: sys.id,
-        name: sys.name,
-        color: sys.waypointColor || '#f5d58a',
-        isGoal: sys.id === 'omega_gate',
+        name: displayName,
+        color: wpColor,
+        isGoal,
         isLandable: !!sys.isLandable,
-        isFar: distUnits > 2600 && sys.id !== 'omega_gate',
+        isFar: distUnits > 2600 && !isGoal,
         distUnits,
         altKm,
         x: sx,
@@ -2645,7 +2761,8 @@ export class AstralTreeScene {
           this.flight.position,
           this.flight.velocity,
           3.6,
-          safeLandingSysId === sys.id
+          safeLandingSysId === sys.id,
+          this.questState
         );
         if (rep.forceVector) totalForce.add(rep.forceVector);
         if (rep.altitude < nearestAltitude) nearestAltitude = rep.altitude;
@@ -2656,9 +2773,13 @@ export class AstralTreeScene {
         const isMoreUrgent =
           !primaryHazard ||
           rep.victoryTriggered ||
+          rep.helixCalibrationTriggered ||
+          rep.sealedBlocked ||
           rep.collisionHit ||
           rep.instantFatalCause ||
           (!primaryHazard.victoryTriggered &&
+            !primaryHazard.helixCalibrationTriggered &&
+            !primaryHazard.sealedBlocked &&
             !primaryHazard.collisionHit &&
             !primaryHazard.instantFatalCause &&
             (rep.warningLevel > primaryHazard.warningLevel ||

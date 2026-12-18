@@ -25,16 +25,32 @@ export class WormholeGateSystem {
 
     this.dysonRings = [];
     this.portalCooldown = 0;
+    this.unlocked = false; // Scheme B: Hidden & Sealed until both Singularity Keys + Helix Eye Calibration!
+    this.sealedBounceCooldown = 0;
 
     this._buildWormholeSphere();
+    this._buildQuantumSealBarrier();
     this._buildDysonAstrolabeRings();
     this._buildPortalApproachHalo();
+  }
+
+  setUnlocked(unlocked) {
+    this.unlocked = !!unlocked;
+    if (this.portalUniforms?.uUnlocked) {
+      this.portalUniforms.uUnlocked.value = this.unlocked ? 1.0 : 0.0;
+    }
+    if (this.sealMesh) {
+      this.sealMesh.visible = !this.unlocked;
+    }
   }
 
   _buildWormholeSphere() {
     const segs = this.quality === 'performance' ? 48 : 72;
     const geo = new THREE.SphereGeometry(this.radius, segs, Math.floor(segs * 0.75));
-    this.portalUniforms = { uTime: { value: 0 } };
+    this.portalUniforms = {
+      uTime: { value: 0 },
+      uUnlocked: { value: 0.0 },
+    };
 
     const mat = new THREE.ShaderMaterial({
       uniforms: this.portalUniforms,
@@ -54,6 +70,7 @@ export class WormholeGateSystem {
       `,
       fragmentShader: /* glsl */ `
         uniform float uTime;
+        uniform float uUnlocked;
         varying vec3 vNormal;
         varying vec3 vView;
         varying vec3 vLocal;
@@ -96,7 +113,11 @@ export class WormholeGateSystem {
           col = mix(col, colGold, thinRim * 0.85 + pow(ripples, 3.0) * 0.42);
           col += colWhite * (starSpark * 1.1 + thinRim * 0.55);
 
-          float alpha = clamp(0.72 + fresnel * 0.28, 0.0, 0.98);
+          // While sealed (Scheme B), keep the portal in mysterious dormant crimson-violet slumber!
+          vec3 dormantCol = mix(vec3(0.06, 0.03, 0.14), vec3(0.55, 0.14, 0.34), fresnel * 0.8 + ripples * 0.25);
+          col = mix(dormantCol, col, uUnlocked);
+
+          float alpha = clamp(mix(0.62, 0.72, uUnlocked) + fresnel * 0.28, 0.0, 0.98);
           gl_FragColor = vec4(col, alpha);
         }
       `,
@@ -104,6 +125,21 @@ export class WormholeGateSystem {
 
     this.portalMesh = new THREE.Mesh(geo, mat);
     this.group.add(this.portalMesh);
+  }
+
+  _buildQuantumSealBarrier() {
+    // Translucent Crimson-Violet Hexagonal Seal Barrier visibly locking the dormant wormhole throat!
+    const geo = new THREE.IcosahedronGeometry(this.radius * 1.24, 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xff3c78,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.sealMesh = new THREE.Mesh(geo, mat);
+    this.group.add(this.sealMesh);
   }
 
   _buildDysonAstrolabeRings() {
@@ -229,25 +265,78 @@ export class WormholeGateSystem {
     this.portalUniforms.uTime.value = elapsed;
     this.haloUniforms.uTime.value = elapsed;
     if (this.portalCooldown > 0) this.portalCooldown = Math.max(0, this.portalCooldown - dt);
+    if (this.sealedBounceCooldown > 0) this.sealedBounceCooldown = Math.max(0, this.sealedBounceCooldown - dt);
 
+    const spinMult = this.unlocked ? 1.0 : 0.22;
     for (const r of this.dysonRings) {
-      r.group.rotation.x += r.speedX * dt;
-      r.group.rotation.y += r.speedY * dt;
-      r.group.rotation.z += r.speedZ * dt;
+      r.group.rotation.x += r.speedX * dt * spinMult;
+      r.group.rotation.y += r.speedY * dt * spinMult;
+      r.group.rotation.z += r.speedZ * dt * spinMult;
+    }
+    if (this.sealMesh && this.sealMesh.visible) {
+      this.sealMesh.rotation.y -= dt * 0.24;
+      this.sealMesh.rotation.x += dt * 0.12;
+      this.sealMesh.material.opacity = 0.26 + Math.sin(elapsed * 3.4) * 0.09;
     }
   }
 
-  evaluatePhysics(shipPos) {
+  evaluatePhysics(shipPos, shipVel, shipRadius = 3.6, isSafeLanding = false, questContext = null) {
     const toGate = new THREE.Vector3().subVectors(this.position, shipPos);
     const dist = Math.max(1.0, toGate.length());
     const altitude = Math.max(0, dist - this.radius);
+
+    // SCHEME B: While sealed, NEVER allow victory — repel ship cleanly & explain missing Singularity Keys / Calibration!
+    if (!this.unlocked) {
+      const forceVector = new THREE.Vector3();
+      let sealedBlocked = false;
+      const sealRadius = this.radius * 1.48;
+      if (dist < sealRadius) {
+        // Gentle yet unmistakable quantum barrier repulsion away from the sealed anomaly!
+        forceVector.copy(toGate).divideScalar(-dist).multiplyScalar(140);
+        if (this.sealedBounceCooldown <= 0) {
+          this.sealedBounceCooldown = 2.6;
+          sealedBlocked = true;
+        }
+      }
+      const keyCount = questContext?.keyCount || 0;
+      const subText =
+        keyCount < 2
+          ? `需先集齐 2 枚时空奇点密钥（登陆火星前哨 · 超新星遗迹），当前进度 ${keyCount} / 2`
+          : '双密钥已就位！必须先穿越【上帝之眼 · 赫利克斯星云】完成时空校准！';
+
+      return {
+        bodyId: this.id,
+        bodyName: '未知封印巨构 · ???',
+        bodySubtitle: '高维时空锁闭态 · 无法开启',
+        dist,
+        altitude,
+        discoveryEligible: false,
+        victoryTriggered: false,
+        sealedBlocked,
+        sealedReasonSub: subText,
+        forceVector,
+        gravityG: 0,
+        inCriticalZone: false,
+        hazardDepth: dist < sealRadius ? 0.35 : 0,
+        cryoIntensity: 0,
+        heatIntensity: 0,
+        windIntensity: 0,
+        inSlingshotZone: false,
+        instantFatalCause: null,
+        continuousDps: 0,
+        collisionHit: null,
+        warningLevel: dist < 240 ? 2 : 0,
+        warningText: dist < 240 ? '🔒 未知时空封印巨构 · 无法开启' : '',
+        warningSub: dist < 240 ? subText : '',
+      };
+    }
 
     const victoryTriggered = this.portalCooldown <= 0 && dist < this.portalTriggerRadius;
     if (victoryTriggered) {
       this.portalCooldown = 8.0;
     }
 
-    // Gentle welcoming tractor-beam alignment pull right near the wormhole throat
+    // Gentle welcoming tractor-beam alignment pull right near the unlocked wormhole throat
     const forceVector = new THREE.Vector3();
     if (dist < 180 && dist > this.portalTriggerRadius) {
       forceVector.copy(toGate).divideScalar(dist).multiplyScalar(14);
@@ -261,6 +350,7 @@ export class WormholeGateSystem {
       altitude,
       discoveryEligible: dist < 240,
       victoryTriggered,
+      sealedBlocked: false,
       forceVector,
       gravityG: forceVector.length() / 9.8,
       inCriticalZone: false,
@@ -272,9 +362,9 @@ export class WormholeGateSystem {
       instantFatalCause: null,
       continuousDps: 0,
       collisionHit: null,
-      warningLevel: dist < 240 ? 1 : 0,
-      warningText: dist < 240 ? '✦ 抵达宇宙终点 · 香农虫洞星门 (OMEGA GATE)' : '',
-      warningSub: dist < 240 ? '直冲中央爱因斯坦-罗森虫洞核心即可正式远征通关！' : '',
+      warningLevel: dist < 260 ? 1 : 0,
+      warningText: dist < 260 ? '✦ 最终关卡已解封 · 香农虫洞星门 (OMEGA GATE)' : '',
+      warningSub: dist < 260 ? '直冲中央爱因斯坦-罗森虫洞核心即可正式远征通关！' : '',
     };
   }
 }

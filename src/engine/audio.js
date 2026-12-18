@@ -859,4 +859,27 @@ export class AstralAudioEngine {
       this._tone(f, t + 0.14 + i * 0.1, 0.75, 'sawtooth', 0.065);
     });
   }
+
+  /** Deep quantum lock rejection pulse when rushing into the sealed Wormhole prematurely */
+  playSealedBounce() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._tone(210, t, 0.22, 'sawtooth', 0.12);
+    this._tone(145, t + 0.12, 0.3, 'sawtooth', 0.12);
+    this._noiseSweep(t, 0.32, 920, 220, 0.09);
+  }
+
+  /** Monumental Spacetime Calibration & Final Stage (Wormhole Gate) Reveal Fanfare at Helix Eye! */
+  playWormholeRevealFanfare() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 1.35, 360, 4800, 0.13);
+    const notes = [196.0, 293.66, 392.0, 493.88, 587.33, 783.99, 987.77, 1174.66, 1567.98];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.065, 3.4, 'sine', i < 2 ? 0.11 : 0.078);
+      this._tone(f, t + 0.04 + i * 0.065, 2.4, 'triangle', 0.032, i % 2 === 0 ? 5 : -5);
+    });
+  }
 }
