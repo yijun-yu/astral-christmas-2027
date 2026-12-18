@@ -9,6 +9,7 @@ import { AstralTreeScene } from './engine/scene3d.js';
 import { AstralAudioEngine } from './engine/audio.js';
 import { ExpeditionGameState, DIFFICULTY_PRESETS } from './engine/gameState.js';
 import { exportSpaceSnapshotPNG } from './engine/snapshotExporter.js';
+import { MarsSurfaceExplorer } from './engine/marsSurfaceExplorer.js';
 import { FlightHudUI } from './ui/flightHud.js';
 import { HostPanelUI, DEFAULT_FINALE_HOTKEY, matchesHotkey } from './ui/hostPanel.js';
 
@@ -24,12 +25,14 @@ class AstralExpeditionApp {
     this.quality = this.session.quality || 'cinematic';
     const savedDifficulty = this.session.difficulty || 'realistic';
 
-    // Unified live universe states: 'flight' | 'landing' | 'landed' | 'cutscene' | 'captain-reveal' | 'gameover' | 'victory' | 'finale-cutscene' | 'shannon'
+    // Unified live universe states: 'flight' | 'landing' | 'landed' | 'mars-eva' | 'cutscene' | 'captain-reveal' | 'gameover' | 'victory' | 'finale-cutscene' | 'shannon'
     this.stage = 'flight';
     this.showStarLabels = false;
     this.mouseFollowEnabled = false;
     this.lastSpeedKmS = 0;
     this.lastLandingStatus = null;
+    this._lastDockedSite = null;
+    this._lastDockedReward = null;
     this._dockTickCooldown = 0;
     this.toastTimer = null;
 
@@ -72,6 +75,34 @@ class AstralExpeditionApp {
       onVictoryContinue: () => this.continueAfterVictory(),
       onDockedLiftoff: () => this._liftoffFromPlanet(),
       onDockedSnapshot: () => this.captureSpaceSnapshot(false),
+      onDockedMarsEva: () => this._enterMarsSurfaceEva(),
+    });
+
+    // Stage 2: 3A Photorealistic First-Person Mars Surface Explorer & Quantum Resonance Mini-Game
+    this.marsEva = new MarsSurfaceExplorer({
+      audio: this.audio,
+      onKeyClaimed: () => {
+        const isNew = this.gameState.claimSingularityKey('ares');
+        this.hud.updateKeysDisplay(this.gameState);
+        if (isNew) {
+          this.hud.pushEventLog(
+            'success',
+            `🔑 同步成功！已获得第 1 枚时空奇点密钥【赤穹密钥 · ARES KEY】（${this.gameState.singularityKeyCount}/2）`
+          );
+        }
+      },
+      onExitToOrbit: ({ claimedKeyNow }) => {
+        this.scene.setRenderPaused(false);
+        this.stage = 'landed';
+        const captainName = this.gameState.captain ? this.gameState.captain.name : '自由试飞员';
+        if (this._lastDockedSite) {
+          this.hud.showDockedPanel(this._lastDockedSite, captainName, this._lastDockedReward, this.gameState);
+        }
+        if (claimedKeyNow) {
+          this.hud.triggerScreenFlash('gold');
+          this.showToast(`🔑 已同步【赤穹密钥 · ARES KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`);
+        }
+      },
     });
 
     // 3D Open-Universe Scene
@@ -95,6 +126,7 @@ class AstralExpeditionApp {
       onSnapRaw: () => this.captureSpaceSnapshot(true),
       onTriggerEncounter: () => this.triggerImmediateEncounter(false),
       onTriggerExtreme: () => this.triggerImmediateEncounter(true),
+      onWarpMars: () => this._warpNearMarsDemo(),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
@@ -145,6 +177,7 @@ class AstralExpeditionApp {
     this.classTitleDisplay.textContent = this.session.classTitle || '流浪星海圣诞树 · 2027';
     this._syncDifficultyButtons(this.gameState.difficultyId);
     this.hud.updateCaptainDisplay(null);
+    this.hud.updateKeysDisplay(this.gameState);
     this._updateCounts();
     this._syncHostPanel();
 
@@ -350,8 +383,10 @@ class AstralExpeditionApp {
       if (this.stage !== 'landing') return;
       this.stage = 'landed';
       const reward = this.gameState.recordPlanetLanding(site);
+      this._lastDockedSite = site;
+      this._lastDockedReward = reward;
       this.hud.triggerScreenFlash(site.isEasterEgg ? 'gold' : 'cyan');
-      this.hud.showDockedPanel(site, captainName, reward);
+      this.hud.showDockedPanel(site, captainName, reward, this.gameState);
       this.hud.pushEventLog(
         'success',
         `🚩 成功登陆 ${site.siteName}！${reward.grantedAegis ? '真实模式获赠 1 层量子偏转护盾！' : '护盾已满额修复！'}`
@@ -360,6 +395,29 @@ class AstralExpeditionApp {
         this.showToast('🏆 发现反方向深空隐藏彩蛋：旅行者 1 号黄金唱片纪念碑！');
       }
     });
+  }
+
+  _enterMarsSurfaceEva() {
+    if (this.stage !== 'landed') return;
+    this.audio.playClick();
+    this.stage = 'mars-eva';
+    this.hud.hideDockedPanel();
+    this.scene.setRenderPaused(true);
+    const captainName = this.gameState.captain ? this.gameState.captain.name : '自由试飞员';
+    this.marsEva.open({
+      captainName,
+      alreadyHasKey: this.gameState.hasSingularityKey('ares'),
+    });
+  }
+
+  _warpNearMarsDemo() {
+    this.audio.playClick();
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.hud.setHudVisible(true);
+    this.scene.setRenderPaused(false);
+    this.scene.warpNearMarsApproach();
+    this.showToast('🔴 已跃迁至火星前哨着陆走廊 · 按 L 或保持低速即可登星体验第一视角火星！');
   }
 
   _liftoffFromPlanet() {
@@ -416,6 +474,8 @@ class AstralExpeditionApp {
     this.hud.clearEventLog();
     this.stage = 'flight';
     this.gameState.resetRun();
+    this.hud.updateKeysDisplay(this.gameState);
+    this.scene.setRenderPaused(false);
     this.scene.resetShipForNewRun();
     this._hideFinaleSubtitle();
     this.hud.setHudVisible(true);
@@ -475,6 +535,7 @@ class AstralExpeditionApp {
         this.gameState.setCaptain(member);
         this.gameState.resetRun();
         this.hud.updateCaptainDisplay(member);
+        this.hud.updateKeysDisplay(this.gameState);
         this._updateCounts();
         this._persist();
       },
@@ -585,6 +646,7 @@ class AstralExpeditionApp {
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.stage === 'mars-eva') return;
       if (this.hostUI.isRecordingHotkey()) return;
 
       const tag = document.activeElement?.tagName;

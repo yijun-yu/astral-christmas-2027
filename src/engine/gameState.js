@@ -86,6 +86,29 @@ export class ExpeditionGameState {
     this.landedWorlds = new Set();
     this.visitedBodies = new Set();
     this._wasInSlingshot = false;
+
+    // Singularity Key Quest Progression (Stage 2 Mars Ares Key + Stage 3 Supernova Nova Key + Stage 4 Helix Eye)
+    this.singularityKeys = {
+      ares: false, // Key #1: Mars First-Person Quantum Resonance
+      nova: false, // Key #2: Supernova Remnant Alien Arcade Battle
+    };
+    this.helixCalibrated = false;
+  }
+
+  claimSingularityKey(keyId) {
+    if (!this.singularityKeys || !(keyId in this.singularityKeys)) return false;
+    const isNew = !this.singularityKeys[keyId];
+    this.singularityKeys[keyId] = true;
+    return isNew;
+  }
+
+  hasSingularityKey(keyId) {
+    return !!this.singularityKeys?.[keyId];
+  }
+
+  get singularityKeyCount() {
+    if (!this.singularityKeys) return 0;
+    return (this.singularityKeys.ares ? 1 : 0) + (this.singularityKeys.nova ? 1 : 0);
   }
 
   recordPlanetLanding(site) {

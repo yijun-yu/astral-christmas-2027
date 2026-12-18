@@ -669,4 +669,120 @@ export class AstralAudioEngine {
       this._tone(f * 1.5, t + i * 0.035, 0.55, 'triangle', 0.045);
     });
   }
+
+  /** Pressurized airlock hiss + awe-inspiring Martian horizon reveal chord when stepping onto Mars! */
+  playAirlockOpen() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.85, 3400, 380, 0.14);
+    const notes = [146.83, 220.0, 293.66, 369.99, 440.0, 587.33];
+    notes.forEach((f, i) => {
+      this._tone(f, t + 0.18 + i * 0.075, 2.4, 'sine', i < 2 ? 0.085 : 0.055);
+    });
+  }
+
+  /** Continuous subtle low-pressure Martian canyon wind whisper during first-person EVA */
+  setMarsWindActive(active) {
+    if (!active) {
+      if (this._marsWindGain && this.ctx) {
+        this._marsWindGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.18);
+      }
+      return;
+    }
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    if (!this._marsWindStarted) {
+      this._marsWindStarted = true;
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let prev = 0;
+      for (let i = 0; i < len; i++) {
+        prev = (prev + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+        data[i] = prev * 2.5;
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+
+      const bpf = ctx.createBiquadFilter();
+      bpf.type = 'bandpass';
+      bpf.frequency.value = 340;
+      bpf.Q.value = 1.6;
+
+      const g = ctx.createGain();
+      g.gain.value = 0.0001;
+      src.connect(bpf);
+      bpf.connect(g);
+      g.connect(this.masterGain);
+      src.start();
+      this._marsWindGain = g;
+    }
+    if (this._marsWindGain) {
+      this._marsWindGain.gain.setTargetAtTime(0.075, ctx.currentTime, 0.45);
+    }
+  }
+
+  /** Continuous tactile harmonic synth while tuning the Mars quantum frequency oscilloscope */
+  updateResonanceSynth(matchQuality = 0, active = false) {
+    if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+    if (!active) {
+      if (this._resGain) {
+        this._resGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+      }
+      return;
+    }
+    if (!this._resStarted) {
+      this._resStarted = true;
+      const oscA = this.ctx.createOscillator();
+      const oscB = this.ctx.createOscillator();
+      oscA.type = 'sine';
+      oscB.type = 'triangle';
+      const g = this.ctx.createGain();
+      g.gain.value = 0.0001;
+      const gB = this.ctx.createGain();
+      gB.gain.value = 0.35;
+      oscA.connect(g);
+      oscB.connect(gB);
+      gB.connect(g);
+      g.connect(this.masterGain);
+      oscA.start();
+      oscB.start();
+      this._resOscA = oscA;
+      this._resOscB = oscB;
+      this._resGain = g;
+    }
+    const t = this.ctx.currentTime;
+    const q = Math.max(0, Math.min(1, matchQuality));
+    // Converges cleanly from rough detuned buzz into a crystalline pure fifth (440 Hz + 660 Hz)!
+    this._resOscA.frequency.setTargetAtTime(340 + q * 100, t, 0.05);
+    this._resOscB.frequency.setTargetAtTime(480 + q * 180, t, 0.05);
+    this._resGain.gain.setTargetAtTime(0.024 + q * 0.055, t, 0.06);
+  }
+
+  /** Ascending crystalline lock chime upon synchronizing each Mars beacon (1/3, 2/3, 3/3) */
+  playBeaconLocked(count = 1) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const base = count === 1 ? 523.25 : count === 2 ? 659.25 : 783.99;
+    [base, base * 1.25, base * 1.5, base * 2].forEach((f, i) => {
+      this._tone(f, t + i * 0.055, 1.05, 'sine', 0.09);
+      this._tone(f * 2, t + i * 0.055, 0.45, 'triangle', 0.03);
+    });
+  }
+
+  /** Monumental Singularity Key Acquisition Fanfare! */
+  playKeyAcquired() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.9, 520, 4200, 0.11);
+    const notes = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => {
+      this._tone(f, t + i * 0.06, 2.8, 'sine', i < 2 ? 0.1 : 0.075);
+      this._tone(f, t + 0.03 + i * 0.06, 2.1, 'triangle', 0.03, i % 2 === 0 ? 5 : -5);
+    });
+  }
 }

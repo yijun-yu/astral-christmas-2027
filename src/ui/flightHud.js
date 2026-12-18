@@ -30,6 +30,7 @@ export class FlightHudUI {
     onVictoryContinue,
     onDockedLiftoff,
     onDockedSnapshot,
+    onDockedMarsEva,
   }) {
     this.audio = audio;
     this.onLaunchCaptain = onLaunchCaptain;
@@ -41,6 +42,7 @@ export class FlightHudUI {
     this.onVictoryContinue = onVictoryContinue;
     this.onDockedLiftoff = onDockedLiftoff;
     this.onDockedSnapshot = onDockedSnapshot;
+    this.onDockedMarsEva = onDockedMarsEva;
 
     this.flashOverlay = document.getElementById('flash-overlay');
     this.flightHudLayer = document.getElementById('flight-hud-layer');
@@ -52,6 +54,8 @@ export class FlightHudUI {
     this.captainNameTop = document.getElementById('captain-name-top');
     this.worldsCountEl = document.getElementById('worlds-count');
     this.encountersCountEl = document.getElementById('encounters-count');
+    this.keysPillEl = document.getElementById('keys-pill');
+    this.keysCountEl = document.getElementById('keys-count');
     this.eventLogFeed = document.getElementById('event-log-feed');
 
     // Bottom-left Hull Integrity / Shield HP
@@ -75,6 +79,7 @@ export class FlightHudUI {
     this.dockedSiteTitle = document.getElementById('docked-site-title');
     this.dockedFlagBadge = document.getElementById('docked-flag-badge');
     this.dockedRewardLine = document.getElementById('docked-reward-line');
+    this.btnDockedMarsEva = document.getElementById('btn-docked-mars-eva');
     this.btnDockedLiftoff = document.getElementById('btn-docked-liftoff');
     this.btnDockedSnapshot = document.getElementById('btn-docked-snapshot');
 
@@ -170,6 +175,10 @@ export class FlightHudUI {
       if (this.onVictoryContinue) this.onVictoryContinue();
     });
 
+    this.btnDockedMarsEva?.addEventListener('click', () => {
+      if (this.onDockedMarsEva) this.onDockedMarsEva();
+    });
+
     this.btnDockedLiftoff?.addEventListener('click', () => {
       if (this.onDockedLiftoff) this.onDockedLiftoff();
     });
@@ -190,12 +199,39 @@ export class FlightHudUI {
     this.dockedPanel?.classList.add('hidden');
   }
 
-  showDockedPanel(site, captainName, reward) {
+  showDockedPanel(site, captainName, reward, gameState = null) {
     this.hideOverlays();
     if (!this.dockedPanel) return;
+    const isMars = site?.siteId === 'mars';
+    const hasAresKey = !!gameState?.hasSingularityKey?.('ares');
+
     this.dockedSiteTitle.textContent = site.siteName;
-    this.dockedFlagBadge.textContent = `🚩 班旗已插下 · ${captainName || '香农舰长'}`;
-    if (reward?.grantedAegis) {
+    this.dockedFlagBadge.textContent = isMars && hasAresKey
+      ? '🔑 已获得【赤穹密钥】'
+      : `🚩 班旗已插下 · ${captainName || '香农舰长'}`;
+
+    if (this.btnDockedMarsEva) {
+      this.btnDockedMarsEva.classList.toggle('hidden', !isMars);
+      const span = this.btnDockedMarsEva.querySelector('span:last-child');
+      if (span) {
+        span.textContent = hasAresKey
+          ? '👨‍🚀 再次踏上火星第一视角奇景'
+          : '👨‍🚀 开启舱门 · 第一视角踏上火星';
+      }
+    }
+    if (this.btnDockedSnapshot) {
+      // Remove the clunky docked photo button on Mars so the 3A First-Person Mars EVA shines!
+      this.btnDockedSnapshot.classList.toggle('hidden', isMars);
+    }
+    if (this.btnDockedLiftoff) {
+      this.btnDockedLiftoff.className = isMars ? 'secondary-celestial-btn' : 'primary-celestial-btn';
+    }
+
+    if (isMars) {
+      this.dockedRewardLine.textContent = hasAresKey
+        ? '🔑 火星地脉【赤穹密钥 · ARES KEY】已同步至方舟核心！随时点火升空或再赏火星奇景'
+        : '🔑 探测到水手峡谷 3 处远古地脉量子信标！点击「开启舱门」第一视角踏上火星夺取【赤穹密钥】';
+    } else if (reward?.grantedAegis) {
       this.dockedRewardLine.textContent = site.isEasterEgg
         ? '🏆 隐藏彩蛋奖励：获赠 1 层应急量子偏转护盾 + 舰体热控重置 + 升空超载祝福！'
         : '🛡 真实模式战略奖励：已装填 1 层【应急量子偏转护盾】，下次遭遇致命撞击将替你挡下一命！';
@@ -206,6 +242,13 @@ export class FlightHudUI {
     }
     this.dockedPanel.classList.remove('hidden');
     gsap.fromTo(this.dockedPanel, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.55, ease: 'power3.out' });
+  }
+
+  updateKeysDisplay(gameState) {
+    if (!gameState) return;
+    const count = gameState.singularityKeyCount || 0;
+    if (this.keysCountEl) this.keysCountEl.textContent = String(count);
+    if (this.keysPillEl) this.keysPillEl.classList.toggle('has-keys', count > 0);
   }
 
   hideDockedPanel() {

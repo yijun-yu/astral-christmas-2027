@@ -55,6 +55,14 @@
         <span class="worlds-tag">奇遇</span>
         <strong id="encounters-count">0</strong>
       </div>
+
+      <div class="keys-pill" id="keys-pill" title="已收集的时空奇点密钥（火星前哨 · 超新星遗迹）">
+        <span class="keys-icon">🔑</span>
+        <span class="worlds-tag">密钥</span>
+        <strong id="keys-count">0</strong>
+        <span class="lit-sep">/</span>
+        <span>2</span>
+      </div>
     </div>
 
     <div class="hud-controls">
@@ -214,6 +222,10 @@
       <div id="docked-reward-line" class="docked-reward-line">🛡 真实模式获赠 1 层应急量子偏转护盾 · 可抵消一次致命冲击</div>
     </div>
     <div class="docked-actions">
+      <button id="btn-docked-mars-eva" class="primary-celestial-btn mars-eva-cta hidden">
+        <span class="btn-glint"></span>
+        <span>👨‍🚀 开启舱门 · 第一视角踏上火星</span>
+      </button>
       <button id="btn-docked-liftoff" class="primary-celestial-btn">
         <span class="btn-glint"></span>
         <span>🚀 点火升空 (W / Shift)</span>
@@ -221,6 +233,118 @@
       <button id="btn-docked-snapshot" class="secondary-celestial-btn">
         📸 拍登星大片 (P)
       </button>
+    </div>
+  </section>
+
+  <!-- 3A PHOTOREALISTIC FIRST-PERSON MARS SURFACE EVA & QUANTUM RESONANCE MINI-GAME -->
+  <section id="mars-eva-overlay" class="mars-eva-overlay hidden" aria-label="火星地表第一视角探索">
+    <canvas id="mars-eva-canvas" class="mars-eva-canvas"></canvas>
+
+    <!-- Subtle Curved Astronaut Helmet Visor Frame Vignette -->
+    <div class="mars-visor-frame" aria-hidden="true"></div>
+
+    <!-- Projected 3D Ancient Beacon Interactive Markers -->
+    <div id="mars-beacon-markers" class="mars-beacon-markers"></div>
+
+    <!-- Top Astronaut Visor Telemetry & Live 360° Compass Bar -->
+    <header class="mars-visor-top">
+      <div class="mars-visor-badge">
+        <span class="mvb-dot"></span>
+        <div class="mvb-text">
+          <div class="mvb-en">MARS SURFACE EVA · VALLES MARINERIS RIDGE</div>
+          <div class="mvb-cn">火星地表第一视角 · -63°C · 0.38 G · CO₂ 95.3%</div>
+        </div>
+      </div>
+
+      <div class="mars-compass-box" aria-hidden="true">
+        <div class="mc-center-caret">▼</div>
+        <div id="mars-compass-strip" class="mars-compass-strip"></div>
+        <div id="mars-compass-heading" class="mars-compass-heading">000°</div>
+      </div>
+
+      <div class="mars-visor-right">
+        <div class="mars-beacon-pill">
+          <span class="mbp-k">量子信标同步</span>
+          <strong id="mars-beacon-counter" class="mbp-v">0 / 3</strong>
+        </div>
+        <button id="btn-mars-return-orbit" class="mars-exit-btn" type="button">
+          ← 返回轨道星舰 (ESC)
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Astronaut Helmet Aim Reticle -->
+    <div id="mars-visor-reticle" class="mars-visor-reticle" aria-hidden="true">
+      <span class="mvr-ring"></span>
+      <span class="mvr-dot"></span>
+    </div>
+
+    <!-- Contextual Scan Lock-On Prompt when Reticle Aims at a 3D Martian Beacon -->
+    <div id="mars-scan-prompt" class="mars-scan-prompt hidden">
+      <div id="mars-scan-prompt-title" class="msp-title">水手峡谷地脉信标 · 信号已捕获</div>
+      <button id="btn-mars-start-scan" class="primary-celestial-btn msp-btn" type="button">
+        <span class="btn-glint"></span>
+        <span>✦ 启动量子频谱破译 (SPACE)</span>
+      </button>
+    </div>
+
+    <!-- Translucent Holographic Quantum Oscilloscope Mini-Game Panel -->
+    <div id="mars-tuner-panel" class="mars-tuner-panel hidden" role="dialog" aria-label="火星量子频谱共振破译">
+      <div class="mtp-header">
+        <div>
+          <div class="mtp-kicker">QUANTUM HARMONIC DECODER // ARES SINGULARITY LOCK</div>
+          <h3 id="mars-tuner-title" class="mtp-title">量子频谱破译 · 水手峡谷地脉信标</h3>
+        </div>
+        <button id="btn-mars-close-tuner" class="close-x-btn" type="button" aria-label="退出调频">✕</button>
+      </div>
+
+      <div class="mtp-osc-wrap">
+        <canvas id="mars-osc-canvas" width="520" height="128"></canvas>
+        <div class="mtp-legend">
+          <span><i class="leg-gold"></i> 火星远古目标波</span>
+          <span><i class="leg-cyan"></i> 方舟谐振发射波</span>
+        </div>
+      </div>
+
+      <div class="mtp-controls">
+        <label class="mtp-slider-row">
+          <span class="mtp-lbl">频率 · FREQ <kbd>A / D</kbd></span>
+          <input id="mars-slider-freq" class="mtp-range" type="range" min="0.05" max="0.95" step="0.004" value="0.2" />
+        </label>
+        <label id="mars-phase-row" class="mtp-slider-row hidden">
+          <span class="mtp-lbl">相位 · PHASE <kbd>W / S</kbd></span>
+          <input id="mars-slider-phase" class="mtp-range" type="range" min="0.0" max="1.0" step="0.005" value="0.2" />
+        </label>
+      </div>
+
+      <div class="mtp-lock-row">
+        <span class="mtp-lock-k">谐振锁定进度</span>
+        <div class="mtp-lock-track">
+          <div id="mars-lock-fill" class="mtp-lock-fill" style="width: 0%"></div>
+        </div>
+        <strong id="mars-lock-pct" class="mtp-lock-pct">0%</strong>
+      </div>
+      <p id="mars-tuner-hint" class="mtp-hint">拖动滑块或按 A / D 调节频率，使青色方舟波形与金色火星地脉波完全重合！</p>
+    </div>
+
+    <!-- Bottom First-Person Navigation Hint Bar -->
+    <div class="mars-visor-footer">
+      <span>🖱 按住左键拖拽或 <kbd>WASD</kbd>/<kbd>方向键</kbd> 360° 环顾火星奇景</span>
+      <span>✦ 寻找并点击/对准 3 处蓝色量子光柱信标，破译频谱夺取【赤穹密钥】</span>
+    </div>
+
+    <!-- ARES KEY ACQUIRED CINEMA OVERLAY -->
+    <div id="mars-key-modal" class="mars-key-modal hidden" role="dialog" aria-modal="true">
+      <div class="mars-key-card">
+        <div class="mkc-kicker">SINGULARITY KEY SYNCHRONIZED // 1 OF 2</div>
+        <div class="mkc-emblem">✦ 🔑 ✦</div>
+        <h2 class="mkc-title">获得【赤穹密钥 · ARES KEY】</h2>
+        <p id="mars-key-captain-text" class="mkc-sub">已完成火星全境 3 处远古地脉信标谐振 · 成功同步第 1 枚时空奇点密钥！</p>
+        <button id="btn-mars-key-continue" class="primary-celestial-btn" type="button">
+          <span class="btn-glint"></span>
+          <span>🚀 返回星舰轨道 · 继续深空远征</span>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -437,6 +561,7 @@
           <div class="host-action-row">
             <button id="btn-host-trigger-event" class="host-btn-gold">⚡ 随机深空奇遇 (T)</button>
             <button id="btn-host-trigger-extreme" class="host-btn-danger">☠ 极端高难天灾 (X)</button>
+            <button id="btn-host-warp-mars" class="host-btn-sm">🔴 跃迁至火星轨道(测试)</button>
             <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
             <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>

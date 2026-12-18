@@ -1476,6 +1476,33 @@ export class AstralTreeScene {
     if (paused) this.flight.clearInputs();
   }
 
+  setRenderPaused(paused) {
+    this.renderPaused = !!paused;
+  }
+
+  /**
+   * Positions the ship right on approach to Mars Outpost so the host can test/demo Mars EVA quickly.
+   */
+  warpNearMarsApproach() {
+    if (!this.marsOutpost) return;
+    this.resetShipForNewRun();
+    const site = this.marsOutpost.getLandingSite();
+    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 58);
+    this.flight.position.copy(approachPos);
+    const lookDir = new THREE.Vector3().subVectors(site.worldPos, approachPos).normalize();
+    this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
+    this.flight._syncBasis();
+    this.flight.velocity.copy(lookDir).multiplyScalar(14);
+    this.flight.cruiseThrottleMult = 0.25;
+    this.flight.camPos
+      .copy(approachPos)
+      .addScaledVector(this.flight.forwardDir, -22)
+      .addScaledVector(this.flight.upDir, 5.2);
+    this.flight.camLookAt.copy(site.worldPos);
+    this.arkGroup.position.copy(approachPos);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+  }
+
   resetShipForNewRun() {
     this.cancelCutscene();
     this.isShannonMode = false;
@@ -2458,6 +2485,10 @@ export class AstralTreeScene {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    if (this.renderPaused) {
+      this.clock.getDelta();
+      return;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
 
