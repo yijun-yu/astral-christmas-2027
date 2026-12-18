@@ -83,6 +83,7 @@ export class HostPanelUI {
     onTriggerEncounter,
     onTriggerExtreme,
     onWarpMars,
+    onWarpSupernova,
     onResetShip,
     onApplyRoster,
     onFinaleLightAll,
@@ -106,6 +107,7 @@ export class HostPanelUI {
     this.btnTriggerEvent = document.getElementById('btn-host-trigger-event');
     this.btnTriggerExtreme = document.getElementById('btn-host-trigger-extreme');
     this.btnWarpMars = document.getElementById('btn-host-warp-mars');
+    this.btnWarpSupernova = document.getElementById('btn-host-warp-supernova');
     this.btnResetShip = document.getElementById('btn-host-reset-ship');
     this.btnFinaleLightAll = document.getElementById('btn-finale-light-all');
     this.btnMorphToTree = document.getElementById('btn-morph-to-tree');
@@ -132,6 +134,7 @@ export class HostPanelUI {
       onTriggerEncounter,
       onTriggerExtreme,
       onWarpMars,
+      onWarpSupernova,
       onResetShip,
       onApplyRoster,
       onFinaleLightAll,
@@ -200,6 +203,11 @@ export class HostPanelUI {
     this.btnWarpMars?.addEventListener('click', () => {
       this.close();
       if (this.callbacks.onWarpMars) this.callbacks.onWarpMars();
+    });
+
+    this.btnWarpSupernova?.addEventListener('click', () => {
+      this.close();
+      if (this.callbacks.onWarpSupernova) this.callbacks.onWarpSupernova();
     });
 
     this.btnResetShip?.addEventListener('click', () => {

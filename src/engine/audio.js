@@ -785,4 +785,78 @@ export class AstralAudioEngine {
       this._tone(f, t + 0.03 + i * 0.06, 2.1, 'triangle', 0.03, i % 2 === 0 ? 5 : -5);
     });
   }
+
+  /** Classic NeoGeo / KOF Arcade Fighting SFX Suite */
+  playArcadeReady() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [392.0, 493.88, 587.33].forEach((f, i) => {
+      this._tone(f, t + i * 0.08, 0.24, 'square', 0.055);
+    });
+  }
+
+  playArcadeFight() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.28, 1200, 3800, 0.12);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      this._tone(f, t + i * 0.03, 0.45, 'sawtooth', 0.058);
+    });
+  }
+
+  playArcadeWhoosh(heavy = false) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, heavy ? 0.22 : 0.13, heavy ? 1600 : 2600, heavy ? 340 : 720, heavy ? 0.12 : 0.075);
+  }
+
+  playArcadeHit(heavy = false) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(heavy ? 185 : 240, t);
+    osc.frequency.exponentialRampToValueAtTime(38, t + (heavy ? 0.22 : 0.12));
+    g.gain.setValueAtTime(heavy ? 0.3 : 0.19, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (heavy ? 0.25 : 0.14));
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.28);
+    this._noiseSweep(t, heavy ? 0.18 : 0.1, 3200, 420, heavy ? 0.18 : 0.12);
+  }
+
+  playArcadeBlock() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._tone(980, t, 0.11, 'triangle', 0.11);
+    this._tone(1480, t + 0.015, 0.09, 'sine', 0.075);
+  }
+
+  playArcadeSuper() {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this._noiseSweep(t, 0.52, 480, 5200, 0.16);
+    [440, 554.37, 659.25, 880, 1108.73, 1318.5].forEach((f, i) => {
+      this._tone(f, t + i * 0.032, 0.72, 'sawtooth', 0.065);
+    });
+  }
+
+  playArcadeKO(playerWon = true) {
+    const ctx = this._ensureContext();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.playHullHit(true);
+    const seq = playerWon ? [523.25, 659.25, 783.99, 1046.5] : [392.0, 349.23, 311.13, 220.0];
+    seq.forEach((f, i) => {
+      this._tone(f, t + 0.14 + i * 0.1, 0.75, 'sawtooth', 0.065);
+    });
+  }
 }

@@ -10,6 +10,7 @@ import { AstralAudioEngine } from './engine/audio.js';
 import { ExpeditionGameState, DIFFICULTY_PRESETS } from './engine/gameState.js';
 import { exportSpaceSnapshotPNG } from './engine/snapshotExporter.js';
 import { MarsSurfaceExplorer } from './engine/marsSurfaceExplorer.js';
+import { AlienArcadeFighter } from './engine/alienArcadeFighter.js';
 import { FlightHudUI } from './ui/flightHud.js';
 import { HostPanelUI, DEFAULT_FINALE_HOTKEY, matchesHotkey } from './ui/hostPanel.js';
 
@@ -76,6 +77,7 @@ class AstralExpeditionApp {
       onDockedLiftoff: () => this._liftoffFromPlanet(),
       onDockedSnapshot: () => this.captureSpaceSnapshot(false),
       onDockedMarsEva: () => this._enterMarsSurfaceEva(),
+      onDockedAlienFight: () => this._enterAlienArcadeFight(),
     });
 
     // Stage 2: 3A Photorealistic First-Person Mars Surface Explorer & Quantum Resonance Mini-Game
@@ -105,6 +107,33 @@ class AstralExpeditionApp {
       },
     });
 
+    // Stage 3: Classic KOF / Street Fighter 1v1 Alien Arcade Fighting Mini-Game (Supernova Remnant SN-2027)
+    this.alienFight = new AlienArcadeFighter({
+      audio: this.audio,
+      onKeyClaimed: () => {
+        const isNew = this.gameState.claimSingularityKey('nova');
+        this.hud.updateKeysDisplay(this.gameState);
+        if (isNew) {
+          this.hud.pushEventLog(
+            'success',
+            `🔑 格斗胜出！已夺取第 2 枚时空奇点密钥【原初密钥 · NOVA KEY】（${this.gameState.singularityKeyCount}/2）`
+          );
+        }
+      },
+      onExitToOrbit: ({ claimedKeyNow }) => {
+        this.scene.setRenderPaused(false);
+        this.stage = 'landed';
+        const captainName = this.gameState.captain ? this.gameState.captain.name : '自由试飞员';
+        if (this._lastDockedSite) {
+          this.hud.showDockedPanel(this._lastDockedSite, captainName, this._lastDockedReward, this.gameState);
+        }
+        if (claimedKeyNow) {
+          this.hud.triggerScreenFlash('gold');
+          this.showToast(`🔑 已夺取【原初密钥 · NOVA KEY】（密钥进度 ${this.gameState.singularityKeyCount}/2）✦`);
+        }
+      },
+    });
+
     // 3D Open-Universe Scene
     this.scene = new AstralTreeScene(this.canvas, {
       quality: this.quality,
@@ -127,6 +156,7 @@ class AstralExpeditionApp {
       onTriggerEncounter: () => this.triggerImmediateEncounter(false),
       onTriggerExtreme: () => this.triggerImmediateEncounter(true),
       onWarpMars: () => this._warpNearMarsDemo(),
+      onWarpSupernova: () => this._warpNearSupernovaDemo(),
       onResetShip: () => this.respawnCurrentCaptain(),
       onApplyRoster: (rawText) => {
         const parsed = parseRosterText(rawText);
@@ -420,6 +450,29 @@ class AstralExpeditionApp {
     this.showToast('🔴 已跃迁至火星前哨着陆走廊 · 按 L 或保持低速即可登星体验第一视角火星！');
   }
 
+  _enterAlienArcadeFight() {
+    if (this.stage !== 'landed') return;
+    this.audio.playClick();
+    this.stage = 'arcade-fight';
+    this.hud.hideDockedPanel();
+    this.scene.setRenderPaused(true);
+    const captainName = this.gameState.captain ? this.gameState.captain.name : '自由试飞员';
+    this.alienFight.open({
+      captainName,
+      alreadyHasKey: this.gameState.hasSingularityKey('nova'),
+    });
+  }
+
+  _warpNearSupernovaDemo() {
+    this.audio.playClick();
+    this.hud.hideOverlays();
+    this.stage = 'flight';
+    this.hud.setHudVisible(true);
+    this.scene.setRenderPaused(false);
+    this.scene.warpNearSupernovaApproach();
+    this.showToast('⚔ 已跃迁至超新星外星要塞着陆走廊 · 按 L 泊岸迎战外星领主！');
+  }
+
   _liftoffFromPlanet() {
     if (this.stage !== 'landed') return;
     this.hud.hideDockedPanel();
@@ -646,7 +699,7 @@ class AstralExpeditionApp {
     });
 
     window.addEventListener('keydown', (e) => {
-      if (this.stage === 'mars-eva') return;
+      if (this.stage === 'mars-eva' || this.stage === 'arcade-fight') return;
       if (this.hostUI.isRecordingHotkey()) return;
 
       const tag = document.activeElement?.tagName;
@@ -723,6 +776,9 @@ class AstralExpeditionApp {
         if (this.stage === 'landed' && this._lastDockedSite?.siteId === 'mars_outpost') {
           e.preventDefault();
           this._enterMarsSurfaceEva();
+        } else if (this.stage === 'landed' && this._lastDockedSite?.siteId === 'supernova_remnant') {
+          e.preventDefault();
+          this._enterAlienArcadeFight();
         } else if (this.stage === 'captain-reveal') {
           e.preventDefault();
           this.resumeFlightAfterCaptainReveal();

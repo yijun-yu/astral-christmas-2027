@@ -1503,6 +1503,29 @@ export class AstralTreeScene {
     this.arkGroup.quaternion.copy(this.flight.headingQuat);
   }
 
+  /**
+   * Positions the ship right on approach to Supernova Remnant SN-2027 Alien Citadel for instant testing/demo.
+   */
+  warpNearSupernovaApproach() {
+    if (!this.supernovaRemnant?.getLandingSite) return;
+    this.resetShipForNewRun();
+    const site = this.supernovaRemnant.getLandingSite();
+    const approachPos = site.worldPos.clone().addScaledVector(site.surfaceNormal, 66);
+    this.flight.position.copy(approachPos);
+    const lookDir = new THREE.Vector3().subVectors(site.worldPos, approachPos).normalize();
+    this.flight.headingQuat.setFromUnitVectors(new THREE.Vector3(0, 0, -1), lookDir);
+    this.flight._syncBasis();
+    this.flight.velocity.copy(lookDir).multiplyScalar(14);
+    this.flight.cruiseThrottleMult = 0.25;
+    this.flight.camPos
+      .copy(approachPos)
+      .addScaledVector(this.flight.forwardDir, -24)
+      .addScaledVector(this.flight.upDir, 5.6);
+    this.flight.camLookAt.copy(site.worldPos);
+    this.arkGroup.position.copy(approachPos);
+    this.arkGroup.quaternion.copy(this.flight.headingQuat);
+  }
+
   resetShipForNewRun() {
     this.cancelCutscene();
     this.isShannonMode = false;

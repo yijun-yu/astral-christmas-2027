@@ -27,8 +27,9 @@ export class SupernovaRemnantSystem {
   constructor(quality = 'cinematic') {
     this.id = 'supernova_remnant';
     this.name = '超新星爆发遗迹 · SN-2027';
-    this.subtitle = '撕裂扩张激波壳层 · 电离丝状星云';
+    this.subtitle = '外星文明遗迹要塞 · 可着陆决斗夺取【原初密钥】';
     this.waypointColor = '#ff5e88';
+    this.isLandable = true;
 
     this.radius = 250;
     this.position = new THREE.Vector3(2780, 420, 660);
@@ -40,6 +41,7 @@ export class SupernovaRemnantSystem {
     this.shellUniforms = { uTime: { value: 0 } };
     this._buildShockShell();
     this._buildRemnantCoreAndEjecta();
+    this._buildAlienCitadelAndLandingBeacon();
   }
 
   _buildShockShell() {
@@ -206,17 +208,111 @@ export class SupernovaRemnantSystem {
     this.group.add(pts);
   }
 
+  _buildAlienCitadelAndLandingBeacon() {
+    // Stationary polar Alien Civilization Fortress crowning the Supernova shock shell (+Y pole stays fixed during Y spin!)
+    this.landingNormal = new THREE.Vector3(0, 1, 0);
+
+    const citadel = new THREE.Group();
+    citadel.position.set(0, this.radius - 2, 0);
+
+    const obsidianMat = new THREE.MeshStandardMaterial({
+      color: 0x161224,
+      metalness: 0.88,
+      roughness: 0.24,
+      emissive: 0x3b1238,
+      emissiveIntensity: 0.55,
+    });
+    const neonMat = new THREE.MeshBasicMaterial({
+      color: 0xff52a8,
+      transparent: true,
+      opacity: 0.86,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const cyanMat = new THREE.MeshBasicMaterial({
+      color: 0x56f0ff,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+
+    // Octagonal ancient alien combat deck
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(28, 34, 6.5, 8), obsidianMat);
+    citadel.add(deck);
+
+    // Glowing arena perimeter conduit ring
+    const deckRing = new THREE.Mesh(new THREE.TorusGeometry(30.5, 0.8, 10, 48), neonMat);
+    deckRing.rotation.x = Math.PI / 2;
+    deckRing.position.y = 3.2;
+    citadel.add(deckRing);
+
+    // 4 Towering Alien Monolith Obelisks framing the duel platform
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const ob = new THREE.Mesh(new THREE.ConeGeometry(3.2, 26, 4), obsidianMat);
+      ob.position.set(Math.cos(a) * 26, 14, Math.sin(a) * 26);
+      citadel.add(ob);
+
+      const rune = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.25, 6, 20), i % 2 === 0 ? neonMat : cyanMat);
+      rune.rotation.x = Math.PI / 2;
+      rune.position.set(Math.cos(a) * 26, 17, Math.sin(a) * 26);
+      citadel.add(rune);
+    }
+
+    this.citadelGroup = citadel;
+    this.group.add(citadel);
+
+    this.landingBeacon = createLandingBeaconRig({
+      surfaceRadius: this.radius + 1.5,
+      normalDir: this.landingNormal,
+      colorHex: 0xff5ca8,
+      beamHeight: 74,
+      padRadius: 15,
+    });
+    this.group.add(this.landingBeacon.rigGroup);
+  }
+
+  getLandingSite() {
+    const worldPos = this.position.clone().addScaledVector(this.landingNormal, this.radius + 2.0);
+    return {
+      siteId: this.id,
+      siteName: '超新星外星文明要塞 · SN-2027 决斗台',
+      worldPos,
+      surfaceNormal: this.landingNormal.clone(),
+      surfaceRadius: this.radius + 2.0,
+      approachRadius: 118,
+      safeSpeedKmS: 460,
+      overviewDist: 440,
+      isEasterEgg: false,
+    };
+  }
+
+  plantCaptainFlag(captainName) {
+    this.landingBeacon?.plantFlag(captainName);
+  }
+
+  setDockedMode(docked) {
+    this.landingBeacon?.setDockedMode(docked);
+  }
+
+  resetLandingState() {
+    this.landingBeacon?.resetFlag();
+  }
+
   update(dt, elapsed) {
     this.shellUniforms.uTime.value = elapsed;
     this.group.rotation.y = elapsed * 0.012;
     const s = 92 + Math.sin(elapsed * 5.5) * 10;
     this.coreSprite.scale.set(s, s, 1);
+    this.landingBeacon?.update(elapsed);
   }
 
-  evaluatePhysics(shipPos) {
+  evaluatePhysics(shipPos, shipVel, shipRadius = 3.6, inSafeLandingCorridor = false) {
     const dist = shipPos.distanceTo(this.position);
     const altitude = Math.max(0, Math.abs(dist - this.radius));
-    const onShockShell = Math.abs(dist - this.radius) < 36;
+    const nearCitadel = shipPos.distanceTo(this.getLandingSite().worldPos) < 126;
+    const onShockShell = Math.abs(dist - this.radius) < 36 && !nearCitadel && !inSafeLandingCorridor;
     const inCoreDanger = dist < 34;
 
     return {

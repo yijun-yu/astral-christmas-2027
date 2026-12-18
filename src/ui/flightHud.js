@@ -31,6 +31,7 @@ export class FlightHudUI {
     onDockedLiftoff,
     onDockedSnapshot,
     onDockedMarsEva,
+    onDockedAlienFight,
   }) {
     this.audio = audio;
     this.onLaunchCaptain = onLaunchCaptain;
@@ -43,6 +44,7 @@ export class FlightHudUI {
     this.onDockedLiftoff = onDockedLiftoff;
     this.onDockedSnapshot = onDockedSnapshot;
     this.onDockedMarsEva = onDockedMarsEva;
+    this.onDockedAlienFight = onDockedAlienFight;
 
     this.flashOverlay = document.getElementById('flash-overlay');
     this.flightHudLayer = document.getElementById('flight-hud-layer');
@@ -80,6 +82,7 @@ export class FlightHudUI {
     this.dockedFlagBadge = document.getElementById('docked-flag-badge');
     this.dockedRewardLine = document.getElementById('docked-reward-line');
     this.btnDockedMarsEva = document.getElementById('btn-docked-mars-eva');
+    this.btnDockedAlienFight = document.getElementById('btn-docked-alien-fight');
     this.btnDockedLiftoff = document.getElementById('btn-docked-liftoff');
     this.btnDockedSnapshot = document.getElementById('btn-docked-snapshot');
 
@@ -179,6 +182,10 @@ export class FlightHudUI {
       if (this.onDockedMarsEva) this.onDockedMarsEva();
     });
 
+    this.btnDockedAlienFight?.addEventListener('click', () => {
+      if (this.onDockedAlienFight) this.onDockedAlienFight();
+    });
+
     this.btnDockedLiftoff?.addEventListener('click', () => {
       if (this.onDockedLiftoff) this.onDockedLiftoff();
     });
@@ -203,12 +210,20 @@ export class FlightHudUI {
     this.hideOverlays();
     if (!this.dockedPanel) return;
     const isMars = site?.siteId === 'mars_outpost';
+    const isSupernova = site?.siteId === 'supernova_remnant';
     const hasAresKey = !!gameState?.hasSingularityKey?.('ares');
+    const hasNovaKey = !!gameState?.hasSingularityKey?.('nova');
 
     this.dockedSiteTitle.textContent = site.siteName;
-    this.dockedFlagBadge.textContent = isMars && hasAresKey
-      ? '🔑 已获得【赤穹密钥】'
-      : `🚩 班旗已插下 · ${captainName || '香农舰长'}`;
+    if (isMars && hasAresKey) {
+      this.dockedFlagBadge.textContent = '🔑 已获得【赤穹密钥】';
+    } else if (isSupernova && hasNovaKey) {
+      this.dockedFlagBadge.textContent = '🔑 已获得【原初密钥】';
+    } else if (isSupernova) {
+      this.dockedFlagBadge.textContent = '⚔ 外星文明领主警戒中';
+    } else {
+      this.dockedFlagBadge.textContent = `🚩 班旗已插下 · ${captainName || '香农舰长'}`;
+    }
 
     if (this.btnDockedMarsEva) {
       this.btnDockedMarsEva.classList.toggle('hidden', !isMars);
@@ -219,18 +234,31 @@ export class FlightHudUI {
           : '👨‍🚀 开启舱门 · 第一视角踏上火星';
       }
     }
+    if (this.btnDockedAlienFight) {
+      this.btnDockedAlienFight.classList.toggle('hidden', !isSupernova);
+      const span = this.btnDockedAlienFight.querySelector('span:last-child');
+      if (span) {
+        span.textContent = hasNovaKey
+          ? '⚔ 再战超新星外星领主 (街机重赛)'
+          : '⚔ 迎战外星领主 · 街机格斗夺密钥';
+      }
+    }
     if (this.btnDockedSnapshot) {
-      // Remove the clunky docked photo button on Mars so the 3A First-Person Mars EVA shines!
-      this.btnDockedSnapshot.classList.toggle('hidden', isMars);
+      // Keep Mars & Supernova focused on their signature mini-games!
+      this.btnDockedSnapshot.classList.toggle('hidden', isMars || isSupernova);
     }
     if (this.btnDockedLiftoff) {
-      this.btnDockedLiftoff.className = isMars ? 'secondary-celestial-btn' : 'primary-celestial-btn';
+      this.btnDockedLiftoff.className = isMars || isSupernova ? 'secondary-celestial-btn' : 'primary-celestial-btn';
     }
 
     if (isMars) {
       this.dockedRewardLine.textContent = hasAresKey
         ? '🔑 火星地脉【赤穹密钥 · ARES KEY】已同步至方舟核心！随时点火升空或再赏火星奇景'
         : '🔑 探测到水手峡谷 3 处远古地脉量子信标！点击「开启舱门」第一视角踏上火星夺取【赤穹密钥】';
+    } else if (isSupernova) {
+      this.dockedRewardLine.textContent = hasNovaKey
+        ? '🔑 超新星外星领主已被击败！【原初密钥 · NOVA KEY】已同步至方舟核心！'
+        : '⚔ 警报！超新星遗迹要塞的【原初密钥】正掌握在外星领主手中，点击迎战进入 1v1 街机格斗夺回密钥！';
     } else if (reward?.grantedAegis) {
       this.dockedRewardLine.textContent = site.isEasterEgg
         ? '🏆 隐藏彩蛋奖励：获赠 1 层应急量子偏转护盾 + 舰体热控重置 + 升空超载祝福！'

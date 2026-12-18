@@ -3939,3 +3939,387 @@ body {
   line-height: 1.65;
   color: rgba(236, 240, 250, 0.88);
 }
+
+/* ==========================================================================
+   STAGE 3: CLASSIC KOF / STREET FIGHTER 1v1 ALIEN ARCADE FIGHTING CABINET
+   ========================================================================== */
+.alien-fight-cta {
+  background: linear-gradient(135deg, rgba(212, 36, 128, 0.92), rgba(132, 66, 245, 0.94)) !important;
+  border-color: rgba(255, 168, 224, 0.92) !important;
+  color: #fff6fc !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 32px rgba(232, 56, 168, 0.56) !important;
+}
+
+.alien-fight-cta:hover {
+  box-shadow: 0 0 46px rgba(255, 92, 198, 0.82) !important;
+}
+
+.arcade-fight-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  background: radial-gradient(circle at 50% 45%, #160a26 0%, #06040e 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 18px;
+  user-select: none;
+}
+
+.arcade-fight-overlay.hidden {
+  display: none;
+}
+
+.af-cabinet {
+  position: relative;
+  width: min(1320px, 98vw);
+  max-height: 96vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(8, 6, 18, 0.92);
+  border: 1.5px solid rgba(255, 92, 182, 0.45);
+  box-shadow:
+    0 0 70px rgba(176, 48, 220, 0.28),
+    0 24px 60px rgba(0, 0, 0, 0.78);
+  padding: 12px 16px;
+}
+
+.af-top-hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.af-fighter-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.af-name-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.af-fighter-name {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff6e8;
+}
+
+.af-fighter-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(154, 224, 255, 0.78);
+}
+
+.af-fighter-col.is-p2 .af-fighter-tag {
+  color: rgba(255, 134, 198, 0.86);
+}
+
+.af-hp-track {
+  position: relative;
+  height: 20px;
+  background: rgba(28, 12, 24, 0.9);
+  border: 2px solid rgba(255, 226, 148, 0.78);
+  transform: skewX(-14deg);
+  overflow: hidden;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+
+.af-fighter-col.is-p2 .af-hp-track {
+  transform: skewX(14deg);
+  border-color: rgba(255, 114, 192, 0.82);
+}
+
+.af-hp-trail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(255, 248, 220, 0.9);
+  transition: width 0.08s linear;
+}
+
+.af-fighter-col.is-p2 .af-hp-trail {
+  left: auto;
+  right: 0;
+}
+
+.af-hp-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  transition: width 0.06s linear;
+}
+
+.af-hp-fill.is-p1 {
+  background: linear-gradient(90deg, #ff4b4b 0%, #ffba38 48%, #ffe870 100%);
+  box-shadow: 0 0 18px rgba(255, 204, 72, 0.65);
+}
+
+.af-hp-fill.is-p2 {
+  left: auto;
+  right: 0;
+  background: linear-gradient(270deg, #ff2468 0%, #c832ff 55%, #ff78c8 100%);
+  box-shadow: 0 0 18px rgba(255, 52, 168, 0.65);
+}
+
+.af-super-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.af-super-lbl {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: rgba(162, 224, 255, 0.8);
+  white-space: nowrap;
+}
+
+.af-super-lbl.is-ready {
+  color: #ffe878;
+  font-weight: 700;
+  text-shadow: 0 0 12px rgba(255, 214, 82, 0.95);
+  animation: superPulse 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes superPulse {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+.af-super-track {
+  flex: 1;
+  height: 8px;
+  background: rgba(18, 22, 40, 0.9);
+  border: 1px solid rgba(110, 226, 255, 0.42);
+  overflow: hidden;
+}
+
+.af-super-fill.is-p1 {
+  height: 100%;
+  background: linear-gradient(90deg, #28a8ff, #5ef4ff, #ffe478);
+  box-shadow: 0 0 14px rgba(94, 244, 255, 0.8);
+}
+
+.af-super-fill.is-p2 {
+  height: 100%;
+  margin-left: auto;
+  background: linear-gradient(270deg, #a238ff, #ff4ca8);
+}
+
+.af-timer-core {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+}
+
+.af-vs-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 198, 132, 0.88);
+}
+
+.af-timer-num {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff6d2;
+  text-shadow: 0 0 20px rgba(255, 188, 72, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+
+.af-exit-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 190, 218, 0.35);
+  background: rgba(24, 12, 30, 0.8);
+  color: #ffdce8;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.af-exit-btn:hover {
+  border-color: #ff7ec2;
+  background: rgba(68, 22, 58, 0.9);
+}
+
+.af-stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(96vh - 148px);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgba(118, 220, 255, 0.32);
+  background: #080412;
+}
+
+#arcade-fight-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.af-center-banner {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.8vw, 76px);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.12em;
+  color: #fff6c8;
+  text-shadow:
+    0 4px 0 #8a2414,
+    0 0 38px rgba(255, 192, 62, 0.95);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.af-center-banner.hidden {
+  display: none;
+}
+
+.af-center-banner[data-tone="super"] {
+  font-size: clamp(28px, 3.8vw, 52px);
+  color: #8cf8ff;
+  text-shadow:
+    0 3px 0 #143668,
+    0 0 36px rgba(92, 236, 255, 0.98);
+}
+
+.af-center-banner[data-tone="ko"] {
+  color: #ffe264;
+  text-shadow:
+    0 5px 0 #b81236,
+    0 0 52px rgba(255, 168, 42, 1);
+}
+
+.af-center-banner.is-pop {
+  animation: afBannerPop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes afBannerPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.75);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.af-combo-pop {
+  position: absolute;
+  top: 22%;
+  left: 34px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  font-style: italic;
+  color: #7effea;
+  text-shadow:
+    0 2px 0 #0a3656,
+    0 0 22px rgba(98, 255, 224, 0.85);
+  pointer-events: none;
+}
+
+.af-combo-pop.hidden {
+  display: none;
+}
+
+.af-combo-pop.is-pop {
+  animation: afComboBounce 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes afComboBounce {
+  from { transform: scale(1.45) translateX(-10px); }
+  to { transform: scale(1) translateX(0); }
+}
+
+.af-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 8px 2px;
+  flex-wrap: wrap;
+}
+
+.af-keys-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  color: rgba(226, 234, 250, 0.86);
+}
+
+.af-keys-legend kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  margin-right: 3px;
+  border-radius: 4px;
+  border: 1px solid rgba(132, 224, 255, 0.42);
+  background: rgba(16, 24, 48, 0.85);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #ffe28c;
+}
+
+.af-keys-legend .is-super-key {
+  color: #ffe28c;
+  font-weight: 600;
+}
+
+.af-quick-pads {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.af-pad-btn {
+  padding: 6px 13px;
+  border-radius: 6px;
+  border: 1px solid rgba(110, 224, 255, 0.48);
+  background: rgba(18, 32, 58, 0.85);
+  color: #dcf6ff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.af-pad-btn.is-super {
+  border-color: rgba(255, 214, 98, 0.85);
+  background: linear-gradient(135deg, rgba(224, 114, 38, 0.85), rgba(255, 198, 72, 0.9));
+  color: #160a04;
+}
+
+.af-res-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

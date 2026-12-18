@@ -226,6 +226,10 @@
         <span class="btn-glint"></span>
         <span>👨‍🚀 开启舱门 · 第一视角踏上火星</span>
       </button>
+      <button id="btn-docked-alien-fight" class="primary-celestial-btn alien-fight-cta hidden">
+        <span class="btn-glint"></span>
+        <span>⚔ 迎战超新星外星领主 · 夺取密钥</span>
+      </button>
       <button id="btn-docked-liftoff" class="primary-celestial-btn">
         <span class="btn-glint"></span>
         <span>🚀 点火升空 (W / Shift)</span>
@@ -344,6 +348,99 @@
           <span class="btn-glint"></span>
           <span>🚀 返回星舰轨道 · 继续深空远征</span>
         </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 3: CLASSIC KOF / STREET FIGHTER 1v1 ALIEN ARCADE FIGHTING MINI-GAME -->
+  <section id="arcade-fight-overlay" class="arcade-fight-overlay hidden" aria-label="超新星外星领主街机格斗对决">
+    <div class="af-cabinet">
+      <!-- Classic KOF / SF Top Health, Super Meter & Countdown HUD -->
+      <header class="af-top-hud">
+        <div class="af-fighter-col is-p1">
+          <div class="af-name-row">
+            <strong id="af-p1-name" class="af-fighter-name">P1 · 舰长 自由试飞员</strong>
+            <span class="af-fighter-tag">SHANNON KNIGHT</span>
+          </div>
+          <div class="af-hp-track">
+            <div id="af-p1-hp-trail" class="af-hp-trail" style="width: 100%"></div>
+            <div id="af-p1-hp" class="af-hp-fill is-p1" style="width: 100%"></div>
+          </div>
+          <div class="af-super-row">
+            <span id="af-p1-super-ready" class="af-super-lbl">SUPER 必杀 [U / 空格]</span>
+            <div class="af-super-track">
+              <div id="af-p1-super" class="af-super-fill is-p1" style="width: 25%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="af-timer-core">
+          <span class="af-vs-kicker">SN-2027 · KOF DUEL</span>
+          <strong id="af-timer" class="af-timer-num">99</strong>
+        </div>
+
+        <div class="af-fighter-col is-p2">
+          <div class="af-name-row">
+            <span class="af-fighter-tag">XENO OVERLORD</span>
+            <strong class="af-fighter-name">BOSS · 超新星外星领主</strong>
+          </div>
+          <div class="af-hp-track">
+            <div id="af-p2-hp-trail" class="af-hp-trail" style="width: 100%"></div>
+            <div id="af-p2-hp" class="af-hp-fill is-p2" style="width: 100%"></div>
+          </div>
+          <div class="af-super-row">
+            <div class="af-super-track">
+              <div id="af-p2-super" class="af-super-fill is-p2" style="width: 0%"></div>
+            </div>
+            <span class="af-super-lbl">VOID POWER</span>
+          </div>
+        </div>
+
+        <button id="btn-af-exit-top" class="af-exit-btn" type="button" title="返回轨道星舰 (ESC)">✕</button>
+      </header>
+
+      <!-- 16:9 60fps Arcade Fighting Stage Canvas -->
+      <div class="af-stage-wrap">
+        <canvas id="arcade-fight-canvas" width="1280" height="720"></canvas>
+        <div id="af-center-banner" class="af-center-banner hidden" data-tone="gold">FIGHT!!</div>
+        <div id="af-combo-pop" class="af-combo-pop hidden">3 HIT COMBO!</div>
+      </div>
+
+      <!-- Classic Arcade Control Deck Bezel (Keyboard + Clickable Action Buttons) -->
+      <footer class="af-controls-bar">
+        <div class="af-keys-legend">
+          <span><kbd>A</kbd><kbd>D</kbd> 移动</span>
+          <span><kbd>W</kbd> 跳跃</span>
+          <span><kbd>Shift</kbd> 闪步冲刺</span>
+          <span><kbd>L</kbd>/<kbd>S</kbd> 量子格挡</span>
+          <span><kbd>J</kbd> 三连轻拳</span>
+          <span><kbd>K</kbd> 旋风重踢</span>
+          <span class="is-super-key"><kbd>U</kbd>/<kbd>Space</kbd> 必杀·圣诞星穹斩</span>
+        </div>
+        <div class="af-quick-pads">
+          <button class="af-pad-btn" type="button" data-af-action="jab">J 轻拳</button>
+          <button class="af-pad-btn" type="button" data-af-action="heavy">K 重踢</button>
+          <button class="af-pad-btn is-super" type="button" data-af-action="super">U 必杀斩</button>
+        </div>
+      </footer>
+
+      <!-- Match Victory (NOVA KEY) / Arcade Continue Overlay -->
+      <div id="af-result-modal" class="mars-key-modal hidden" role="dialog" aria-modal="true">
+        <div class="mars-key-card af-result-card">
+          <div id="af-res-kicker" class="mkc-kicker">ALIEN OVERLORD DEFEATED</div>
+          <div id="af-res-emblem" class="mkc-emblem">✦ 🔑 ✦</div>
+          <h2 id="af-res-title" class="mkc-title">K.O. 胜出 · 获得【原初密钥 · NOVA KEY】</h2>
+          <p id="af-res-sub" class="mkc-sub"></p>
+          <div class="af-res-actions">
+            <button id="btn-af-res-primary" class="primary-celestial-btn" type="button">
+              <span class="btn-glint"></span>
+              <span>🚀 携密钥返回星舰轨道</span>
+            </button>
+            <button id="btn-af-res-secondary" class="ghost-celestial-btn hidden" type="button">
+              ← 暂撤回轨道星舰
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -562,6 +659,7 @@
             <button id="btn-host-trigger-event" class="host-btn-gold">⚡ 随机深空奇遇 (T)</button>
             <button id="btn-host-trigger-extreme" class="host-btn-danger">☠ 极端高难天灾 (X)</button>
             <button id="btn-host-warp-mars" class="host-btn-sm">🔴 跃迁至火星轨道(测试)</button>
+            <button id="btn-host-warp-supernova" class="host-btn-sm">⚔ 跃迁至超新星要塞(测试)</button>
             <button id="btn-host-reset-ship" class="host-btn-sm">↺ 重置航线 (R)</button>
             <button id="btn-reset-session" class="host-btn-danger">重置点亮记录</button>
           </div>
