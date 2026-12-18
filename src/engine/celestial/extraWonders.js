@@ -281,8 +281,8 @@ export class SupernovaRemnantSystem {
       worldPos,
       surfaceNormal: this.landingNormal.clone(),
       surfaceRadius: this.radius + 2.0,
-      approachRadius: 118,
-      safeSpeedKmS: 460,
+      approachRadius: 145,
+      safeSpeedKmS: 960,
       overviewDist: 440,
       isEasterEgg: false,
     };
@@ -305,16 +305,14 @@ export class SupernovaRemnantSystem {
     this.group.rotation.y = elapsed * 0.012;
     const s = 92 + Math.sin(elapsed * 5.5) * 10;
     this.coreSprite.scale.set(s, s, 1);
-    this.landingBeacon?.update(elapsed);
+    this.landingBeacon?.update(dt, elapsed);
   }
 
   evaluatePhysics(shipPos, shipVel, shipRadius = 3.6, inSafeLandingCorridor = false) {
     const dist = shipPos.distanceTo(this.position);
-    const altitude = Math.max(0, Math.abs(dist - this.radius));
-    const nearCitadel = shipPos.distanceTo(this.getLandingSite().worldPos) < 126;
-    const onShockShell = Math.abs(dist - this.radius) < 36 && !nearCitadel && !inSafeLandingCorridor;
-    const inCoreDanger = dist < 34;
+    const altitude = Math.max(0, dist - this.radius);
 
+    // Solid non-penetrable planetary shell (identical to Earth/Mars) & zero slingshot boost so docking is smooth!
     return {
       bodyId: this.id,
       bodyName: this.name,
@@ -324,29 +322,21 @@ export class SupernovaRemnantSystem {
       discoveryEligible: dist < this.radius * 1.85,
       forceVector: new THREE.Vector3(),
       gravityG: 0,
-      inCriticalZone: inCoreDanger,
-      hazardDepth: inCoreDanger ? 0.85 : onShockShell ? 0.35 : 0,
-      criticalLimitSec: 1.8,
-      criticalFatalCause: '坠入超新星爆发脉冲遗迹核 · 船体在伽马辐射中解体',
-      criticalLabel: '遗迹辐射过载',
+      inCriticalZone: false,
+      hazardDepth: 0,
       cryoIntensity: 0,
-      heatIntensity: inCoreDanger ? 0.65 : 0,
-      windIntensity: onShockShell ? 0.55 : 0,
-      inSlingshotZone: onShockShell, // Skimming the supernova shock front surfs the blast wave!
-      instantFatalCause: dist < 16 ? '正面撞击超新星爆发中子遗迹核 · 星舰瞬间蒸发' : null,
-      continuousDps: inCoreDanger ? 42 : 0,
+      heatIntensity: 0,
+      windIntensity: 0,
+      inSlingshotZone: false,
+      instantFatalCause:
+        !inSafeLandingCorridor && dist <= this.radius * 1.02
+          ? '超速撞击超新星爆发遗迹外星要塞壳层 · 未按规程减速泊岸导致解体'
+          : null,
+      continuousDps: 0,
       collisionHit: null,
-      warningLevel: inCoreDanger ? 2 : onShockShell ? 1 : 0,
-      warningText: inCoreDanger
-        ? '⚠ 超新星遗迹核心强辐射告警'
-        : onShockShell
-          ? '✦ 冲浪超新星激波壳层 · SHOCK-WAVE SURF'
-          : '',
-      warningSub: inCoreDanger
-        ? '中央遗迹核辐射极高，立刻拉离中心！'
-        : onShockShell
-          ? '借力扩张电离激波获得爆发推力！'
-          : '',
+      warningLevel: 0,
+      warningText: '',
+      warningSub: '',
     };
   }
 }
@@ -823,7 +813,7 @@ export class RogueCryoWorldSystem {
       approachRadius: 76,
       surfaceRadius: this.radius,
       overviewDist: 345,
-      safeSpeedKmS: 760,
+      safeSpeedKmS: 960,
       isEasterEgg: false,
     };
   }

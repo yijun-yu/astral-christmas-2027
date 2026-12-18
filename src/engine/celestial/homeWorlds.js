@@ -559,7 +559,7 @@ export class EarthHomeworldSystem {
       approachRadius: 68,
       surfaceRadius: this.radius,
       overviewDist: 215,
-      safeSpeedKmS: 760,
+      safeSpeedKmS: 960,
       isEasterEgg: false,
     };
   }
@@ -790,7 +790,7 @@ export class MarsOutpostSystem {
       approachRadius: 64,
       surfaceRadius: this.radius,
       overviewDist: 164,
-      safeSpeedKmS: 760,
+      safeSpeedKmS: 960,
       isEasterEgg: false,
     };
   }
@@ -962,7 +962,7 @@ export class VoyagerMonumentSystem {
       approachRadius: 72,
       surfaceRadius: 16,
       overviewDist: 120,
-      safeSpeedKmS: 820,
+      safeSpeedKmS: 960,
       isEasterEgg: true,
     };
   }
