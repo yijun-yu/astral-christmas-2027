@@ -720,7 +720,10 @@ class AstralExpeditionApp {
           }
         }
       } else if (e.code === 'Enter') {
-        if (this.stage === 'captain-reveal') {
+        if (this.stage === 'landed' && this._lastDockedSite?.siteId === 'mars_outpost') {
+          e.preventDefault();
+          this._enterMarsSurfaceEva();
+        } else if (this.stage === 'captain-reveal') {
           e.preventDefault();
           this.resumeFlightAfterCaptainReveal();
         } else if (this.stage === 'gameover') {

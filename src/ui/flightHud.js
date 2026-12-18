@@ -202,7 +202,7 @@ export class FlightHudUI {
   showDockedPanel(site, captainName, reward, gameState = null) {
     this.hideOverlays();
     if (!this.dockedPanel) return;
-    const isMars = site?.siteId === 'mars';
+    const isMars = site?.siteId === 'mars_outpost';
     const hasAresKey = !!gameState?.hasSingularityKey?.('ares');
 
     this.dockedSiteTitle.textContent = site.siteName;
